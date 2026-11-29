@@ -63,3 +63,14 @@ export function errorMessage(e: unknown): string {
 export function errorCode(e: unknown): string {
   return e instanceof ApiError ? e.code : "";
 }
+
+export interface DetailRow {
+  label: string;
+  value: string;
+}
+
+export function detailsOpener(build: (m: typeof import("./error-dialog")) => DetailRow[][]): () => void {
+  return () => {
+    void import("./error-dialog").then((m) => m.openErrorDetails(build(m))).catch(() => undefined);
+  };
+}

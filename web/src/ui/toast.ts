@@ -10,6 +10,7 @@ export interface ToastOptions {
   id?: string;
   durationMs?: number;
   action?: { label: string; run: () => void };
+  details?: () => void;
 }
 
 export interface ToastHandle {
@@ -19,6 +20,9 @@ export interface ToastHandle {
 interface Live {
   el: HTMLElement;
   msg: HTMLElement;
+  close: HTMLElement;
+  details: HTMLButtonElement | null;
+  run: (() => void) | undefined;
   timer: ReturnType<typeof setTimeout> | undefined;
   remaining: number;
   startedAt: number;
@@ -33,6 +37,19 @@ function arm(t: Live): void {
   if (t.remaining <= 0) return;
   t.startedAt = performance.now();
   t.timer = setTimeout(() => leave(t), t.remaining);
+}
+
+function syncDetails(t: Live, run: (() => void) | undefined): void {
+  t.run = run;
+  if (run && !t.details) {
+    const btn = h("button", { class: "icon-btn toast__details", attrs: { type: "button", "aria-label": translate("Show details") } }, iconNode("help"));
+    btn.addEventListener("click", () => t.run?.());
+    t.close.before(btn);
+    t.details = btn;
+  } else if (!run && t.details) {
+    t.details.remove();
+    t.details = null;
+  }
 }
 
 function pause(t: Live): void {
@@ -56,11 +73,12 @@ function leave(t: Live): void {
 export function toast(options: ToastOptions): ToastHandle {
   const tone = options.tone ?? "info";
   const id = options.id ?? `toast-${++counter}`;
-  const duration = options.durationMs ?? (options.action ? 8000 : 5000);
+  const duration = options.durationMs ?? (options.action || options.details ? 8000 : 5000);
 
   const existing = live.get(id);
   if (existing) {
     setText(existing.msg, options.message);
+    syncDetails(existing, options.details);
     if (existing.el.dataset.tone !== tone) {
       existing.el.dataset.tone = tone;
       existing.el.querySelector(".toast__icon")?.replaceChildren(iconNode(tone));
@@ -92,8 +110,9 @@ export function toast(options: ToastOptions): ToastHandle {
     { class: "toast is-entering", attrs: { "data-tone": tone, role: tone === "danger" ? "alert" : "status" } },
     h("div", { class: "toast__clip" }, inner),
   );
-  const t: Live = { el, msg, timer: undefined, remaining: duration, startedAt: 0, leaving: false };
+  const t: Live = { el, msg, close, details: null, run: undefined, timer: undefined, remaining: duration, startedAt: 0, leaving: false };
   live.set(id, t);
+  syncDetails(t, options.details);
 
   close.addEventListener("click", () => leave(t));
   el.addEventListener("pointerenter", () => pause(t));

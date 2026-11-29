@@ -2423,3 +2423,33 @@ No flash, no shift: the boxes are disabled in place, never hidden or added, so n
 Two new strings ("No password set yet", "Set a password below first") and the sign-in sentence are English in every language until the catalogues gain them.
 
 Checked: `npm run build` (typecheck and bundle) clean, start-up bundle 267.4 KB of 268 KB. Not looked at in a browser, so not verified under throttling.
+
+## v0.62.0 · several files, zips and error details {#files-batch}
+
+### src/extensions/database/editors.ts, src/ui/pickers.ts, src/engine/client.ts · Files and media takes many files, drops and zips
+- refers-to: src/extensions/database/editors.ts :: `filesEditor` (`addFiles`, `enqueue`, drag and drop on the panel); src/ui/pickers.ts :: `pickFiles`, `uploadPicture`; src/engine/client.ts :: `files.unzip`
+- kind: feat
+- logged: v0.62.0 · 2026-11-29
+
+The Upload button opens the OS dialog with multiple selection (`pickFiles(accept, multiple = true)`, beside the unchanged `pickFile`), and the panel accepts dropped files: `dragover` and `drop` call `preventDefault` only when `dataTransfer.types` has `Files`, so text and link drags are left alone. A name ending in `.zip` (any case) or a type of `application/zip` or `application/x-zip-compressed` goes to `files.unzip` (`POST /api/files/unzip`, same form as `upload`: purpose `attachment`, workspace_id, page_id, then the file) and every image it returns is added; everything else goes to the plain upload.
+
+Files are sent one after another, never in parallel, and chained on a promise so a second pick or drop while a batch runs waits its turn instead of racing it. One toast with the id `upload-<row id>` carries the whole batch: the existing node is rewritten in place ("Uploading 2 of 5: name.png"), so nothing is added, rebuilt or moved while it runs. The stored files are collected and the property is written once, `[...current(), ...added]` as `{id, name, mime}`, then the list is painted once. A failure of one file is recorded and the loop goes on. The end toast is "Added name.png" or "Added 5 files" when nothing failed and no zip entry was skipped; a warning "Added 3 of 5 files" when some failed (the count is of selected files, so a zip counts as one); a warning "Added 4 files, 2 skipped" when only zip entries were skipped; and the old danger toast with the one-line message when a single file was picked and it failed. The `no_images` answer's `error.data.skipped` is listed as skipped entries of that zip. The gallery card cover (`cardCover` in cells.ts) is untouched: it already shows the first image of the property.
+
+`uploadPicture` (covers, icons, avatars) gets the same "?" on its failure toast.
+
+### src/ui/toast.ts, src/ui/errors.ts, src/ui/error-dialog.ts, src/styles/overlays.css, src/styles/panels.css · the "?" on a toast and the What went wrong dialog
+- refers-to: src/ui/toast.ts :: `ToastOptions.details`, `syncDetails`; src/ui/errors.ts :: `DetailRow`, `detailsOpener`; src/ui/error-dialog.ts :: `errorDetails`, `detailsText`, `openErrorDetails`; src/styles/overlays.css (`.toast__inner`, `.toast__details`); src/styles/panels.css (`.errd`)
+- kind: feat
+- logged: v0.62.0 · 2026-11-29
+
+`ToastOptions.details` is an optional `() => void`. When given, a button with the same box as the close button (`icon-btn`, 50% radius, `iconNode("help")`, aria-label "Show details") is inserted just before the close button, on a new toast and on an in-place update with the same id; an update without `details` removes it again, so the progress toast of a batch never keeps a stale "?". Toasts with details stay 8 seconds instead of 5, like toasts with an action. Toasts without `details` build exactly the nodes they built before. `.toast__inner` changed from four explicit columns to two explicit ones plus `grid-auto-flow: column` with auto columns, which lays out the same four children identically and lets a fifth sit in the same row; the toast keeps its height.
+
+The "What went wrong" dialog is `simpleDialog` (the repo's dialog primitive and its layer), size md, with plain-text rows in groups (one group per error or per skipped zip), and a Copy button: `copyText` (navigator.clipboard.writeText) and, if that is refused, the rows' text is selected for copying by hand. A group for an `ApiError` has the message, the server's own message when it differs, the code, the HTTP status, `error.data.request_id`, `error.data.detail` (the desktop server's cause), the file name when known, and for a status of 500 or more a line that the server keeps warnings and errors in form-md.log in its data folder (~/form.md/form-md.log for the desktop app).
+
+`errorDetails` lives in error-dialog.ts rather than errors.ts, and callers reach it through `detailsOpener((m) => rows)`, which imports the dialog chunk only when "?" is clicked. The start-up bundle was 268.2 KB against the 268 KB budget with `errorDetails` in errors.ts; moved out, it is 267.9 KB.
+
+New strings, English until the catalogues gain them: "Uploading {index} of {total}: {name}", "Added {name}", "Added {count} file" and "Added {count} files", "Added {done} of {total} files", "Added {count} files, {skipped} skipped", "Show details", "What went wrong", "Message", "Server message", "Code", "HTTP status", "Request id", "Cause", "File", "Skipped", "Log", the log-file sentence, "Copy", "Copied", "Press Ctrl+C to copy the selected text".
+
+Ran: `npm run typecheck` (clean); `npm run build` (typecheck and bundle, clean); `go run ./tools/bundlecheck` (267.9 KB of 268 KB).
+
+Not run: nothing in a browser, so the picker, the drop, the toast in place, the "?" and the dialog are not seen, and no zip or large batch was sent to the server; the server route `/api/files/unzip` is written separately and was not exercised from here.
