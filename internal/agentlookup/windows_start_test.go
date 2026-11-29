@@ -76,12 +76,11 @@ func TestTheCmdFallbackChecksTheProgramPathToo(t *testing.T) {
 	}
 }
 
-func TestTheRefusalPointsAtStdinOrAFile(t *testing.T) {
-	msg := agentlookup.ErrUnsafeArg.Error()
-	for _, want := range []string{"stdin", "file"} {
-		if !strings.Contains(msg, want) {
-			t.Fatalf("message %q does not mention %q", msg, want)
-		}
+func TestTheRefusalPointsAtStandardInputOrAFile(t *testing.T) {
+	_, err := agentlookup.StartArgv([]string{`C:\npm\tool.cmd`, "a&b"}, []string{}, "windows")
+	var refused *agentlookup.CommandLineRefused
+	if !errors.As(err, &refused) || !strings.Contains(err.Error(), "standard input or a file") {
+		t.Fatalf("err = %v", err)
 	}
 }
 
