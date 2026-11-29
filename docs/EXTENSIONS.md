@@ -113,6 +113,8 @@ Commands marked risky in the catalogue, and the `extensions.*` commands themselv
 - MCP `extension_command` with `id`, `command`, `args`: runs a contributed command in the open window. The window asks for consent first if the person has not allowed that version yet; the call waits up to 60 s.
 - `form-md cli extensions` and `form-md cli extension ID COMMAND [key=value...]` do the same from a terminal.
 
+These are refused for an agent, an API token or a script: extension commands stay with the person signed in to the window, who runs them from the Extensions menu, the Extensions panel or Find a Command.
+
 ## Running an extension
 
 - **From a folder (form.ext Run in App)**: form.ext writes `extensions/formmd/dev.json` under the FormPortal root with the folder's path. form.md checks the file every 2 s while its window has focus, and on Reload Extensions, and shows the extension with the source Development and its folder.

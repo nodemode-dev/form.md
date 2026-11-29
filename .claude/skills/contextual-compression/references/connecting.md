@@ -77,7 +77,7 @@ Add a project rule in `.cursor/rules/` that tells the agent to take a `context_p
 
 ## Extensions in the window
 
-Form extensions installed with FormPortal or run from form.ext live in the person's open window. `extensions_list` shows them (id, version, source, state, commands) and `extension_command` runs one of their commands with `id`, `command` and `args`. Both go through the window like `window_command_run`, so they fail when no window is open, and the window asks the person to allow an extension version the first time; a refusal is the person's answer, not a fault to retry. From a terminal: `form-md cli extensions` and `form-md cli extension ID COMMAND`.
+Form extensions installed with FormPortal or run from form.ext live in the person's open window, and only the person runs them. `extensions_list` and `extension_command` are refused for an agent credential, as are window commands for import and export and for deleting from the trash for good; say so and ask the person to do it in the window rather than retrying. Opening the trash and restoring from it still work.
 
 ## When a call fails
 

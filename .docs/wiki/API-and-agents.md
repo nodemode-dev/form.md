@@ -93,7 +93,7 @@ The credential decides what an agent may do; there is no separate question in th
 
 - **Read-only.** A read-only token or OAuth grant can read and search pages, databases, comments and agent runs, build a context pack and search or review the knowledge bank (it cannot record or confirm knowledge), and every request that changes something is refused with `403 read_only`.
 - **What a read-only credential is shown.** `tools/list` shows it only the tools that announce themselves as read-only, plus `window_command_run`, which stays listed because the window also offers commands that change nothing, such as opening a page or switching a view. That tool is announced as able to change the workspace, and a read-only credential is refused any window command that the window marks as changing it.
-- **Extensions.** `extension_command` is a write tool, so a read-only credential does not see it and cannot call it.
+- **Extensions.** `extension_command` is a write tool, so a read-only credential does not see it and cannot call it. `extensions_list` and `extension_command` are refused for every agent credential, read-only or not: extensions are installed, allowed and run only by the person in the window.
 - **Read and write.** A read and write credential sees every tool.
 
 `agents/manifest.json` in the repository lists each tool and which of them are read-only; `./form-md agents manifest` writes it from the server's own tool list and `./form-md agents manifest --check` fails when it is out of date.

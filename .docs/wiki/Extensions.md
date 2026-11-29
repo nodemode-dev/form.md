@@ -45,4 +45,4 @@ The list needs a signed-in session or token. The file route needs none, because 
 | `./form-md cli extensions` | the same list from a terminal |
 | `./form-md cli extension ID COMMAND key=value` | runs a contributed command |
 
-They go through the window like `window_command_run` (see [[Terminal-and-Claude-Code]]), so a window must be open for the same account, and consent is asked there.
+These commands are for the person signed in to the window. An agent, a token or a `form-md cli` script calling them is refused with a message saying so, because extension commands install, allow or run code; choose the command in the window yourself instead (see [[Terminal-and-Claude-Code]]).
