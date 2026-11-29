@@ -281,6 +281,7 @@ func init() {
 		"POST /api/collections/{id}/feed":               "Read a feed view's posts with reactions and comment counts",
 		"POST /api/admin/stranded/{id}/adopt":           "Adopt a workspace left without an admin",
 		"POST /api/me/email":                            "Change the account's email address",
+		"POST /api/files/unzip":                         "Store every image inside an uploaded zip as an attachment",
 	} {
 		overrides[k] = override{summary: v}
 	}

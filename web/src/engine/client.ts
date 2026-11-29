@@ -406,6 +406,14 @@ export function createClient(f: FetchFn) {
         form.append("file", file);
         return upload<{ file: FileInfo }>(f, "/api/files", form);
       },
+      unzip: (file: Blob, target: { workspace_id?: string; page_id?: string }) => {
+        const form = new FormData();
+        form.append("purpose", "attachment");
+        if (target.workspace_id) form.append("workspace_id", target.workspace_id);
+        if (target.page_id) form.append("page_id", target.page_id);
+        form.append("file", file);
+        return upload<{ files: FileInfo[]; skipped: { name: string; reason: string }[] }>(f, "/api/files/unzip", form);
+      },
       importUrl: (url: string, pageId: string) => request<{ file: FileInfo }>(f, "POST", "/api/files/import", { url, page_id: pageId }, 60000),
       unfurl: (url: string, pageId: string) => request<LinkPreview>(f, "GET", `/api/unfurl?url=${enc(url)}&page_id=${enc(pageId)}`, undefined, 30000),
     },

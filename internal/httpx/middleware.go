@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
@@ -40,7 +41,7 @@ func Recover(log *slog.Logger) Middleware {
 						panic(v)
 					}
 					log.Error("panic", "rid", RequestIDFrom(r.Context()), "path", r.URL.Path, "panic", v, "stack", string(debug.Stack()))
-					Error(w, http.StatusInternalServerError, "internal", "internal error")
+					Internal(w, r, fmt.Sprint("panic: ", v))
 				}
 			}()
 			next.ServeHTTP(w, r)

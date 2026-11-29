@@ -15,6 +15,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/app"
 	"github.com/nodemode-ai/form.md/internal/config"
 	"github.com/nodemode-ai/form.md/internal/crypt"
+	"github.com/nodemode-ai/form.md/internal/httpx"
 	"github.com/nodemode-ai/form.md/internal/i18n"
 	"github.com/nodemode-ai/form.md/internal/nowindow"
 	"github.com/nodemode-ai/form.md/internal/ops"
@@ -115,6 +116,16 @@ func serve() int {
 		return 1
 	}
 	defer unlock()
+	if cfg.Desktop() {
+		httpx.ShowCauses(true)
+		if kept, closer, path, err := desktopLog(cfg.DataDir, log); err != nil {
+			log.Warn("the desktop log file could not be opened; warnings and errors go to standard error only", "err", err)
+		} else {
+			log = kept
+			defer closer.Close()
+			log.Info("warnings and errors are also written to the desktop log", "path", path)
+		}
+	}
 	st, err := store.Open(ctx, cfg.DataDir, key)
 	if err != nil {
 		log.Error("storage", "err", err)

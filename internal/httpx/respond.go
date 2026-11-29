@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 var gzPool = sync.Pool{New: func() any {
@@ -72,4 +73,16 @@ func JSON(w http.ResponseWriter, status int, v any) {
 
 func Error(w http.ResponseWriter, status int, code, message string) {
 	JSON(w, status, errorBody{Error: errorDetail{Code: code, Message: message}})
+}
+
+var showCauses atomic.Bool
+
+func ShowCauses(on bool) { showCauses.Store(on) }
+
+func Internal(w http.ResponseWriter, r *http.Request, cause string) {
+	data := map[string]any{"request_id": RequestIDFrom(r.Context())}
+	if showCauses.Load() && cause != "" {
+		data["detail"] = cause
+	}
+	JSON(w, http.StatusInternalServerError, errorBody{Error: errorDetail{Code: "internal", Message: "internal error", Data: data}})
 }

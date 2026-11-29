@@ -1,7 +1,7 @@
 import type { Engine, FilePurpose } from "../engine";
 import { t } from "../engine/i18n";
 import { byId, h, setAttr } from "./dom";
-import { errorMessage } from "./errors";
+import { detailsOpener, errorMessage } from "./errors";
 import { anchorTo } from "./floating";
 import { GLYPH_NAMES, glyphNode, glyphWords, iconRef, parseIcon, TINTS } from "./glyphs";
 import { iconNode } from "./icons";
@@ -40,6 +40,16 @@ export function pickFile(accept: string): Promise<File | null> {
   });
 }
 
+export function pickFiles(accept: string, multiple = true): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = h("input", { attrs: { type: "file", accept } });
+    input.multiple = multiple;
+    input.addEventListener("change", () => resolve(Array.from(input.files ?? [])), { once: true });
+    input.addEventListener("cancel", () => resolve([]), { once: true });
+    input.click();
+  });
+}
+
 export async function uploadPicture(engine: Engine, target: UploadTarget, accept = "image/png,image/jpeg,image/gif,image/webp"): Promise<string | null> {
   const file = await pickFile(accept);
   if (!file) return null;
@@ -53,7 +63,7 @@ export async function uploadPicture(engine: Engine, target: UploadTarget, accept
     toast({ id, tone: "success", message: t("Uploaded {name}", { name: file.name }) });
     return r.file.ref;
   } catch (e) {
-    toast({ id, tone: "danger", message: errorMessage(e) });
+    toast({ id, tone: "danger", message: errorMessage(e), details: detailsOpener((m) => [m.errorDetails(e, { file: file.name })]) });
     return null;
   }
 }

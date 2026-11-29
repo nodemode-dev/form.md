@@ -189,6 +189,39 @@
   row-gap: var(--space-3);
 }
 
+.errd {
+  display: grid;
+  row-gap: var(--space-3);
+}
+
+.errd__group {
+  display: grid;
+  row-gap: var(--space-1);
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--border);
+}
+
+.errd__group:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.errd__row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  column-gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.errd__label {
+  color: var(--text-muted);
+}
+
+.errd__value {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
 .share-invite__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto;

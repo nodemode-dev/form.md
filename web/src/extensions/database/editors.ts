@@ -1,11 +1,12 @@
-import { t } from "../../engine/i18n";
+import { ApiError } from "../../engine/api";
+import { plural, t } from "../../engine/i18n";
 import type { Member, Property, PropOption, RowData } from "../../engine/types";
 import { avatar } from "../../ui/avatar";
 import { h, setAttr } from "../../ui/dom";
-import { errorMessage } from "../../ui/errors";
+import { type DetailRow, detailsOpener, errorMessage } from "../../ui/errors";
 import { iconNode } from "../../ui/icons";
 import { pageIcon } from "../../ui/pageicon";
-import { pickFile } from "../../ui/pickers";
+import { pickFiles } from "../../ui/pickers";
 import { toast } from "../../ui/toast";
 import { type DbCtx, optionChip } from "./cells";
 import { datePicker } from "./datepicker";
@@ -457,20 +458,71 @@ function filesEditor(anchor: HTMLElement, p: Property, row0: RowData, ctx: DbCtx
         });
         if (!current().length) list.append(h("div", { class: "listbox__empty", text: t("No files yet") }));
       };
-      upload.addEventListener("click", () => {
-        void pickFile("*/*").then(async (file) => {
-          if (!file) return;
-          const id = `upload-${row0.id}`;
-          toast({ id, message: t("Uploading {name}", { name: file.name }), durationMs: 0 });
+      const isZip = (f: File) => /\.zip$/i.test(f.name) || f.type === "application/zip" || f.type === "application/x-zip-compressed";
+      const addFiles = async (files: File[]): Promise<void> => {
+        if (!files.length) return;
+        const id = `upload-${row0.id}`;
+        const target = { workspace_id: ctx.workspaceId(), page_id: row0.id };
+        const added: F[] = [];
+        const parts: (DetailRow[] | { error: unknown; file: string })[] = [];
+        let failed = 0;
+        let skipped = 0;
+        let lastError: unknown;
+        for (const [i, file] of files.entries()) {
+          toast({ id, message: t("Uploading {index} of {total}: {name}", { index: i + 1, total: files.length, name: file.name }), durationMs: 0 });
           try {
-            const r = await ctx.engine.api.files.upload(file, "attachment", { workspace_id: ctx.workspaceId(), page_id: row0.id });
-            toast({ id, tone: "success", message: t("Uploaded {name}", { name: file.name }) });
-            setValue(ctx, row0, p, [...current(), { id: r.file.id, name: r.file.name, mime: r.file.mime }]);
-            setTimeout(paint, 0);
+            if (isZip(file)) {
+              const r = await ctx.engine.api.files.unzip(file, target);
+              for (const x of r.files) added.push({ id: x.id, name: x.name, mime: x.mime });
+              if (r.skipped.length) {
+                skipped += r.skipped.length;
+                parts.push([{ label: t("File"), value: file.name }, ...r.skipped.map((s) => ({ label: t("Skipped"), value: `${s.name}: ${s.reason}` }))]);
+              }
+            } else {
+              const r = await ctx.engine.api.files.upload(file, "attachment", target);
+              added.push({ id: r.file.id, name: r.file.name, mime: r.file.mime });
+            }
           } catch (e) {
-            toast({ id, tone: "danger", message: errorMessage(e) });
+            failed++;
+            lastError = e;
+            parts.push({ error: e, file: file.name });
+            const entries = e instanceof ApiError && Array.isArray(e.data.skipped) ? (e.data.skipped as { name?: unknown; reason?: unknown }[]) : [];
+            if (entries.length) parts.push([{ label: t("File"), value: file.name }, ...entries.map((s) => ({ label: t("Skipped"), value: `${String(s.name ?? "")}: ${String(s.reason ?? "")}` }))]);
           }
-        });
+        }
+        if (added.length) {
+          setValue(ctx, row0, p, [...current(), ...added]);
+          setTimeout(paint, 0);
+        }
+        const details = detailsOpener((m) => parts.map((x) => (Array.isArray(x) ? x : m.errorDetails(x.error, { file: x.file }))));
+        if (failed === 0 && skipped === 0) {
+          const message = added.length === 1 ? t("Added {name}", { name: added[0]?.name ?? "" }) : plural(added.length, "Added {count} file", "Added {count} files");
+          toast({ id, tone: "success", message });
+        } else if (!added.length && files.length === 1 && failed === 1) {
+          toast({ id, tone: "danger", message: errorMessage(lastError), details });
+        } else if (failed > 0) {
+          toast({ id, tone: "warning", message: t("Added {done} of {total} files", { done: files.length - failed, total: files.length }), details });
+        } else {
+          toast({ id, tone: "warning", message: t("Added {count} files, {skipped} skipped", { count: added.length, skipped }), details });
+        }
+      };
+      let queue: Promise<void> = Promise.resolve();
+      const enqueue = (files: File[]) => {
+        queue = queue.then(() => addFiles(files));
+      };
+      const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+      panel.addEventListener("dragover", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      });
+      panel.addEventListener("drop", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        enqueue(Array.from(e.dataTransfer?.files ?? []));
+      });
+      upload.addEventListener("click", () => {
+        void pickFiles("*/*").then(enqueue);
       });
       link.addEventListener("keydown", (e) => {
         if (e.key !== "Enter") return;
