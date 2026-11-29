@@ -300,6 +300,10 @@ export function createEngine(deps: EngineDeps): Engine {
   const dispatch = (e: LiveEvent) => {
     if (e.type === "command.run") {
       const answer = (body: { result?: unknown; error?: string }) => request(deps.fetch, "POST", "/api/commands/result", { call_id: e.call_id, ...body }).catch(reportError);
+      if (e.workspaces && !e.workspaces.includes(state.get("workspaceId") ?? "")) {
+        void answer({ error: "the workspace open in this window is not one this credential can reach" });
+        return;
+      }
       void commands.invoke(e.id, e.params ?? {}).then(
         (result) => answer({ result }),
         (err: unknown) => answer({ error: err instanceof Error ? err.message : String(err) }),

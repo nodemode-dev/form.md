@@ -89,7 +89,7 @@ func (b *Bridge) Describe(userID, id string) (CommandSpec, bool) {
 
 var ErrNoWindow = errors.New("no form.md window is open for this account: open form.md in a browser or the desktop app and try again")
 
-func (b *Bridge) Run(ctx context.Context, userID, id string, params map[string]any) (json.RawMessage, error) {
+func (b *Bridge) Run(ctx context.Context, userID, id string, params map[string]any, workspaces []string) (json.RawMessage, error) {
 	if _, ok := b.Describe(userID, id); !ok {
 		if len(b.Catalogue(userID, "")) == 0 {
 			return nil, ErrNoWindow
@@ -112,7 +112,11 @@ func (b *Bridge) Run(ctx context.Context, userID, id string, params map[string]a
 	if params == nil {
 		params = map[string]any{}
 	}
-	b.hub.Send(userID, "command.run", map[string]any{"call_id": call, "id": id, "params": params})
+	data := map[string]any{"call_id": call, "id": id, "params": params}
+	if workspaces != nil {
+		data["workspaces"] = workspaces
+	}
+	b.hub.Send(userID, "command.run", data)
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	select {

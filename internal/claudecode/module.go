@@ -26,6 +26,7 @@ type Service struct {
 	Chats   *Chats
 	addr    string
 	dataDir string
+	reach   func(ctx context.Context, p *policy.Principal) ([]string, error)
 
 	mu       sync.Mutex
 	attached map[*attachment]bool
@@ -686,12 +687,32 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 	return nil
 }
 
+func (s *Service) SetReach(fn func(ctx context.Context, p *policy.Principal) ([]string, error)) {
+	s.reach = fn
+}
+
+var ErrNoReach = errors.New("this credential cannot reach a workspace the window can show")
+
 func (s *Service) RunCommand(ctx context.Context, p *policy.Principal, id string, params map[string]any) (json.RawMessage, error) {
 	spec, ok := s.Bridge.Describe(p.UserID, id)
 	if ok && spec.Mutates && !p.CanWrite() {
 		return nil, fmt.Errorf("%s changes the workspace and this credential is read-only", id)
 	}
-	return s.Bridge.Run(ctx, p.UserID, id, params)
+	var scope []string
+	if !p.IsSession() {
+		if s.reach == nil {
+			return nil, ErrNoReach
+		}
+		ws, err := s.reach(ctx, p)
+		if err != nil {
+			return nil, err
+		}
+		if len(ws) == 0 {
+			return nil, ErrNoReach
+		}
+		scope = ws
+	}
+	return s.Bridge.Run(ctx, p.UserID, id, params, scope)
 }
 
 func (s *Service) CatalogueFor(p *policy.Principal, filter string) any {
