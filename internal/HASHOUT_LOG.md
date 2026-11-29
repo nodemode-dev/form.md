@@ -2673,3 +2673,24 @@ Consequence: MCP never runs as a session, so `extensions_list` and `extension_co
 Ran: the new test failed on the code before the change (`extensions.list` ran for a token credential) and passes after it; `go test ./internal/claudecode` passes. The `ext.` case (`ext.sample.render` ran for a token credential) and the trash routes (a token deleted a page for good, 204) each failed before their change and pass after it.
 
 Open: an extension in the window can still run window commands that are not `extensions.`, `ext.` or marked risky, which includes the other person-only families; the window does not check the person-only list. Import and export over REST and MCP are unchanged; the decision covered the window's `transfer.` commands.
+
+## Phase 34 · uploads on Windows, and a log the desktop app keeps {#p34-upload-log}
+
+### internal/files/files.go · the upload is closed before it is renamed
+- refers-to: internal/files/files.go :: `store`
+- kind: fix
+- logged: v0.61.2 · 2026-11-29
+- report: a person on Reddit, a "Files and media" property shown on a Gallery view: uploading a .png answered "Internal error." and there was no log to read
+
+`store` wrote the upload to `.upload-*` with `os.CreateTemp`, synced it and renamed it to its id while the file was still open; it was closed only by the deferred clean-up. On Linux and macOS a file can be renamed while it is open, so every check here passed. On Windows Go opens files without `FILE_SHARE_DELETE`, so `MoveFileEx` fails with a sharing violation; that raw `*os.LinkError` reached `httpx.Problem`, which answers 500 `internal`. It was not about PNG, the gallery or the files property: every upload through `store` (attachments, covers, icons, avatars, workspace pictures, fonts, `StoreBytes`) failed the same way in the Windows desktop app. The gallery's files property is simply where a person uploads most. `store` now closes the file after `Sync` and before the rename, as `ops.Backup`, `ops.encrypt`, `transfer` and `claudecode` already did. The deferred `tmp.Close()` stays for the early returns; a second `Close` returns an error that is ignored.
+
+Ran on Linux: an upload through a gallery row's files property answers 201 before and after; `GOOS=windows go build ./cmd/form-md` builds. Not run: an upload on Windows itself; the cause is read from the code and from how Go opens files there.
+
+### cmd/form-md/desktoplog.go · warnings and errors kept in the data folder
+- refers-to: cmd/form-md/desktoplog.go :: `desktopLog`; cmd/form-md/main.go :: `serve`
+- kind: feature
+- logged: v0.61.2 · 2026-11-29
+
+The server logs to its standard error only. The desktop app reads that stream, keeps lines only until its window opens (src-tauri/src/main.rs, the `Tail`), and writes `form-md-server.log` only when a start fails, so a 500 after the window opened, with its `request failed` line and request id, was lost. In desktop mode `serve` now also writes warnings and errors to `form-md.log` in the data folder (`~/form.md` for the app), through `slog.NewMultiHandler` beside the standard-error handler, which keeps INFO. It is opened after `ops.Lock`, so a second start on the same folder, which is refused, never truncates the log of the one that runs. Each start moves the earlier run's log to `form-md.log.1`, so one run back is kept and the file never grows past one run. The file is 0600 in a 0700 folder. Its path is logged once at INFO at the start. `log` is replaced in `serve` after the stdin and shell watchers start; they read it only when they stop the server.
+
+Ran: in desktop mode with `files` made a plain file, an upload answered 500 and `form-md.log` held `level=ERROR msg="request failed" rid=... path=/api/files err="open .../files/.upload-...: not a directory"`.

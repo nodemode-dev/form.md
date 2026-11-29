@@ -115,6 +115,15 @@ func serve() int {
 		return 1
 	}
 	defer unlock()
+	if cfg.Desktop() {
+		if kept, closer, path, err := desktopLog(cfg.DataDir, log); err != nil {
+			log.Warn("the desktop log file could not be opened; warnings and errors go to standard error only", "err", err)
+		} else {
+			log = kept
+			defer closer.Close()
+			log.Info("warnings and errors are also written to the desktop log", "path", path)
+		}
+	}
 	st, err := store.Open(ctx, cfg.DataDir, key)
 	if err != nil {
 		log.Error("storage", "err", err)
