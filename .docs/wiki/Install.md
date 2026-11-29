@@ -8,7 +8,7 @@ Since v0.43.0 each release also carries the desktop app: `form.md_X.Y.Z_aarch64.
 
 The app is a window around the same `form-md` binary. It starts the server on this computer when it opens and stops it when you quit, signs you in as the owner without a password screen, and keeps your data in `~/form.md` (start the app with `FORMMD_DATA` set to use another folder). The server listens on `127.0.0.1:8750` so agents and `form-md mcp` find it at the usual address, or on another free port when 8750 is taken. It never listens beyond this computer; to share a workspace with other people, run the server on its own as below ([[Self-hosting]] walks through a hosted instance on your own domain).
 
-Since v0.61.2 the app's server also writes its warnings and errors to `form-md.log` in the data folder (`~/form.md/form-md.log`), with the run before it in `form-md.log.1`. When a request answers "Internal error.", its line there names the request id, the path and the cause.
+Since v0.62.0 the app's server also writes its warnings and errors to `form-md.log` in the data folder (`~/form.md/form-md.log`), with the run before it in `form-md.log.1`. When a request answers "Internal error.", the ? on its toast opens the request id and the cause, and its line in the log names the request id, the path and the cause.
 
 ### Opening the app's workspace in a browser
 
