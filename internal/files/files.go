@@ -281,6 +281,9 @@ func (s *Service) store(ctx context.Context, p *policy.Principal, part io.Reader
 	if err := tmp.Sync(); err != nil {
 		return nil, err
 	}
+	if err := tmp.Close(); err != nil {
+		return nil, err
+	}
 	if err := os.Rename(tmp.Name(), s.path(id, ext)); err != nil {
 		return nil, err
 	}
