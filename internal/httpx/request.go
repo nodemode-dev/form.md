@@ -65,7 +65,7 @@ func Problem(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error
 		return
 	}
 	log.Error("request failed", "rid", RequestIDFrom(r.Context()), "path", r.URL.Path, "err", err)
-	Error(w, http.StatusInternalServerError, "internal", "internal error")
+	Internal(w, r, err.Error())
 }
 
 func ClientIP(r *http.Request, trustProxy bool) string {
