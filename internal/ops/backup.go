@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -203,17 +204,21 @@ func Backup(ctx context.Context, dataDir, keyFile, out string, flush func() bool
 	return m, nil
 }
 
+var lockPinsDir = runtime.GOOS == "windows"
+
 func Restore(ctx context.Context, dataDir, keyFile, archive string) (string, *Manifest, error) {
 	dataDir, err := filepath.Abs(dataDir)
 	if err != nil {
 		return "", nil, err
 	}
+	locked := false
 	if _, err := os.Stat(dataDir); err == nil {
 		unlock, err := Lock(dataDir)
 		if err != nil {
 			return "", nil, err
 		}
 		defer unlock()
+		locked = true
 	}
 	parent := filepath.Dir(dataDir)
 	if err := os.MkdirAll(parent, 0o755); err != nil {
@@ -224,7 +229,7 @@ func Restore(ctx context.Context, dataDir, keyFile, archive string) (string, *Ma
 		refPath = dataDir
 	}
 	uid, gid, owned := ownerOf(refPath)
-	inPlace := isMount(dataDir)
+	inPlace := isMount(dataDir) || (locked && lockPinsDir)
 	var stage string
 	if !inPlace {
 		stage, err = os.MkdirTemp(parent, ".form-md-restore-*")
