@@ -173,6 +173,9 @@ func (s *Service) List(ctx context.Context, p *policy.Principal) ([]*Workspace, 
 			if err != nil {
 				return nil, 0, err
 			}
+			if !p.Reaches(w.ID) || !policy.AgentAllowed(p, w.AgentAccess) {
+				continue
+			}
 			w.Role, w.BreakGlass, w.ProposalWaits = "viewer", true, false
 			out = append(out, w)
 		}
@@ -201,6 +204,24 @@ func (s *Service) List(ctx context.Context, p *policy.Principal) ([]*Workspace, 
 		out = append(out, w)
 	}
 	return out, withheld, guest.Err()
+}
+
+func (s *Service) Reachable(ctx context.Context, p *policy.Principal) ([]string, error) {
+	list, _, err := s.List(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(list))
+	for _, w := range list {
+		if !p.Reaches(w.ID) || !policy.AgentAllowed(p, w.AgentAccess) {
+			continue
+		}
+		if w.BreakGlass && !p.IsSession() {
+			continue
+		}
+		out = append(out, w.ID)
+	}
+	return out, nil
 }
 
 func (s *Service) Get(ctx context.Context, p *policy.Principal, id string) (*Workspace, policy.Access, error) {

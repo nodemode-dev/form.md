@@ -186,17 +186,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	packer := contextpack.New(contextpack.Deps{Store: st, Gate: gate, Pages: pages, Docs: docs, Search: finder, Policy: packPolicy, Log: log, Family: fam})
 	runs.Handle(contextpack.UndoKind, packer.Undo)
 	harness := claudecode.New(authSvc, hub, cfg.Addr, cfg.DataDir)
-	harness.SetReach(func(ctx context.Context, p *policy.Principal) ([]string, error) {
-		list, _, err := ws.List(ctx, p)
-		if err != nil {
-			return nil, err
-		}
-		out := make([]string, 0, len(list))
-		for _, w := range list {
-			out = append(out, w.ID)
-		}
-		return out, nil
-	})
+	harness.SetReach(ws.Reachable)
 	agents := mcp.New(mcp.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Cols: cols, Search: finder, Comments: comments, Workspace: ws, Runs: runs, Context: packer, Skill: skill, Window: harness, Version: app.Version, Log: log, Family: fam})
 	crew := agent.New(agent.Deps{Store: st, Auth: authSvc, Gate: gate, AI: brain, Tools: agents, Docs: docs, Cols: cols, Runs: runs, Context: packer, Log: log})
 	hooks.UsePages(pages)
