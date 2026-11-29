@@ -34,6 +34,7 @@ func done(w http.ResponseWriter) error {
 func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 	s, a := m.s, m.auth
 	route := func(pattern string, h handler) { r.HandleFunc(pattern, a.Require(h)) }
+	personRoute := func(pattern string, h handler) { r.HandleFunc(pattern, a.RequireSession(h)) }
 
 	route("GET /api/workspaces/{id}/pages", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		pages, err := s.Tree(r.Context(), p, r.PathValue("id"))
@@ -57,7 +58,7 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 		}
 		return ok(w, map[string]any{"items": items})
 	})
-	route("DELETE /api/workspaces/{id}/trash", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+	personRoute("DELETE /api/workspaces/{id}/trash", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		n, err := s.EmptyTrash(r.Context(), p, r.PathValue("id"))
 		if err != nil {
 			return err
@@ -153,7 +154,7 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 		}
 		return ok(w, map[string]any{"page": m})
 	})
-	route("DELETE /api/pages/{id}/forever", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+	personRoute("DELETE /api/pages/{id}/forever", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		if err := s.DeleteForever(r.Context(), p, r.PathValue("id")); err != nil {
 			return err
 		}

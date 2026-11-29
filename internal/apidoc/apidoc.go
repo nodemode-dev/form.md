@@ -260,7 +260,7 @@ func init() {
 	for k, v := range map[string]string{
 		"GET /.well-known/oauth-authorization-server":   "OAuth 2.1 authorization server metadata",
 		"GET /.well-known/oauth-protected-resource/api": "Protected resource metadata for the REST API",
-		"DELETE /api/pages/{id}/forever":                "Delete a trashed page permanently",
+		"DELETE /api/pages/{id}/forever":                "Delete a trashed page permanently (signed-in browser only)",
 		"GET /api/views/{id}/export.csv":                "Export a view as CSV",
 		"POST /api/public/forms/{token}":                "Submit a public form",
 		"PATCH /api/me":                                 "Update the signed-in account",
@@ -270,7 +270,7 @@ func init() {
 		"GET /api/events":                               "Live event stream (server-sent events)",
 		"POST /api/rows/{id}/buttons/{prop}":            "Press a row's button property",
 		"POST /api/buttons/run":                         "Run a button block's server actions",
-		"DELETE /api/workspaces/{id}/trash":             "Empty a workspace's trash",
+		"DELETE /api/workspaces/{id}/trash":             "Empty a workspace's trash (signed-in browser only)",
 		"GET /api/workspaces/{id}/graph":                "Get the link graph of a workspace",
 		"POST /api/views/{id}/calendar-feed":            "Get or renew a private calendar subscription address",
 		"GET /api/public/calendar/{file}":               "Calendar subscription feed (iCalendar)",
