@@ -2679,7 +2679,7 @@ Open: an extension in the window can still run window commands that are not `ext
 ### internal/files/files.go · the upload is closed before it is renamed
 - refers-to: internal/files/files.go :: `store`
 - kind: fix
-- logged: v0.61.2 · 2026-11-29
+- logged: v0.62.0 · 2026-11-29
 - report: a person on Reddit, a "Files and media" property shown on a Gallery view: uploading a .png answered "Internal error." and there was no log to read
 
 `store` wrote the upload to `.upload-*` with `os.CreateTemp`, synced it and renamed it to its id while the file was still open; it was closed only by the deferred clean-up. On Linux and macOS a file can be renamed while it is open, so every check here passed. On Windows Go opens files without `FILE_SHARE_DELETE`, so `MoveFileEx` fails with a sharing violation; that raw `*os.LinkError` reached `httpx.Problem`, which answers 500 `internal`. It was not about PNG, the gallery or the files property: every upload through `store` (attachments, covers, icons, avatars, workspace pictures, fonts, `StoreBytes`) failed the same way in the Windows desktop app. The gallery's files property is simply where a person uploads most. `store` now closes the file after `Sync` and before the rename, as `ops.Backup`, `ops.encrypt`, `transfer` and `claudecode` already did. The deferred `tmp.Close()` stays for the early returns; a second `Close` returns an error that is ignored.
@@ -2689,8 +2689,32 @@ Ran on Linux: an upload through a gallery row's files property answers 201 befor
 ### cmd/form-md/desktoplog.go · warnings and errors kept in the data folder
 - refers-to: cmd/form-md/desktoplog.go :: `desktopLog`; cmd/form-md/main.go :: `serve`
 - kind: feature
-- logged: v0.61.2 · 2026-11-29
+- logged: v0.62.0 · 2026-11-29
 
 The server logs to its standard error only. The desktop app reads that stream, keeps lines only until its window opens (src-tauri/src/main.rs, the `Tail`), and writes `form-md-server.log` only when a start fails, so a 500 after the window opened, with its `request failed` line and request id, was lost. In desktop mode `serve` now also writes warnings and errors to `form-md.log` in the data folder (`~/form.md` for the app), through `slog.NewMultiHandler` beside the standard-error handler, which keeps INFO. It is opened after `ops.Lock`, so a second start on the same folder, which is refused, never truncates the log of the one that runs. Each start moves the earlier run's log to `form-md.log.1`, so one run back is kept and the file never grows past one run. The file is 0600 in a 0700 folder. Its path is logged once at INFO at the start. `log` is replaced in `serve` after the stdin and shell watchers start; they read it only when they stop the server.
 
 Ran: in desktop mode with `files` made a plain file, an upload answered 500 and `form-md.log` held `level=ERROR msg="request failed" rid=... path=/api/files err="open .../files/.upload-...: not a directory"`.
+
+### internal/httpx/respond.go · a 500 carries its request id, and in the desktop app its cause
+- refers-to: internal/httpx/respond.go :: `Internal`, `ShowCauses`; internal/httpx/request.go :: `Problem`; internal/httpx/middleware.go :: `Recover`; cmd/form-md/main.go :: `serve`
+- kind: feature
+- logged: v0.62.0 · 2026-11-29
+
+`Problem` and `Recover` answer a 500 through `Internal`, which puts `request_id` in the error's `data` on every server, so the window's error details can name the line to look for in the log. `ShowCauses(true)` is set only in desktop mode, where the server listens on loopback and serves its owner alone; then `data.detail` also carries the error text (or `panic: ...`). A server for other people never sends the cause, since it can name paths and internals. The message and code stay `internal error` / `internal`, so existing clients read the same thing.
+
+Ran: in desktop mode an upload forced to fail answered 500 with `data.request_id` and `data.detail`; in server mode the same answered with `data.request_id` only.
+
+### internal/files/unzip.go · images from a zip
+- refers-to: internal/files/unzip.go :: `Unzip`, `unzip`, `unzipEntry`; internal/files/files.go :: `Mount`; internal/apidoc/apidoc.go :: `overrides`
+- kind: feature
+- logged: v0.62.0 · 2026-11-29
+
+`POST /api/files/unzip` takes the same multipart form as `POST /api/files` (purpose, workspace_id, page_id, then the file part) with a zip as the file, and stores every PNG, JPEG, GIF or WebP inside as its own attachment through `store`, so authorization, at-rest encryption, the files row and the `file.upload` audit entry are the ones an upload gets. It answers 201 `{"files": [...], "skipped": [{"name", "reason"}]}` in the zip's entry order. Only purpose attachment is allowed (absent means attachment); anything else is 400 `bad_purpose`. `authorize` runs before the zip is read, so a forbidden request fails at once with its own error. A file that is not a zip is 400 `not_a_zip`; a zip that yields no image is 400 `no_images` with the skipped list under `data.skipped`; a zip over `files.max_upload_mb` is 413 `too_large`, as an upload is.
+
+The zip needs random access, so the part is first written to `.unzip-*` in the files folder through `Key.Writer` and read back through `Key.Open`, as `transfer` does for an uploaded zip; on an encrypted instance the archive never sits on disk in plain text. The temp file is closed before it is opened again and the handle is closed before the temp is removed (Windows refuses to delete an open file); the temp is always removed, and `Sweep` would take a leftover after an hour. An entry is an image by its content: `sniff` with no extension, so a text file named .png is skipped and a binary file is not taken for an image by its name. Directories are passed over without a mention; `__MACOSX/` entries, names starting with a dot, nested .zip files, anything not an image, and entries over the limit are listed as skipped with a plain sentence. The stored name is the entry's base name through `cleanName`, never its folder path.
+
+Limits, all against a zip bomb: an entry is read at most `files.max_upload_mb` plus one byte whatever its header says (an entry that lies about its size is skipped, not trusted), the images stored from one zip add up to at most 4 times that limit, and at most 500 images are stored; past either cap the rest are skipped with a reason. The skipped list shows at most 200 entries and then one line counting the others. An entry that cannot be read from a damaged zip is skipped; a failure of the database or the disk still fails the request, and images stored before it stay attached to the page.
+
+`POST /api/files/unzip` has a summary in `internal/apidoc/apidoc.go`; the generated name for `unzip` would have read badly. `go run ./tools/wikicheck` does not list routes and passes either way.
+
+Ran: `gofmt -l internal cmd` (nothing), `go vet ./internal/files/ ./internal/apidoc/`, `GOOS=windows go build -o /dev/null ./cmd/form-md`, `CGO_ENABLED=0 go build` of `cmd/form-md`, `go run ./tools/wikicheck` (23 pages agree). Against a server on a throwaway data folder: a zip of two PNGs (one in a folder, one named .PNG), a GIF, a .txt, a text file named .png, a `__MACOSX/` entry, a dot file, a nested .zip and a folder answered 201 with 3 files and 5 skipped; a plain text file answered 400 `not_a_zip`; a zip of two text files answered 400 `no_images` with both in `data.skipped`; purpose cover answered 400 `bad_purpose`; no session answered 401; the files folder held no `.unzip-*` afterwards. Not run: an encrypted instance, a zip over a cap, a zip over the upload limit, Windows itself.

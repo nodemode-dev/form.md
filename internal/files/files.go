@@ -555,6 +555,7 @@ func (module) ID() string { return "files" }
 func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 	s, a := m.s, m.auth
 	r.HandleFunc("POST /api/files", a.Require(s.Upload))
+	r.HandleFunc("POST /api/files/unzip", a.Require(s.Unzip))
 	r.HandleFunc("POST /api/files/import", a.Require(s.importHandler))
 	r.HandleFunc("GET /files/{id}", a.Require(s.Serve))
 	r.HandleFunc("GET /api/workspaces/{id}/files", a.Require(func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
