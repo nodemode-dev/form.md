@@ -660,10 +660,12 @@ func quote(word string, fish bool) string {
 }
 
 var (
-	ErrUnsafeArg = errors.New("this text cannot be passed to the program on Windows: leave out control characters, %, double quotes and & | < > ^ ( ) ! in words without spaces")
+	ErrUnsafeArg = errors.New("this text cannot be passed to the program on Windows through cmd.exe: leave out control characters and & | < > ^ ( ) ! % \" or pass long text through stdin or a file if the program supports it")
 	shimTarget   = regexp.MustCompile(`"(?:%~dp0%?|%dp0%)\\?([^"%]+)"\s+%\*`)
 	controlChars = regexp.MustCompile(`[\x00-\x1f\x7f]`)
 )
+
+const cmdSpecial = `&|<>^()!%"`
 
 func StartArgv(cmd []string, env []string, platform string) ([]string, error) {
 	env = environ(env)
@@ -691,11 +693,11 @@ func StartArgv(cmd []string, env []string, platform string) ([]string, error) {
 	return []string{sh, "-l", "-c", "exec " + strings.Join(words, " ")}, nil
 }
 
+// cmdSafe reports whether a word can go through cmd.exe and a script shim
+// unchanged. cmd.exe reads its special characters even inside double quotes
+// once a shim expands %*, so quoting is not treated as protection.
 func cmdSafe(word string) bool {
-	if controlChars.MatchString(word) || strings.ContainsAny(word, `%"`) {
-		return false
-	}
-	return strings.ContainsAny(word, " \t") || !strings.ContainsAny(word, "&|<>^()!")
+	return !controlChars.MatchString(word) && !strings.ContainsAny(word, cmdSpecial)
 }
 
 func resolveShim(shim string, env []string) []string {
