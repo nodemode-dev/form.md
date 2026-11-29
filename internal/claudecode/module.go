@@ -708,7 +708,7 @@ func (s *Service) SetReach(fn func(ctx context.Context, p *policy.Principal) ([]
 
 var ErrNoReach = errors.New("this credential cannot reach a workspace the window can show")
 
-var sessionOnlyPrefixes = []string{"account.", "admin.", "prefs.", "dock.", "agent.", "extensions.", "transfer.", "trash."}
+var sessionOnlyPrefixes = []string{"account.", "admin.", "prefs.", "dock.", "agent.", "extensions.", "ext.", "transfer.", "trash."}
 
 var sessionOnlyCommands = map[string]bool{"workspace.new": true}
 

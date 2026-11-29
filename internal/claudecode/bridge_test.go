@@ -126,7 +126,7 @@ func TestExtensionTransferAndEmptyTrashCommandsStayWithTheSignedInPerson(t *test
 	s := &Service{Bridge: NewBridge(hub)}
 	hub.bridge = s.Bridge
 	s.SetReach(reachW1)
-	personOnly := []string{"extensions.list", "extensions.run", "extensions.reload", "transfer.import", "transfer.export", "trash.empty", "trash.deleteForever"}
+	personOnly := []string{"extensions.list", "extensions.run", "extensions.reload", "ext.sample.render", "transfer.import", "transfer.export", "trash.empty", "trash.deleteForever"}
 	open := []string{"trash.open", "trash.restore", "page.trash"}
 	var specs []CommandSpec
 	for _, id := range append(append([]string{}, personOnly...), open...) {
