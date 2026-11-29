@@ -659,14 +659,28 @@ func quote(word string, fish bool) string {
 	return "'" + strings.ReplaceAll(word, "'", `'"'"'`) + "'"
 }
 
-func StartArgv(cmd []string, env []string, platform string) []string {
+var (
+	ErrUnsafeArg = errors.New("this text cannot be passed to the program on Windows: leave out control characters, %, double quotes and & | < > ^ ( ) ! in words without spaces")
+	shimTarget   = regexp.MustCompile(`"(?:%~dp0%?|%dp0%)\\?([^"%]+)"\s+%\*`)
+	controlChars = regexp.MustCompile(`[\x00-\x1f\x7f]`)
+)
+
+func StartArgv(cmd []string, env []string, platform string) ([]string, error) {
 	env = environ(env)
 	if Windows(platform) {
 		first := strings.ToLower(cmd[0])
 		if strings.HasSuffix(first, ".cmd") || strings.HasSuffix(first, ".bat") {
-			return append([]string{or(get(env, "COMSPEC"), "cmd.exe"), "/c"}, cmd...)
+			if direct := resolveShim(cmd[0], env); direct != nil {
+				return append(direct, cmd[1:]...), nil
+			}
+			for _, w := range cmd {
+				if !cmdSafe(w) {
+					return nil, ErrUnsafeArg
+				}
+			}
+			return append([]string{or(get(env, "COMSPEC"), "cmd.exe"), "/c"}, cmd...), nil
 		}
-		return append([]string{}, cmd...)
+		return append([]string{}, cmd...), nil
 	}
 	sh := LoginShell(env, platform)
 	fish := filepath.Base(sh) == "fish"
@@ -674,7 +688,61 @@ func StartArgv(cmd []string, env []string, platform string) []string {
 	for i, w := range cmd {
 		words[i] = quote(w, fish)
 	}
-	return []string{sh, "-l", "-c", "exec " + strings.Join(words, " ")}
+	return []string{sh, "-l", "-c", "exec " + strings.Join(words, " ")}, nil
+}
+
+func cmdSafe(word string) bool {
+	if controlChars.MatchString(word) || strings.ContainsAny(word, `%"`) {
+		return false
+	}
+	return strings.ContainsAny(word, " \t") || !strings.ContainsAny(word, "&|<>^()!")
+}
+
+func resolveShim(shim string, env []string) []string {
+	body, err := os.ReadFile(shim)
+	if err != nil {
+		return nil
+	}
+	found := shimTarget.FindAllStringSubmatch(string(body), -1)
+	if len(found) == 0 {
+		return nil
+	}
+	dir := winDir(shim)
+	target := filepath.Join(append([]string{dir}, strings.Split(strings.Trim(found[len(found)-1][1], `\`), `\`)...)...)
+	if st, err := os.Stat(target); err != nil || st.IsDir() {
+		return nil
+	}
+	switch strings.ToLower(filepath.Ext(target)) {
+	case ".exe":
+		return []string{target}
+	case ".js", ".cjs", ".mjs":
+		if node := nodeFor(dir, env); node != "" {
+			return []string{node, target}
+		}
+	}
+	return nil
+}
+
+func winDir(path string) string {
+	if i := strings.LastIndexAny(path, `\/`); i >= 0 {
+		return path[:i]
+	}
+	return "."
+}
+
+func nodeFor(dir string, env []string) string {
+	candidates := []string{filepath.Join(dir, "node.exe")}
+	for _, d := range strings.Split(get(env, "PATH"), ";") {
+		if d = strings.Trim(d, `" `); d != "" {
+			candidates = append(candidates, filepath.Join(d, "node.exe"))
+		}
+	}
+	for _, c := range candidates {
+		if st, err := os.Stat(c); err == nil && !st.IsDir() {
+			return c
+		}
+	}
+	return ""
 }
 
 type Result struct {
@@ -689,7 +757,10 @@ func Run(cmd []string, env []string, timeout time.Duration, platform string) (Re
 	if timeout <= 0 {
 		timeout = 15 * time.Second
 	}
-	argv := StartArgv(cmd, env, platform)
+	argv, err := StartArgv(cmd, env, platform)
+	if err != nil {
+		return Result{}, err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	c := nowindow.CommandContext(ctx, argv[0], argv[1:]...)
@@ -697,7 +768,7 @@ func Run(cmd []string, env []string, timeout time.Duration, platform string) (Re
 	var stdout, stderr strings.Builder
 	c.Stdout, c.Stderr = &stdout, &stderr
 	c.WaitDelay = 2 * time.Second
-	err := c.Run()
+	err = c.Run()
 	res := Result{Stdout: stdout.String(), Stderr: stderr.String()}
 	if ctx.Err() != nil {
 		return res, ErrTimeout

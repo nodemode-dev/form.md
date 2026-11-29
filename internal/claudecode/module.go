@@ -143,7 +143,11 @@ func (s *Service) openClaude(ctx context.Context, p *policy.Principal, prompt, r
 		revoke()
 		_ = os.Remove(cfg)
 	}
-	argv := Launch(append([]string{info.Path, "--mcp-config", cfg, "--allowedTools", ToolPrefix, "--append-system-prompt", Note}, extra...))
+	argv, err := Launch(append([]string{info.Path, "--mcp-config", cfg, "--allowedTools", ToolPrefix, "--append-system-prompt", Note}, extra...))
+	if err != nil {
+		end()
+		return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
+	}
 	if cwd == "" {
 		cwd = agentDir(s.dataDir)
 	}
@@ -192,7 +196,12 @@ func (s *Service) openAgent(ctx context.Context, p *policy.Principal, prog Progr
 			AntigravityForget(own, token)
 		}
 	}
-	sess, err := s.Terms.Open(p.UserID, prog.Title, prog.Kind, cwd, Launch(argv), append(s.envFor(found.Path), TabTokenVar+"="+token), cols, rows)
+	launch, err := Launch(argv)
+	if err != nil {
+		end()
+		return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
+	}
+	sess, err := s.Terms.Open(p.UserID, prog.Title, prog.Kind, cwd, launch, append(s.envFor(found.Path), TabTokenVar+"="+token), cols, rows)
 	if err != nil {
 		end()
 		return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
@@ -487,6 +496,11 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 			return httpx.Fail(http.StatusConflict, "busy", "Claude is still answering; wait or press Stop")
 		}
 		session := ch.state.Session
+		argv, err := chatArgv(info.Path, prompt, session, mcpFile)
+		if err != nil {
+			ch.mu.Unlock()
+			return httpx.Fail(http.StatusBadRequest, "chat_failed", err.Error())
+		}
 		ch.state.Busy = true
 		ch.state.Turn++
 		ch.state.Messages = append(ch.state.Messages, Message{Role: "user", Text: shown, Note: strings.TrimSpace(in.Note)})
@@ -519,7 +533,7 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 		send("start", map[string]any{"text": shown, "note": strings.TrimSpace(in.Note)})
 		done := make(chan struct{})
 		go func() {
-			ch.run(chatArgv(info.Path, prompt, session, mcpFile), agentDir(s.dataDir), s.envFor(info.Path), send)
+			ch.run(argv, agentDir(s.dataDir), s.envFor(info.Path), send)
 			close(done)
 		}()
 		select {

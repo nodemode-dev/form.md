@@ -52,7 +52,7 @@ func ownFolder() []string {
 	return []string{filepath.Dir(exe)}
 }
 
-func Launch(argv []string) []string { return agentlookup.StartArgv(argv, nil, "") }
+func Launch(argv []string) ([]string, error) { return agentlookup.StartArgv(argv, nil, "") }
 
 func childEnv(engineURL, path string) []string {
 	base := []string{}

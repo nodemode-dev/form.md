@@ -172,7 +172,7 @@ func usageOf(u map[string]any) (int, int) {
 	return num(u["input_tokens"]) + num(u["cache_creation_input_tokens"]) + num(u["cache_read_input_tokens"]), num(u["output_tokens"])
 }
 
-func chatArgv(path, text, session, mcp string) []string {
+func chatArgv(path, text, session, mcp string) ([]string, error) {
 	argv := []string{path, "-p", text, "--output-format", "stream-json", "--verbose", "--include-partial-messages",
 		"--mcp-config", mcp, "--allowedTools", ToolPrefix, "--append-system-prompt", chatNote}
 	if session != "" {
