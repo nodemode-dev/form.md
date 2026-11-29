@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
@@ -117,5 +118,60 @@ func TestAccountAndAdminCommandsStayWithTheSignedInPerson(t *testing.T) {
 	}
 	if _, err := s.RunCommand(context.Background(), session, "account.signOut", nil); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestExtensionTransferAndEmptyTrashCommandsStayWithTheSignedInPerson(t *testing.T) {
+	hub := &windowHub{workspace: "w1"}
+	s := &Service{Bridge: NewBridge(hub)}
+	hub.bridge = s.Bridge
+	s.SetReach(reachW1)
+	personOnly := []string{"extensions.list", "extensions.run", "extensions.reload", "ext.sample.render", "transfer.import", "transfer.export", "trash.empty", "trash.deleteForever"}
+	open := []string{"trash.open", "trash.restore", "page.trash"}
+	var specs []CommandSpec
+	for _, id := range append(append([]string{}, personOnly...), open...) {
+		specs = append(specs, CommandSpec{ID: id, Mutates: true})
+	}
+	s.Bridge.SetCatalogue("u1", specs)
+	for _, kind := range []policy.Kind{policy.KindToken, policy.KindOAuth} {
+		agent := &policy.Principal{UserID: "u1", Kind: kind, Scope: "write", AllWorkspaces: true}
+		for _, id := range personOnly {
+			_, err := s.RunCommand(context.Background(), agent, id, nil)
+			if err == nil || !strings.Contains(err.Error(), "signed in to the window") {
+				t.Fatalf("%s for a %s credential: err = %v", id, kind, err)
+			}
+			if _, ok := s.DescribeFor(agent, id); ok {
+				t.Fatalf("%s described to a %s credential", id, kind)
+			}
+		}
+		listed := map[string]bool{}
+		for _, c := range s.CatalogueFor(agent, "").([]CommandSpec) {
+			listed[c.ID] = true
+		}
+		for _, id := range personOnly {
+			if listed[id] {
+				t.Fatalf("%s listed to a %s credential", id, kind)
+			}
+		}
+		for _, id := range open {
+			if !listed[id] {
+				t.Fatalf("%s hidden from a %s credential", id, kind)
+			}
+		}
+	}
+	if len(hub.sent) != 0 {
+		t.Fatal("a person-only command reached the window")
+	}
+	agent := &policy.Principal{UserID: "u1", Kind: policy.KindToken, Scope: "write", AllWorkspaces: true}
+	for _, id := range open {
+		if _, err := s.RunCommand(context.Background(), agent, id, nil); err != nil {
+			t.Fatalf("%s refused for an agent credential: %v", id, err)
+		}
+	}
+	session := &policy.Principal{UserID: "u1", Kind: policy.KindSession, Scope: "write"}
+	for _, id := range personOnly {
+		if _, err := s.RunCommand(context.Background(), session, id, nil); err != nil {
+			t.Fatalf("%s refused for the signed-in person: %v", id, err)
+		}
 	}
 }

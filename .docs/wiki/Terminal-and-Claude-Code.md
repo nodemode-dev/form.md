@@ -59,3 +59,5 @@ Every command in the window has an id, a label, a group and, for newer commands,
 | `./form-md cli list`, `describe ID`, `run ID key=value` | the same from a terminal, with `FORMMD_MCP_TOKEN` |
 
 A call needs a form.md window open for the same account; otherwise it fails with a message saying so. A read-only token can run only commands that change nothing.
+
+Some commands stay with the person signed in to the window, and an agent, a token or a `form-md cli` script is refused them and does not see them listed: your account, admin, preferences, the terminal panel and its agents, making a workspace, extensions (installing, allowing, reloading or running them), import and export, and deleting pages from the trash for good. Opening the trash and restoring a page from it still work for agents.

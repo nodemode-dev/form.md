@@ -708,13 +708,18 @@ func (s *Service) SetReach(fn func(ctx context.Context, p *policy.Principal) ([]
 
 var ErrNoReach = errors.New("this credential cannot reach a workspace the window can show")
 
-var sessionOnlyPrefixes = []string{"account.", "admin.", "prefs.", "dock.", "agent."}
+var sessionOnlyPrefixes = []string{"account.", "admin.", "prefs.", "dock.", "agent.", "extensions.", "ext.", "transfer.", "trash."}
 
 var sessionOnlyCommands = map[string]bool{"workspace.new": true}
+
+var agentTrashCommands = map[string]bool{"trash.open": true, "trash.restore": true}
 
 func sessionOnly(id string) bool {
 	if sessionOnlyCommands[id] {
 		return true
+	}
+	if agentTrashCommands[id] {
+		return false
 	}
 	for _, pre := range sessionOnlyPrefixes {
 		if strings.HasPrefix(id, pre) {
@@ -726,7 +731,7 @@ func sessionOnly(id string) bool {
 
 func (s *Service) RunCommand(ctx context.Context, p *policy.Principal, id string, params map[string]any) (json.RawMessage, error) {
 	if !p.IsSession() && sessionOnly(id) {
-		return nil, fmt.Errorf("%s works only for the person signed in to the window", id)
+		return nil, fmt.Errorf("%s works only for the person signed in to the window; an agent or script cannot run it", id)
 	}
 	spec, ok := s.Bridge.Describe(p.UserID, id)
 	if ok && spec.Mutates && !p.CanWrite() {
