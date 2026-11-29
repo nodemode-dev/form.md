@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nodemode-ai/form.md/internal/ids"
+	"github.com/nodemode-ai/form.md/internal/policy"
 )
 
 type CommandSpec struct {
@@ -45,16 +46,24 @@ type reply struct {
 	Err    string
 }
 
+type waiter struct {
+	ch    chan reply
+	p     *policy.Principal
+	scope map[string]bool
+}
+
 type Bridge struct {
 	hub     Sender
 	mu      sync.Mutex
 	catalog map[string][]CommandSpec
-	waiting map[string]chan reply
+	waiting map[string]*waiter
 }
 
 func NewBridge(hub Sender) *Bridge {
-	return &Bridge{hub: hub, catalog: map[string][]CommandSpec{}, waiting: map[string]chan reply{}}
+	return &Bridge{hub: hub, catalog: map[string][]CommandSpec{}, waiting: map[string]*waiter{}}
 }
+
+var ErrOutsideReach = errors.New("the workspace open in this window is not one this credential can reach")
 
 func (b *Bridge) SetCatalogue(userID string, specs []CommandSpec) {
 	sort.Slice(specs, func(i, j int) bool { return specs[i].ID < specs[j].ID })
@@ -89,7 +98,8 @@ func (b *Bridge) Describe(userID, id string) (CommandSpec, bool) {
 
 var ErrNoWindow = errors.New("no form.md window is open for this account: open form.md in a browser or the desktop app and try again")
 
-func (b *Bridge) Run(ctx context.Context, userID, id string, params map[string]any) (json.RawMessage, error) {
+func (b *Bridge) Run(ctx context.Context, p *policy.Principal, id string, params map[string]any, workspaces []string) (json.RawMessage, error) {
+	userID := p.UserID
 	if _, ok := b.Describe(userID, id); !ok {
 		if len(b.Catalogue(userID, "")) == 0 {
 			return nil, ErrNoWindow
@@ -100,9 +110,15 @@ func (b *Bridge) Run(ctx context.Context, userID, id string, params map[string]a
 		return nil, ErrNoWindow
 	}
 	call := ids.New()
-	ch := make(chan reply, 1)
+	wt := &waiter{ch: make(chan reply, 1), p: p}
+	if workspaces != nil {
+		wt.scope = make(map[string]bool, len(workspaces))
+		for _, w := range workspaces {
+			wt.scope[w] = true
+		}
+	}
 	b.mu.Lock()
-	b.waiting[call] = ch
+	b.waiting[call] = wt
 	b.mu.Unlock()
 	defer func() {
 		b.mu.Lock()
@@ -112,11 +128,15 @@ func (b *Bridge) Run(ctx context.Context, userID, id string, params map[string]a
 	if params == nil {
 		params = map[string]any{}
 	}
-	b.hub.Send(userID, "command.run", map[string]any{"call_id": call, "id": id, "params": params})
+	data := map[string]any{"call_id": call, "id": id, "params": params}
+	if workspaces != nil {
+		data["workspaces"] = workspaces
+	}
+	b.hub.Send(userID, "command.run", data)
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	select {
-	case r := <-ch:
+	case r := <-wt.ch:
 		if r.Err != "" {
 			return nil, errors.New(r.Err)
 		}
@@ -129,15 +149,18 @@ func (b *Bridge) Run(ctx context.Context, userID, id string, params map[string]a
 	}
 }
 
-func (b *Bridge) Answer(call string, result json.RawMessage, errText string) bool {
+func (b *Bridge) Answer(call, workspaceID string, result json.RawMessage, errText string) bool {
 	b.mu.Lock()
-	ch := b.waiting[call]
+	wt := b.waiting[call]
 	b.mu.Unlock()
-	if ch == nil {
+	if wt == nil {
 		return false
 	}
+	if wt.scope != nil && (!wt.scope[workspaceID] || !wt.p.Reaches(workspaceID)) {
+		result, errText = nil, ErrOutsideReach.Error()
+	}
 	select {
-	case ch <- reply{Result: result, Err: errText}:
+	case wt.ch <- reply{Result: result, Err: errText}:
 	default:
 	}
 	return true

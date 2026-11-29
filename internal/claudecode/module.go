@@ -26,6 +26,7 @@ type Service struct {
 	Chats   *Chats
 	addr    string
 	dataDir string
+	reach   func(ctx context.Context, p *policy.Principal) ([]string, error)
 
 	mu       sync.Mutex
 	attached map[*attachment]bool
@@ -142,7 +143,11 @@ func (s *Service) openClaude(ctx context.Context, p *policy.Principal, prompt, r
 		revoke()
 		_ = os.Remove(cfg)
 	}
-	argv := Launch(append([]string{info.Path, "--mcp-config", cfg, "--allowedTools", ToolPrefix, "--append-system-prompt", Note}, extra...))
+	argv, err := Launch(append([]string{info.Path, "--mcp-config", cfg, "--allowedTools", ToolPrefix, "--append-system-prompt", Note}, extra...))
+	if err != nil {
+		end()
+		return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
+	}
 	if cwd == "" {
 		cwd = agentDir(s.dataDir)
 	}
@@ -191,7 +196,12 @@ func (s *Service) openAgent(ctx context.Context, p *policy.Principal, prog Progr
 			AntigravityForget(own, token)
 		}
 	}
-	sess, err := s.Terms.Open(p.UserID, prog.Title, prog.Kind, cwd, Launch(argv), append(s.envFor(found.Path), TabTokenVar+"="+token), cols, rows)
+	launch, err := Launch(argv)
+	if err != nil {
+		end()
+		return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
+	}
+	sess, err := s.Terms.Open(p.UserID, prog.Title, prog.Kind, cwd, launch, append(s.envFor(found.Path), TabTokenVar+"="+token), cols, rows)
 	if err != nil {
 		end()
 		return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
@@ -486,6 +496,11 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 			return httpx.Fail(http.StatusConflict, "busy", "Claude is still answering; wait or press Stop")
 		}
 		session := ch.state.Session
+		argv, err := chatArgv(info.Path, prompt, session, mcpFile)
+		if err != nil {
+			ch.mu.Unlock()
+			return httpx.Fail(http.StatusBadRequest, "chat_failed", err.Error())
+		}
 		ch.state.Busy = true
 		ch.state.Turn++
 		ch.state.Messages = append(ch.state.Messages, Message{Role: "user", Text: shown, Note: strings.TrimSpace(in.Note)})
@@ -518,7 +533,7 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 		send("start", map[string]any{"text": shown, "note": strings.TrimSpace(in.Note)})
 		done := make(chan struct{})
 		go func() {
-			ch.run(chatArgv(info.Path, prompt, session, mcpFile), agentDir(s.dataDir), s.envFor(info.Path), send)
+			ch.run(argv, agentDir(s.dataDir), s.envFor(info.Path), send)
 			close(done)
 		}()
 		select {
@@ -644,11 +659,11 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 		return nil
 	}))
 	r.HandleFunc("GET /api/commands", a.Require(func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
-		httpx.JSON(w, http.StatusOK, map[string]any{"commands": s.Bridge.Catalogue(p.UserID, r.URL.Query().Get("q"))})
+		httpx.JSON(w, http.StatusOK, map[string]any{"commands": s.CatalogueFor(p, r.URL.Query().Get("q"))})
 		return nil
 	}))
 	r.HandleFunc("GET /api/commands/{id}", a.Require(func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
-		c, ok := s.Bridge.Describe(p.UserID, r.PathValue("id"))
+		c, ok := s.DescribeFor(p, r.PathValue("id"))
 		if !ok {
 			return httpx.Fail(http.StatusNotFound, "not_found", "no such command in the open window")
 		}
@@ -673,32 +688,90 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 	}))
 	r.HandleFunc("POST /api/commands/result", a.RequireSession(func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		var in struct {
-			CallID string          `json:"call_id"`
-			Result json.RawMessage `json:"result"`
-			Error  string          `json:"error"`
+			CallID      string          `json:"call_id"`
+			WorkspaceID string          `json:"workspace_id"`
+			Result      json.RawMessage `json:"result"`
+			Error       string          `json:"error"`
 		}
 		if err := httpx.Decode(r, &in); err != nil {
 			return err
 		}
-		httpx.JSON(w, http.StatusOK, map[string]any{"delivered": s.Bridge.Answer(in.CallID, in.Result, in.Error)})
+		httpx.JSON(w, http.StatusOK, map[string]any{"delivered": s.Bridge.Answer(in.CallID, in.WorkspaceID, in.Result, in.Error)})
 		return nil
 	}))
 	return nil
 }
 
+func (s *Service) SetReach(fn func(ctx context.Context, p *policy.Principal) ([]string, error)) {
+	s.reach = fn
+}
+
+var ErrNoReach = errors.New("this credential cannot reach a workspace the window can show")
+
+var sessionOnlyPrefixes = []string{"account.", "admin.", "prefs.", "dock.", "agent."}
+
+var sessionOnlyCommands = map[string]bool{"workspace.new": true}
+
+func sessionOnly(id string) bool {
+	if sessionOnlyCommands[id] {
+		return true
+	}
+	for _, pre := range sessionOnlyPrefixes {
+		if strings.HasPrefix(id, pre) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Service) RunCommand(ctx context.Context, p *policy.Principal, id string, params map[string]any) (json.RawMessage, error) {
+	if !p.IsSession() && sessionOnly(id) {
+		return nil, fmt.Errorf("%s works only for the person signed in to the window", id)
+	}
 	spec, ok := s.Bridge.Describe(p.UserID, id)
 	if ok && spec.Mutates && !p.CanWrite() {
 		return nil, fmt.Errorf("%s changes the workspace and this credential is read-only", id)
 	}
-	return s.Bridge.Run(ctx, p.UserID, id, params)
+	var scope []string
+	if !p.IsSession() {
+		if s.reach == nil {
+			return nil, ErrNoReach
+		}
+		ws, err := s.reach(ctx, p)
+		if err != nil {
+			return nil, err
+		}
+		scope = make([]string, 0, len(ws))
+		for _, w := range ws {
+			if p.Reaches(w) {
+				scope = append(scope, w)
+			}
+		}
+		if len(scope) == 0 {
+			return nil, ErrNoReach
+		}
+	}
+	return s.Bridge.Run(ctx, p, id, params, scope)
 }
 
 func (s *Service) CatalogueFor(p *policy.Principal, filter string) any {
-	return s.Bridge.Catalogue(p.UserID, filter)
+	list := s.Bridge.Catalogue(p.UserID, filter)
+	if p.IsSession() {
+		return list
+	}
+	out := make([]CommandSpec, 0, len(list))
+	for _, c := range list {
+		if !sessionOnly(c.ID) {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 func (s *Service) DescribeFor(p *policy.Principal, id string) (any, bool) {
+	if !p.IsSession() && sessionOnly(id) {
+		return nil, false
+	}
 	return s.Bridge.Describe(p.UserID, id)
 }
 

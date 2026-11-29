@@ -504,7 +504,9 @@ func (s *Service) Sweep(ctx context.Context) {
 				AND NOT EXISTS (SELECT 1 FROM pages WHERE cover = 'f:' || files.id OR icon = 'f:' || files.id)
 				AND NOT EXISTS (SELECT 1 FROM doc_refs WHERE kind = 'file' AND target = files.id))
 			OR (purpose = 'avatar' AND NOT EXISTS (SELECT 1 FROM users WHERE avatar = 'f:' || files.id))
-			OR (purpose = 'workspace' AND NOT EXISTS (SELECT 1 FROM workspaces WHERE image = 'f:' || files.id OR icon = 'f:' || files.id)))`, day)
+			OR (purpose = 'workspace' AND NOT EXISTS (SELECT 1 FROM workspaces WHERE image = 'f:' || files.id OR icon = 'f:' || files.id)
+				AND NOT EXISTS (SELECT 1 FROM workspaces, json_each(CASE WHEN json_valid(workspaces.fonts) THEN workspaces.fonts ELSE '[]' END) AS f
+					WHERE json_extract(f.value, '$.file') = 'f:' || files.id)))`, day)
 	if err != nil {
 		s.log.Warn("files: sweep rows", "err", err)
 		return
