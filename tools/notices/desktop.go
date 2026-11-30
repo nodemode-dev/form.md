@@ -33,6 +33,7 @@ type cargoMeta struct {
 		License      string   `json:"license"`
 		ManifestPath string   `json:"manifest_path"`
 		Authors      []string `json:"authors"`
+		Repository   string   `json:"repository"`
 		Targets      []struct {
 			Kind []string `json:"kind"`
 		} `json:"targets"`
@@ -51,11 +52,17 @@ type cargoMeta struct {
 	} `json:"resolve"`
 }
 
-func desktopNotices(root string) {
+type crate struct {
+	name, version, license, dir, repository string
+	authors                                 []string
+	texts                                   string // the kept licence texts, used when the crate ships none
+}
+
+// shippedCrates is every crate linked into the window program on at least
+// one desktop target: normal dependencies of the app, without proc-macro
+// crates, which run only while compiling.
+func shippedCrates(root string) map[string]crate {
 	manifest := filepath.Join(root, "src-tauri", "Cargo.toml")
-	apache, err := os.ReadFile(filepath.Join(root, "LICENSE"))
-	check(err)
-	type crate struct{ name, version, license, text string }
 	found := map[string]crate{}
 	for _, target := range desktopTargets {
 		out, err := exec.Command("cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", target, "--manifest-path", manifest).Output()
@@ -89,11 +96,21 @@ func desktopNotices(root string) {
 				continue
 			}
 			key := p.Name + " " + p.Version
-			if _, ok := found[key]; ok {
-				continue
+			if _, ok := found[key]; !ok {
+				found[key] = crate{p.Name, p.Version, p.License, filepath.Dir(p.ManifestPath), p.Repository, p.Authors, textsDir(root, "crate", p.Name, p.Version)}
 			}
-			found[key] = crate{p.Name, p.Version, p.License, crateLicense(filepath.Dir(p.ManifestPath), p.Name, p.License, p.Authors, string(apache))}
 		}
+	}
+	return found
+}
+
+func desktopNotices(root string) {
+	apache, err := os.ReadFile(filepath.Join(root, "LICENSE"))
+	check(err)
+	type entry struct{ name, version, license, text string }
+	found := map[string]entry{}
+	for key, c := range shippedCrates(root) {
+		found[key] = entry{c.name, c.version, c.license, crateLicense(c, string(apache))}
 	}
 	keys := make([]string, 0, len(found))
 	for k := range found {
@@ -160,25 +177,60 @@ func procMacroOnly(targets []struct {
 	return lib
 }
 
-func crateLicense(dir, name, spdx string, authors []string, apache string) string {
-	for _, f := range crateLicenseFiles {
-		if b, err := os.ReadFile(filepath.Join(dir, f)); err == nil && len(bytes.TrimSpace(b)) > 0 {
-			return string(b)
+// crateLicense is the crate's licence text. From an OR choice one licence
+// file is taken, with the copyright, NOTICE and third-party files beside it;
+// under AND every licence file is taken. A crate that ships no licence file
+// gets the text kept for it in tools/notices/licence_texts, or else the
+// standard text of what its Cargo.toml declares, with its repository.
+func crateLicense(c crate, apache string) string {
+	all := noticeFiles(c.dir)
+	if !strings.Contains(c.license, " AND ") {
+		for _, f := range crateLicenseFiles {
+			for _, n := range all {
+				if n == f {
+					return joinFiles(c.dir, append([]string{n}, extras(all, n)...))
+				}
+			}
 		}
 	}
-	holder := "the " + name + " authors"
-	if len(authors) > 0 {
-		holder = strings.Join(authors, ", ")
+	text := joinFiles(c.dir, all)
+	if len(all) > 0 && hasBody(text) {
+		return text
 	}
+	if kept, ok := vendoredText(c.texts, "crate", "Cargo.toml", c.license); ok {
+		if len(all) > 0 {
+			kept += "\n\n" + text
+		}
+		return kept
+	}
+	holder := "the " + c.name + " authors"
+	if len(c.authors) > 0 {
+		holder = strings.Join(c.authors, ", ")
+	}
+	source := c.repository
+	if source == "" {
+		source = "https://crates.io/crates/" + c.name
+	}
+	parts := []string{"The published crate ships no licence text; its Cargo.toml declares " + c.license + ". Repository: " + source + ". The standard text of that licence follows."}
+	for _, term := range strings.Split(c.license, " AND ") {
+		parts = append(parts, standardText(c.name, strings.Trim(term, "() "), holder, apache))
+	}
+	if len(all) > 0 {
+		parts = append(parts, text)
+	}
+	return strings.Join(parts, "\n\n")
+}
+
+func standardText(name, spdx, holder, apache string) string {
 	switch {
 	case strings.Contains(spdx, "MIT"):
-		return "MIT License (the crate ships no license file; its Cargo.toml declares " + spdx + ")\n\nCopyright (c) " + holder + "\n\n" + mitBody
+		return "MIT License\n\nCopyright (c) " + holder + "\n\n" + mitBody
 	case strings.Contains(spdx, "Apache-2.0"):
-		return "Apache License 2.0 (the crate ships no license file; its Cargo.toml declares " + spdx + "; copyright " + holder + ")\n\n" + apache
+		return "Apache License 2.0 (copyright " + holder + ")\n\n" + unix(apache)
 	case strings.Contains(spdx, "BSD-3-Clause"):
-		return "BSD 3-Clause License (the crate ships no license file; its Cargo.toml declares " + spdx + ")\n\nCopyright (c) " + holder + "\n\n" + bsd3Body
+		return "BSD 3-Clause License\n\nCopyright (c) " + holder + "\n\n" + bsd3Body
 	case spdx == "MPL-2.0":
-		return "Mozilla Public License 2.0, used unmodified. Source code: https://crates.io/crates/" + name + "\n\n" + mplText
+		return "Mozilla Public License 2.0, used unmodified. Source code: https://crates.io/crates/" + name + "\n\n" + unix(mplText)
 	}
 	fmt.Fprintf(os.Stderr, "notices: crate %s declares %q and ships no license file\n", name, spdx)
 	os.Exit(1)

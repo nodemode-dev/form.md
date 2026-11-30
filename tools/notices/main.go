@@ -27,12 +27,14 @@ var listed = []component{
 	{name: "Form Extension Contract kit (web/src/extensions/formext/host-bridge.ts, internal/formext resolver port), nodemode", version: "API 1", license: "Apache-2.0"},
 }
 
-var licenseFiles = []string{"LICENSE", "LICENSE.md", "LICENSE.txt", "LICENSE-MIT.txt", "LICENCE", "COPYING", "license", "license.md", "license.txt", "LICENSE-MIT", "LICENSE.MIT"}
-
 func main() {
 	root, err := os.Getwd()
 	check(err)
-	if len(os.Args) > 1 && os.Args[1] == "desktop" {
+	args := os.Args[1:]
+	if len(args) > 0 && args[0] == "--check" {
+		os.Exit(checkAll(root, args[1:]))
+	}
+	if len(args) > 0 && args[0] == "desktop" {
 		desktopNotices(root)
 		return
 	}
@@ -75,12 +77,12 @@ func main() {
 var goLicense string
 
 func stdlib() component {
-	text := goLicense
+	text := unix(goLicense)
 	out, err := exec.Command("go", "env", "GOROOT").Output()
 	if goroot := strings.TrimSpace(string(out)); err == nil && goroot != "" {
 		for _, p := range []string{filepath.Join(goroot, "LICENSE"), filepath.Join(goroot, "..", "LICENSE")} {
 			if b, err := os.ReadFile(p); err == nil && strings.Contains(string(b), "The Go Authors") {
-				text = string(b)
+				text = unix(string(b))
 				break
 			}
 		}
@@ -88,62 +90,73 @@ func stdlib() component {
 	return component{name: "Go standard library", version: runtime.Version(), license: classify(text), text: text}
 }
 
-func goModules(root string) []component {
+type goModule struct{ path, version, dir string }
+
+// goModuleList is every module the server binary is built from, for the
+// three systems it ships on.
+func goModuleList(root string) []goModule {
 	var lines []string
 	for _, goos := range []string{"linux", "darwin", "windows"} {
 		cmd := exec.Command("go", "list", "-deps", "-f",
 			"{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Version}}\t{{.Dir}}{{end}}{{end}}",
 			"./cmd/form-md")
+		cmd.Dir = root
 		cmd.Env = append(os.Environ(), "GOOS="+goos)
 		out, err := cmd.Output()
 		check(err)
 		lines = append(lines, strings.Split(strings.TrimSpace(string(out)), "\n")...)
 	}
 	seen := map[string]bool{}
-	var comps []component
+	var mods []goModule
 	for _, line := range lines {
 		if line == "" || seen[line] {
 			continue
 		}
 		seen[line] = true
 		f := strings.Split(line, "\t")
-		text := readLicense(f[2])
-		comps = append(comps, component{name: f[0], version: f[1], license: classify(text), text: text})
+		mods = append(mods, goModule{f[0], f[1], f[2]})
+	}
+	return mods
+}
+
+func goModules(root string) []component {
+	var comps []component
+	for _, m := range goModuleList(root) {
+		text := readLicense(m.dir)
+		comps = append(comps, component{name: m.path, version: m.version, license: classify(text), text: text})
 	}
 	return comps
 }
 
-func webPackages(root string) []component {
+type npmEntry struct{ name, dir, version string }
+
+// webLock is every package package-lock.json puts in the built window: the
+// production dependencies, and vite, whose runtime helpers are in the bundle.
+func webLock(root string) []npmEntry {
 	web := filepath.Join(root, "web")
-	raw, err := os.ReadFile(filepath.Join(web, "package.json"))
-	if err != nil {
-		return nil
+	lockRaw, err := os.ReadFile(filepath.Join(web, "package-lock.json"))
+	check(err)
+	var lock struct {
+		Packages map[string]struct {
+			Dev     bool   `json:"dev"`
+			Version string `json:"version"`
+		} `json:"packages"`
 	}
-	var pkg struct {
-		Dependencies map[string]string `json:"dependencies"`
+	check(json.Unmarshal(lockRaw, &lock))
+	vite := lock.Packages["node_modules/vite"]
+	entries := []npmEntry{{"vite", filepath.Join(web, "node_modules", "vite"), vite.Version}}
+	for path, p := range lock.Packages {
+		i := strings.LastIndex(path, "node_modules/")
+		if p.Dev || i < 0 {
+			continue
+		}
+		entries = append(entries, npmEntry{path[i+len("node_modules/"):], filepath.Join(web, filepath.FromSlash(path)), p.Version})
 	}
-	check(json.Unmarshal(raw, &pkg))
-	type entry struct{ name, dir string }
-	entries := []entry{{"vite", filepath.Join(web, "node_modules", "vite")}}
-	if lockRaw, err := os.ReadFile(filepath.Join(web, "package-lock.json")); err == nil {
-		var lock struct {
-			Packages map[string]struct {
-				Dev bool `json:"dev"`
-			} `json:"packages"`
-		}
-		check(json.Unmarshal(lockRaw, &lock))
-		for path, p := range lock.Packages {
-			i := strings.LastIndex(path, "node_modules/")
-			if p.Dev || i < 0 {
-				continue
-			}
-			entries = append(entries, entry{path[i+len("node_modules/"):], filepath.Join(web, filepath.FromSlash(path))})
-		}
-	} else {
-		for n := range pkg.Dependencies {
-			entries = append(entries, entry{n, filepath.Join(web, "node_modules", n)})
-		}
-	}
+	return entries
+}
+
+func webPackages(root string) []component {
+	entries := webLock(root)
 	var comps []component
 	for _, e := range entries {
 		n, dir := e.name, e.dir
@@ -160,9 +173,9 @@ func webPackages(root string) []component {
 		check(json.Unmarshal(meta, &m))
 		label := n
 		if n == "vite" {
-			label = "vite (runtime helpers in the client bundle)"
+			label = viteLabel
 		}
-		text := webLicense(dir, n, m.License, m.Author)
+		text := webLicense(dir, textsDir(root, "npm", n, m.Version), n, m.License, m.Author)
 		if m.License == "" {
 			m.License = classify(text)
 		}
@@ -185,22 +198,24 @@ func fonts(root string) []component {
 	for _, f := range fontFiles {
 		text, err := os.ReadFile(filepath.Join(root, "web", "src", "fonts", f.file))
 		check(err)
-		comps = append(comps, component{name: f.name, version: f.version, license: classify(string(text)), text: string(text)})
+		comps = append(comps, component{name: f.name, version: f.version, license: classify(string(text)), text: unix(string(text))})
 	}
 	return comps
 }
 
+const basemapName = "Natural Earth 1:110m countries (map view basemap, via world-atlas)"
+
+const viteLabel = "vite (runtime helpers in the client bundle)"
+
 func basemap(root string) component {
 	text, err := os.ReadFile(filepath.Join(root, "web", "public", "maps", "LICENSE.txt"))
 	check(err)
-	return component{name: "Natural Earth 1:110m countries (map view basemap, via world-atlas)", version: "4.1.0 / 2.0.2", license: "Public domain data; ISC packaging", text: string(text)}
+	return component{name: basemapName, version: "4.1.0 / 2.0.2", license: "Public domain data; ISC packaging", text: unix(string(text))}
 }
 
 func readLicense(dir string) string {
-	for _, f := range licenseFiles {
-		if b, err := os.ReadFile(filepath.Join(dir, f)); err == nil {
-			return string(b)
-		}
+	if names := noticeFiles(dir); len(names) > 0 {
+		return joinFiles(dir, names)
 	}
 	fmt.Fprintf(os.Stderr, "notices: no license file in %s\n", dir)
 	os.Exit(1)
@@ -226,11 +241,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 `
 
-func webLicense(dir, name, spdx string, author json.RawMessage) string {
-	for _, f := range licenseFiles {
-		if b, err := os.ReadFile(filepath.Join(dir, f)); err == nil {
-			return string(b)
-		}
+func webLicense(dir, texts, name, spdx string, author json.RawMessage) string {
+	if names := noticeFiles(dir); len(names) > 0 {
+		return joinFiles(dir, names)
+	}
+	if kept, ok := vendoredText(texts, "package", "package.json", spdx); ok {
+		return kept
 	}
 	if spdx != "MIT" {
 		return readLicense(dir)

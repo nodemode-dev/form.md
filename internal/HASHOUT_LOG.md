@@ -2718,3 +2718,33 @@ Limits, all against a zip bomb: an entry is read at most `files.max_upload_mb` p
 `POST /api/files/unzip` has a summary in `internal/apidoc/apidoc.go`; the generated name for `unzip` would have read badly. `go run ./tools/wikicheck` does not list routes and passes either way.
 
 Ran: `gofmt -l internal cmd` (nothing), `go vet ./internal/files/ ./internal/apidoc/`, `GOOS=windows go build -o /dev/null ./cmd/form-md`, `CGO_ENABLED=0 go build` of `cmd/form-md`, `go run ./tools/wikicheck` (23 pages agree). Against a server on a throwaway data folder: a zip of two PNGs (one in a folder, one named .PNG), a GIF, a .txt, a text file named .png, a `__MACOSX/` entry, a dot file, a nested .zip and a folder answered 201 with 3 files and 5 skipped; a plain text file answered 400 `not_a_zip`; a zip of two text files answered 400 `no_images` with both in `data.skipped`; purpose cover answered 400 `bad_purpose`; no session answered 401; the files folder held no `.unzip-*` afterwards. Not run: an encrypted instance, a zip over a cap, a zip over the upload limit, Windows itself.
+
+---
+
+## Shared finder 1.1.0 and complete notices {#finder-1-1-notices}
+
+### internal/agentlookup · the Windows starter of the shared finder 1.1.0
+- refers-to: internal/agentlookup/agentlookup.go :: `Version`, `SpecSHA256`, `CommandLineRefused`, `ErrUnsafeArg`, `PlainName`, `BatchFile`, `ShimTarget`, `shimRunner`, `CmdSafe`, `StartArgv`; internal/agentlookup/windows_shims_test.go; internal/agentlookup/windows_start_test.go :: `TestTheRefusalPointsAtStandardInputOrAFile`
+- kind: fix
+
+The specification moved to FormVis `backend/app/services/agent_lookup.py` 1.1.0 (SHA-256 `313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e`, recorded as `SpecSHA256` beside `Version`). Only its Windows start changed from 1.0.1, so only that part changed here; macOS, Linux and every other function are as before. form.md is Go, so the file is not copied: its behaviour is written in Go, as for 1.0.1.
+
+- The program name is read the way Windows opens it (`PlainName`, `BatchFile`): any letter case, trailing dots or spaces, a `::$DATA` stream name. `foo.cmd.` or `foo.CMD` no longer skips the shim reading and the cmd.exe check.
+- `ShimTarget` follows npm, pnpm and bun shims: one script or one `.exe` before `%*`, one runner (node or bun, from the script lines and the values of `_prog`) across the lines, and no variable set other than `dp0`, `_prog`, `PATHEXT` and pnpm's `NODE_PATH`, which is not carried over. A launcher that sets anything else (Antigravity's `ELECTRON_RUN_AS_NODE`) is not followed. The runner is the `node.exe` or `bun.exe` beside the shim, else the one on PATH. Before this, the last `"%~dp0..." %*` match was taken whatever else the file did, and bun shims were not followed.
+- Through cmd.exe, `CmdSafe` refuses a word or program path holding `& | < > ^ ( ) ! % "` or a control character, as before, and also a program path with a space that holds `@` or is followed by a word with a space or an empty word, since cmd /c would remove its quotes. The refusal is `*CommandLineRefused`; `errors.Is(err, ErrUnsafeArg)` still matches it, and its message suggests standard input or a file. `Check` reports it as broken, as before.
+
+Ran: `go test ./internal/agentlookup ./internal/claudecode` with the FormVis 1.1.0 cases ported (shim names in any case, pnpm, bun beside and on PATH, mixed runners, missing target or runner, a launcher with its own variables, the program path rule, the quoted-path rule, plain words, non-batch programs, the name reading, a refusal in `Check`); `GOOS=windows go vet ./internal/agentlookup`. Not run: Windows itself.
+
+### tools/notices · every licence file, and a check in CI
+- refers-to: tools/notices/texts.go :: `noticeFiles`, `joinFiles`, `extras`, `hasBody`, `unix`; tools/notices/desktop.go :: `shippedCrates`, `crateLicense`, `standardText`; tools/notices/main.go :: `goModuleList`, `webLock`, `readLicense`, `webLicense`; tools/notices/check.go :: `checkAll`, `compare`; tools/notices/check_test.go; .github/workflows/ci.yml (test job)
+- kind: fix
+
+NOTICES.md (embedded in the binary, served at `/notices`, linked from Settings as Open-source licences, and bundled in the desktop app as `NOTICES-server.md`) and src-tauri/NOTICES.md (bundled as `NOTICES.md`) already listed every Go module, npm production package and shipped crate with a licence text. Three gaps in the texts are fixed:
+
+- Only the first licence file of a package was taken. Now every licence-like file at its top is (licence, COPYING, COPYRIGHT, NOTICE, PATENTS, AUTHORS, third-party licences), so Go's PATENTS, modernc's LICENSE-3RD-PARTY and SQLite files, es-toolkit's NOTICE and the like are in. A crate under an OR choice keeps one licence (MIT first, as before) with its copyright, NOTICE and third-party files; under AND every licence file is kept (brotli, dpi, encoding_rs's WHATWG text, unicode-ident's Unicode licence were missing).
+- A crate that ships no licence text gets the standard text of each licence its Cargo.toml declares (each part of an AND), with a line naming that SPDX expression and its repository.
+- Texts with Windows line ends are written with Unix ones, so a regenerated file matches what git stores.
+
+`go run ./tools/notices --check` fails when either file does not list a component that ships, lists one that no longer does, has a row without a licence text, or has Windows line ends. It reads `go list`, `web/package-lock.json` and `cargo metadata`, so it needs no `node_modules`; `--server` checks NOTICES.md alone. CI runs it in the test job. No binary is downloaded by the app, and no Python ships, so neither has a section.
+
+Ran: the generator for both files, then `--check` (passes; it also passes on the files before this change, whose gaps were in the texts, not the lists), `go test ./tools/notices`.

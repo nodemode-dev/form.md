@@ -52,6 +52,8 @@ jobs:
           go-version-file: go.mod
       - name: go tests
         run: go test -count=1 ./...
+      - name: third-party notices cover what ships
+        run: go run ./tools/notices --check
   window:
     runs-on: ubuntu-latest
     steps:
