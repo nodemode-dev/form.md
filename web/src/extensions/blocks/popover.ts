@@ -2,6 +2,7 @@ import { byId, h, setAttr, setText } from "../../ui/dom";
 import { anchorToRect, type Rect } from "../../ui/floating";
 import { type IconName, iconNode, isIconName } from "../../ui/icons";
 import { openLayer } from "../../ui/layers";
+import { MENU_PAD, menuCap, moreHint, showMore } from "../../ui/menu";
 
 export interface ListItem {
   key: string;
@@ -31,11 +32,20 @@ export class ListPopover {
   private emptyEl: HTMLElement;
   private closed = false;
   private readonly id = `lp${++seq}`;
+  private readonly list = h("div", { class: "menu__list", attrs: { role: "none" } });
+  private readonly fit = (): void => {
+    this.el.style.maxHeight = `${menuCap(MENU_PAD)}px`;
+    showMore(this.el, this.list);
+  };
 
   constructor(private readonly opts: ListOptions) {
-    this.el = h("div", { class: "popover listbox", attrs: { role: "listbox", "aria-label": opts.label, id: this.id } });
+    this.el = h("div", { class: "popover listbox menu--card", attrs: { role: "listbox", "aria-label": opts.label, id: this.id } });
     this.emptyEl = h("div", { class: "listbox__empty", text: opts.empty ?? "" });
-    this.el.append(this.emptyEl);
+    this.list.append(this.emptyEl);
+    this.el.append(this.list, moreHint("menu__more"));
+    this.list.addEventListener("scroll", () => showMore(this.el, this.list), { passive: true });
+    this.fit();
+    window.addEventListener("resize", this.fit, { passive: true });
     this.el.addEventListener("pointerdown", (e) => e.preventDefault());
     this.el.addEventListener("click", (e) => {
       const row = (e.target as Element).closest<HTMLElement>("[data-key]");
@@ -71,11 +81,11 @@ export class ListPopover {
     this.items = items;
     this.sel = Math.min(this.sel, Math.max(0, items.length - 1));
     const existing = new Map<string, HTMLElement>();
-    for (const c of Array.from(this.el.querySelectorAll<HTMLElement>(":scope > [data-key], :scope > .listbox__section"))) existing.set(c.dataset.key ?? `s:${c.dataset.section}`, c);
+    for (const c of Array.from(this.list.querySelectorAll<HTMLElement>(":scope > [data-key], :scope > .listbox__section"))) existing.set(c.dataset.key ?? `s:${c.dataset.section}`, c);
     let cursor: Element | null = this.emptyEl.nextElementSibling;
     let section = "";
     const place = (el: HTMLElement) => {
-      if (el !== cursor) this.el.insertBefore(el, cursor);
+      if (el !== cursor) this.list.insertBefore(el, cursor);
       else cursor = cursor.nextElementSibling;
     };
     for (const it of items) {
@@ -113,6 +123,7 @@ export class ListPopover {
     this.emptyEl.hidden = items.length > 0 || !this.opts.empty;
     this.paintSelection(true);
     this.place.update();
+    showMore(this.el, this.list, true);
   }
 
   move(d: 1 | -1): void {
@@ -142,17 +153,18 @@ export class ListPopover {
   }
 
   private paintSelection(scroll: boolean): void {
-    const rows = this.el.querySelectorAll<HTMLElement>(":scope > [data-key]");
+    const rows = this.list.querySelectorAll<HTMLElement>(":scope > [data-key]");
     rows.forEach((r) => setAttr(r, "aria-selected", r.dataset.key === this.items[this.sel]?.key ? "true" : "false"));
     const active = this.items[this.sel];
     setAttr(this.el, "aria-activedescendant", active ? `${this.id}-${active.key}` : null);
-    if (scroll && active) this.el.querySelector<HTMLElement>(`:scope > [data-key="${CSS.escape(active.key)}"]`)?.scrollIntoView({ block: "nearest" });
+    if (scroll && active) this.list.querySelector<HTMLElement>(`:scope > [data-key="${CSS.escape(active.key)}"]`)?.scrollIntoView({ block: "nearest" });
   }
 
   private teardown(): void {
     if (this.closed) return;
     this.closed = true;
     this.place.release();
+    window.removeEventListener("resize", this.fit);
     this.el.remove();
     this.opts.onClose();
   }
