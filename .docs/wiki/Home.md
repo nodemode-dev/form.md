@@ -6,7 +6,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## At a glance
 
-**Current version:** v0.62.0 · every version is on [[Releases]]
+**Current version:** v0.63.0 · every version is on [[Releases]]
 
 | | |
 |---|---|
@@ -53,6 +53,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## What's new
 
+- **v0.63.0** keeps long menus, right-click menus, the breadcrumb's page list and the slash and @ lists to three quarters of the window, with a menu that hangs from the top bar or a toolbar opening under it, and shows a fade and a small pill at the bottom while more rows are below.
 - **v0.62.0** makes uploads work in the Windows desktop app, where every upload, a picture into a gallery's Files and media property among them, answered "Internal error."; lets a Files and media property take several files at once and every PNG, JPEG, GIF and WebP image inside a zip; gives an error toast a ? that opens what went wrong, with the request id and, in the desktop app, the cause; and keeps the desktop server's warnings and errors in `form-md.log` in the data folder.
 - **v0.61.1** lets an account that has no password, such as the desktop app's owner, set its first one without being asked for a current one, and adds [[Self-hosting]], [[Auth0]] and the `deploy/gcp` scripts.
 - **v0.61.0** brought a desktop app whose window signs in with a key the server makes at each start and accepts only once, so a sign-in from outside the app's window is refused, and third-party notices that a build writes exactly as they are kept, the demo media and the extension kit included.
