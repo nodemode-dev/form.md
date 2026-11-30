@@ -1,0 +1,7 @@
+taken from the License section of README.md in the published package
+
+The published package has no licence file, and wilsonpage/fastdom has none on its default branch. Its README carries the full MIT text with the copyright line; LICENSE here is that section, unchanged.
+Declared licence: MIT (package.json)
+Package: https://registry.npmjs.org/fastdom/-/fastdom-1.0.12.tgz
+  LICENSE: package/README.md, section "License"
+Repository: https://github.com/wilsonpage/fastdom

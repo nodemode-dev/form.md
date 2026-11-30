@@ -55,6 +55,7 @@ type cargoMeta struct {
 type crate struct {
 	name, version, license, dir, repository string
 	authors                                 []string
+	texts                                   string // the kept licence texts, used when the crate ships none
 }
 
 // shippedCrates is every crate linked into the window program on at least
@@ -96,7 +97,7 @@ func shippedCrates(root string) map[string]crate {
 			}
 			key := p.Name + " " + p.Version
 			if _, ok := found[key]; !ok {
-				found[key] = crate{p.Name, p.Version, p.License, filepath.Dir(p.ManifestPath), p.Repository, p.Authors}
+				found[key] = crate{p.Name, p.Version, p.License, filepath.Dir(p.ManifestPath), p.Repository, p.Authors, textsDir(root, "crate", p.Name, p.Version)}
 			}
 		}
 	}
@@ -179,7 +180,8 @@ func procMacroOnly(targets []struct {
 // crateLicense is the crate's licence text. From an OR choice one licence
 // file is taken, with the copyright, NOTICE and third-party files beside it;
 // under AND every licence file is taken. A crate that ships no licence file
-// gets the standard text of what its Cargo.toml declares, with its repository.
+// gets the text kept for it in tools/notices/licence_texts, or else the
+// standard text of what its Cargo.toml declares, with its repository.
 func crateLicense(c crate, apache string) string {
 	all := noticeFiles(c.dir)
 	if !strings.Contains(c.license, " AND ") {
@@ -194,6 +196,12 @@ func crateLicense(c crate, apache string) string {
 	text := joinFiles(c.dir, all)
 	if len(all) > 0 && hasBody(text) {
 		return text
+	}
+	if kept, ok := vendoredText(c.texts, "crate", "Cargo.toml", c.license); ok {
+		if len(all) > 0 {
+			kept += "\n\n" + text
+		}
+		return kept
 	}
 	holder := "the " + c.name + " authors"
 	if len(c.authors) > 0 {

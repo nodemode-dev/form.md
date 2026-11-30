@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -96,4 +97,36 @@ func joinFiles(dir string, names []string) string {
 		parts = append(parts, "--- "+n+" ---\n\n"+strings.TrimSpace(unix(string(b))))
 	}
 	return strings.Join(parts, "\n\n")
+}
+
+// licenceTexts holds the licence files of packages that publish none, one
+// folder per <ecosystem>/<name>-<version>, each with a SOURCE.txt naming the
+// upstream file and ref it was taken from, or the standard text it was
+// reconstructed from.
+const licenceTexts = "tools/notices/licence_texts"
+
+func textsDir(root, ecosystem, name, version string) string {
+	return filepath.Join(root, filepath.FromSlash(licenceTexts), ecosystem, name+"-"+version)
+}
+
+// vendoredText is the kept licence text of a package that ships none, headed
+// by its source, or false when none is kept. A folder without SOURCE.txt or
+// without a licence text stops the generator.
+func vendoredText(dir, kind, manifest, declared string) (string, bool) {
+	if _, err := os.Stat(dir); err != nil {
+		return "", false
+	}
+	rel := licenceTexts + "/" + filepath.Base(filepath.Dir(dir)) + "/" + filepath.Base(dir)
+	source, err := os.ReadFile(filepath.Join(dir, "SOURCE.txt"))
+	names := noticeFiles(dir)
+	text := joinFiles(dir, names)
+	if err != nil || len(names) == 0 || !hasBody(text) {
+		fmt.Fprintf(os.Stderr, "notices: %s needs SOURCE.txt and a licence text\n", rel)
+		os.Exit(1)
+	}
+	if len(names) == 1 {
+		text = "--- " + names[0] + " ---\n\n" + strings.TrimSpace(text)
+	}
+	head := "The published " + kind + " ships no licence text; its " + manifest + " declares " + declared + ". The text below is kept in " + rel + "; its SOURCE.txt names where it came from:\n\n" + strings.TrimSpace(unix(string(source)))
+	return head + "\n\n" + text, true
 }

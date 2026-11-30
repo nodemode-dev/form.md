@@ -175,7 +175,7 @@ func webPackages(root string) []component {
 		if n == "vite" {
 			label = viteLabel
 		}
-		text := webLicense(dir, n, m.License, m.Author)
+		text := webLicense(dir, textsDir(root, "npm", n, m.Version), n, m.License, m.Author)
 		if m.License == "" {
 			m.License = classify(text)
 		}
@@ -241,9 +241,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 `
 
-func webLicense(dir, name, spdx string, author json.RawMessage) string {
+func webLicense(dir, texts, name, spdx string, author json.RawMessage) string {
 	if names := noticeFiles(dir); len(names) > 0 {
 		return joinFiles(dir, names)
+	}
+	if kept, ok := vendoredText(texts, "package", "package.json", spdx); ok {
+		return kept
 	}
 	if spdx != "MIT" {
 		return readLicense(dir)

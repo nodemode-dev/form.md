@@ -93,3 +93,40 @@ func TestACrateWithoutALicenceTextNamesItsLicenceAndRepository(t *testing.T) {
 		}
 	}
 }
+
+func TestACrateWithoutALicenceTextTakesTheKeptTextAndItsSource(t *testing.T) {
+	dir, kept := t.TempDir(), filepath.Join(t.TempDir(), "crate", "x-1.0.0")
+	if err := os.MkdirAll(kept, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, dir, "COPYRIGHT", "Licensed under the MIT license")
+	write(t, kept, "LICENSE-MIT", "MIT License\n\nCopyright (c) Upstream\n\n"+mitBody)
+	write(t, kept, "SOURCE.txt", "Repository: https://example.org/x\nRef: abc123")
+	got := crateLicense(crate{name: "x", license: "MIT", dir: dir, authors: []string{"E"}, texts: kept}, "")
+	for _, want := range []string{"ships no licence text", "declares MIT", "licence_texts/crate/x-1.0.0", "Ref: abc123", "--- LICENSE-MIT ---", "Copyright (c) Upstream", "Licensed under the MIT license"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("%q not in %q", want, got)
+		}
+	}
+	if strings.Contains(got, "Copyright (c) E") || strings.Contains(got, "standard text") {
+		t.Fatalf("text fell back to the standard text: %q", got)
+	}
+}
+
+func TestAPackageWithoutALicenceFileTakesTheKeptText(t *testing.T) {
+	dir, kept := t.TempDir(), filepath.Join(t.TempDir(), "npm", "y-2.0.0")
+	if err := os.MkdirAll(kept, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, kept, "LICENSE", "(The MIT License)\n\nCopyright (c) Y\n\n"+mitBody)
+	write(t, kept, "SOURCE.txt", "taken from the License section of README.md")
+	got := webLicense(dir, kept, "y", "MIT", nil)
+	for _, want := range []string{"The published package ships no licence text", "package.json declares MIT", "names where it came from:\n\ntaken from the License section", "Copyright (c) Y"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("%q not in %q", want, got)
+		}
+	}
+	if got := webLicense(dir, filepath.Join(kept, "missing"), "y", "MIT", nil); !strings.Contains(got, "its package.json declares MIT") {
+		t.Fatalf("without a kept text: %q", got)
+	}
+}
