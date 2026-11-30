@@ -14,18 +14,41 @@ export interface MenuOptions {
   label?: string;
 }
 
+const MENU_SHARE = 0.75;
+export const MENU_PAD = 4;
+
+export const menuCap = (top: number): number => Math.max(0, Math.min(Math.floor(window.innerHeight * MENU_SHARE), Math.floor(window.innerHeight - top - 2 * MENU_PAD)));
+
+export function menuFloor(anchor: Element, side: Side = "bottom", offset = 4): number {
+  const under = anchor.getBoundingClientRect().bottom + offset;
+  return side === "bottom" && anchor.closest('[role="toolbar"], .topbar') && under < window.innerHeight / 2 ? under : MENU_PAD;
+}
+
+export const moreHint = (cls: string): HTMLElement => h("div", { class: cls, attrs: { "aria-hidden": "true" } });
+
+export function showMore(card: HTMLElement, list: HTMLElement, instant = false): void {
+  const more = card.isConnected && list.scrollHeight - list.clientHeight - list.scrollTop > 1;
+  if (instant) card.classList.add("no-fade");
+  card.classList.toggle("has-more", more);
+  if (instant) {
+    void getComputedStyle(card.lastElementChild ?? card).opacity;
+    card.classList.remove("no-fade");
+  }
+}
+
 export function openMenu(anchor: HTMLElement, entries: MenuEntry[], options: MenuOptions = {}): () => void {
-  const menu = h("div", { class: "menu", attrs: { role: "menu", "aria-label": options.label ?? "" } });
+  const list = h("div", { class: "menu__list", attrs: { role: "none" } });
+  const menu = h("div", { class: "menu menu--card", attrs: { role: "menu", "aria-label": options.label ?? "" } }, list, moreHint("menu__more"));
   const items: HTMLButtonElement[] = [];
   let close: () => void = () => undefined;
 
   for (const entry of entries) {
     if (entry.kind === "separator") {
-      menu.append(h("div", { class: "menu__sep", attrs: { role: "separator" } }));
+      list.append(h("div", { class: "menu__sep", attrs: { role: "separator" } }));
       continue;
     }
     if (entry.kind === "heading") {
-      menu.append(h("div", { class: "menu__heading", text: entry.label }));
+      list.append(h("div", { class: "menu__heading", text: entry.label }));
       continue;
     }
     const lead = entry.lead ?? (entry.icon ? iconNode(entry.icon) : h("span"));
@@ -46,7 +69,7 @@ export function openMenu(anchor: HTMLElement, entries: MenuEntry[], options: Men
       entry.run();
     });
     items.push(btn);
-    menu.append(btn);
+    list.append(btn);
   }
 
   const focusAt = (i: number) => {
@@ -69,8 +92,16 @@ export function openMenu(anchor: HTMLElement, entries: MenuEntry[], options: Men
     if (btn && document.activeElement !== btn) btn.focus({ preventScroll: true });
   });
 
+  const fit = (): void => {
+    menu.style.maxHeight = `${menuCap(menuFloor(anchor, options.side))}px`;
+    showMore(menu, list);
+  };
+  fit();
   byId("overlay-root").append(menu);
   const release = anchorTo(menu, anchor, { side: options.side ?? "bottom", align: options.align ?? "start", offset: 4 });
+  showMore(menu, list, true);
+  list.addEventListener("scroll", () => showMore(menu, list), { passive: true });
+  window.addEventListener("resize", fit, { passive: true });
   setAttr(anchor, "aria-expanded", "true");
   requestAnimationFrame(() => menu.classList.add("is-visible"));
   let closed = false;
@@ -83,6 +114,7 @@ export function openMenu(anchor: HTMLElement, entries: MenuEntry[], options: Men
       if (closed) return;
       closed = true;
       release();
+      window.removeEventListener("resize", fit);
       setAttr(anchor, "aria-expanded", "false");
       anchor.dataset.menuClosedAt = String(performance.now());
       menu.remove();

@@ -6,7 +6,7 @@ import { DEMOS, mountDemos } from "./demos";
 import { byId, h, ref, setAttr, setText } from "./dom";
 import { anchorTo } from "./floating";
 import type { IconName } from "./icons";
-import { type MenuEntry, menuButton } from "./menu";
+import { type MenuEntry, menuButton, menuCap, menuFloor, moreHint, showMore } from "./menu";
 import { fallbackGlyph, pageIcon } from "./pageicon";
 import { focusTitleSoon } from "./tree";
 
@@ -174,7 +174,9 @@ function mountSidebarExtras(engine: Engine): void {
 function mountCrumbSiblings(engine: Engine): void {
   const { pages, state } = engine;
   const crumbs = ref("crumbs");
-  const menu = h("div", { class: "menu crumbmenu", attrs: { role: "menu", "aria-label": t("Pages at this level") } });
+  const rows = h("div", { class: "menu__list", attrs: { role: "none" } });
+  const menu = h("div", { class: "menu menu--card crumbmenu", attrs: { role: "menu", "aria-label": t("Pages at this level") } }, rows, moreHint("menu__more"));
+  rows.addEventListener("scroll", () => showMore(menu, rows), { passive: true });
   let anchor: HTMLElement | null = null;
   let release: (() => void) | null = null;
   let showTimer: ReturnType<typeof setTimeout> | undefined;
@@ -202,15 +204,18 @@ function mountCrumbSiblings(engine: Engine): void {
     if (list.length < 2 || !el.isConnected) return;
     hide();
     anchor = el;
-    menu.replaceChildren(
+    rows.replaceChildren(
       ...list.slice(0, 40).map((p) => {
         const b = h("button", { class: "menu__item", attrs: { type: "button", role: "menuitem", tabindex: "-1", "data-id": p.id } }, pageIcon(p.icon, fallbackGlyph(p.kind)), h("span", { class: "menu__label", text: p.title || t("Untitled") }), h("span"));
         if (p.id === id) setAttr(b, "aria-current", "true");
         return b;
       }),
     );
+    menu.style.maxHeight = `${menuCap(menuFloor(el))}px`;
+    rows.scrollTop = 0;
     byId("overlay-root").append(menu);
     release = anchorTo(menu, el, { side: "bottom", align: "start", offset: 4 });
+    showMore(menu, rows, true);
     requestAnimationFrame(() => {
       if (anchor === el) menu.classList.add("is-visible");
     });
@@ -246,6 +251,7 @@ function mountCrumbSiblings(engine: Engine): void {
     true,
   );
   state.watch("route", hide);
+  window.addEventListener("resize", hide, { passive: true });
 }
 
 function mountPageMeta(engine: Engine): void {

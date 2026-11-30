@@ -24,6 +24,81 @@
   transform: none;
 }
 
+@property --menu-more {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+:is(.menu, .listbox).menu--card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.menu__list {
+  display: grid;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  --menu-more: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%)));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%)));
+  transition: --menu-more 160ms ease-out;
+}
+
+.menu__more {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: 6px;
+  inline-size: 56px;
+  block-size: 12px;
+  margin-inline-start: -28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-bg);
+  color: var(--text-secondary);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.menu__more::before {
+  content: "";
+  inline-size: 12px;
+  block-size: 8px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
+}
+
+.menu--card.has-more > .menu__list {
+  --menu-more: 1;
+  scroll-padding-block-end: min(88px, 40%);
+  transition-duration: 490ms;
+}
+
+.menu--card.has-more > .menu__more {
+  opacity: 1;
+  transition-duration: 490ms;
+}
+
+.menu--card.no-fade > .menu__list,
+.menu--card.no-fade > .menu__more {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu__list,
+  .menu__more {
+    transition: none;
+  }
+}
+
 .menu__item {
   display: grid;
   grid-template-columns: var(--icon) minmax(0, 1fr) auto;
