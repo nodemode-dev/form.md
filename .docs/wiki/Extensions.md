@@ -1,6 +1,6 @@
 # Extensions
 
-form.md loads extensions made to the Form Extension Contract (API 1), the same contract every Form app uses. FormPortal installs them, form.ext makes them, formai.studio lists them. An extension adds panels and commands; it runs in a sandboxed frame and reaches the page only through form.md's own commands, so it can never do what form.md itself cannot.
+form.md loads extensions made to the Form Extension Contract (API 1), the same contract every Form app uses. FormPortal installs them, form.ext makes them, formai.tools lists them. An extension adds panels and commands; it runs in a sandboxed frame and reaches the page only through form.md's own commands, so it can never do what form.md itself cannot.
 
 The API an extension sees in form.md (the document snapshot, the `doc.*` commands, the events) is in `docs/EXTENSIONS.md` in the repository.
 
