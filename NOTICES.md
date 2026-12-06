@@ -100,7 +100,7 @@ form.md is licensed under Apache-2.0 (see `LICENSE`). The binary and the embedde
 | dagre-d3-es | 7.0.14 | MIT |
 | dayjs | 1.11.23 | MIT |
 | delaunator | 5.1.0 | ISC |
-| dompurify | 3.4.17 | (MPL-2.0 OR Apache-2.0) |
+| dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
 | entities | 8.1.0 | BSD-2-Clause |
 | es-toolkit | 1.52.0 | MIT |
 | fastdom | 1.0.12 | MIT |
@@ -2748,7 +2748,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-## dompurify 3.4.17
+## dompurify 3.5.1
 
 ```text
 --- LICENSE ---
