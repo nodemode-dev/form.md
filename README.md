@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://formmd.formai.studio/"><b>Download form.md on formai.studio</b></a> ·
+  <a href="https://formmd.formai.tools/"><b>Download form.md on formai.tools</b></a> ·
   <a href="https://github.com/nodemode-dev/formcompiler/releases?q=form.md-v&expanded=true">Latest release</a> ·
   <a href="#run-it-from-source">Run it from source</a>
 </p>
@@ -117,9 +117,9 @@ form.md loads Form extensions (Form Extension Contract, API 1): install them wit
 
 | Platform | Download | Release |
 |---|---|---|
-| macOS | [Download form.md for macOS](https://formai.studio/get/formmd/macos) | [form.md releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=form.md-v&expanded=true) |
-| Windows | [Download form.md for Windows](https://formai.studio/get/formmd/windows) | [form.md releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=form.md-v&expanded=true) |
-| Linux | [Download form.md for Linux](https://formai.studio/get/formmd/linux) | [form.md releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=form.md-v&expanded=true) |
+| macOS | [Download form.md for macOS](https://formai.tools/get/formmd/macos) | [form.md releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=form.md-v&expanded=true) |
+| Windows | [Download form.md for Windows](https://formai.tools/get/formmd/windows) | [form.md releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=form.md-v&expanded=true) |
+| Linux | [Download form.md for Linux](https://formai.tools/get/formmd/linux) | [form.md releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=form.md-v&expanded=true) |
 
 All form.md builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
