@@ -101,6 +101,13 @@ func codexArgs(engineURL string) []string {
 	}
 }
 
+func codexBare(engineURL string) []string {
+	return []string{
+		"-c", "mcp_servers." + TabServer + ".url=" + engineURL + "/mcp",
+		"-c", "mcp_servers." + TabServer + ".bearer_token_env_var=" + TabTokenVar,
+	}
+}
+
 func cursorEntry() map[string]any {
 	return map[string]any{"url": "${env:" + MCPURLVar + "}", "headers": map[string]any{"Authorization": "Bearer ${env:" + TabTokenVar + "}"}}
 }
@@ -167,7 +174,8 @@ func TabConfigFile(dataDir, tabKey, engineURL, token string) (string, error) {
 
 func SweepTabConfigs(dataDir string) {
 	found, _ := filepath.Glob(filepath.Join(dataDir, "agent-config", "tab-*.json"))
-	for _, p := range found {
+	notes, _ := filepath.Glob(filepath.Join(dataDir, "agent-config", "note-*.txt"))
+	for _, p := range append(found, notes...) {
 		_ = os.Remove(p)
 	}
 }

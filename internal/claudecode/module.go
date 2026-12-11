@@ -118,13 +118,13 @@ func (s *Service) tabToken(ctx context.Context, p *policy.Principal, title strin
 }
 
 func (s *Service) openClaude(ctx context.Context, p *policy.Principal, prompt, resume, cwd string, cols, rows int) (*Session, error) {
-	extra := []string{}
+	words := claudeWords{note: Note}
 	title := "Claude Code"
 	if resume != "" {
-		extra = append(extra, "--resume", resume)
+		words.tail = []string{"--resume", resume}
 		title = "Claude Code (from Chat)"
-	} else if prompt != "" {
-		extra = append(extra, prompt)
+	} else {
+		words.prompt = prompt
 	}
 	info := findProgram(EngineURL(s.addr), "claude")
 	if info.State != "runs" {
@@ -139,17 +139,19 @@ func (s *Service) openClaude(ctx context.Context, p *policy.Principal, prompt, r
 		revoke()
 		return nil, err
 	}
+	if cwd == "" {
+		cwd = agentDir(s.dataDir)
+	}
+	words.path, words.cfg = info.Path, cfg
+	argv, typed, files, err := startClaude(s.dataDir, cwd, words)
 	end := func() {
 		revoke()
 		_ = os.Remove(cfg)
+		forgetFiles(files)
 	}
-	argv, err := Launch(append([]string{info.Path, "--mcp-config", cfg, "--allowedTools", ToolPrefix, "--append-system-prompt", Note}, extra...))
 	if err != nil {
 		end()
 		return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
-	}
-	if cwd == "" {
-		cwd = agentDir(s.dataDir)
 	}
 	sess, err := s.Terms.Open(p.UserID, title, "claude", cwd, argv, s.envFor(info.Path), cols, rows)
 	if err != nil {
@@ -157,6 +159,9 @@ func (s *Service) openClaude(ctx context.Context, p *policy.Principal, prompt, r
 		return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
 	}
 	sess.OnClose(end)
+	if typed != "" {
+		sess.typeWhenReady(typed, 30*time.Second)
+	}
 	return sess, nil
 }
 
@@ -213,6 +218,9 @@ func (s *Service) openAgent(ctx context.Context, p *policy.Principal, prog Progr
 		}
 	}
 	launch, err := Launch(argv)
+	if err != nil && refused(err) && prog.Kind == "codex" {
+		launch, err = Launch(append([]string{found.Path}, codexBare(EngineURL(s.addr))...))
+	}
 	if err != nil {
 		end()
 		return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
@@ -512,8 +520,9 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 			return httpx.Fail(http.StatusConflict, "busy", "Claude is still answering; wait or press Stop")
 		}
 		session := ch.state.Session
-		argv, err := chatArgv(info.Path, prompt, session, mcpFile)
+		argv, files, err := chatArgv(s.dataDir, agentDir(s.dataDir), info.Path, prompt, session, mcpFile)
 		if err != nil {
+			forgetFiles(files)
 			ch.mu.Unlock()
 			return httpx.Fail(http.StatusBadRequest, "chat_failed", err.Error())
 		}
@@ -550,6 +559,7 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 		done := make(chan struct{})
 		go func() {
 			ch.run(argv, agentDir(s.dataDir), s.envFor(info.Path), send)
+			forgetFiles(files)
 			close(done)
 		}()
 		select {
