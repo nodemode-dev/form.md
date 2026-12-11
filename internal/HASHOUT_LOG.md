@@ -2766,3 +2766,20 @@ Comment and suggestion anchors are relative positions into the old items. `index
 Open editors: every subscriber is marked `stale`, relays to it stop, and it is sent `{"t":"reset","id","gen"}`. A stale subscriber's sync messages are dropped (checked before and again inside the room lock) until it opens the page again, which `open` answers from the new document. The client side is in web/HASHOUT_LOG.md #doc-reset. `GetXmlFragment` must be called before `Transact`: calling it inside takes the document lock again and hangs.
 
 Ran: rebuilt the two stored pages that had stopped opening with ygo's cap raised in a scratch copy only; 289 KB to 42 KB and 3.0 MB to 134 KB, the Markdown equal before and after and after a reload, and 348 of 348 and 2,238 of 2,238 anchors on the same text. A local server with an editor open while the page was replaced 40 times: compacted from 8,457,741 to 134,203 bytes at generation 2, the editor showed the content once, an edit typed after the reset reached the server once, and the Markdown was the same after a restart. Not run: a Go test (none is named in the test plan).
+
+## v0.65.0 · the FormAI suite: Grok, Install buttons, Windows starts {#suite-0-65}
+
+### internal/agentlookup · the shared finder 1.2.0
+- refers-to: internal/agentlookup/agentlookup.go :: `Version`, `SpecSHA256`, `Order`, `Programs`, `InstallArgv`, `StartArgv`; internal/agentlookup/session_windows.go :: `ShortName`; internal/agentlookup/session_unix.go :: `ShortName`; internal/agentlookup/windows_shims_test.go :: `TestAQuotedProgramPathMayNotBeFollowedByAQuotedWordOrHoldAnAtSign`
+- kind: feature
+- logged: v0.65.0 · 2026-12-11
+
+The specification is the family's `agent_lookup.py` 1.2.0 (SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`). form.md is Go, so its behaviour is written here, as for 1.0.1 and 1.1.0:
+
+- Grok (xAI's `grok` program, Grok Build) is the fifth program in `Order`: found on PATH, in `~/.grok/bin` and, on Windows, in `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`; installed with `curl -fsSL https://x.ai/cli/install.sh | bash`, or `irm https://x.ai/cli/install.ps1 | iex` on Windows.
+- Cursor has its Windows line, `irm 'https://cursor.com/install?win32=true' | iex`.
+- `InstallArgv(program, env, platform)` is the argv that runs a program's install line in a terminal: PowerShell (`-NoLogo -NoProfile -ExecutionPolicy Bypass -Command <line>`) on Windows, which is an .exe, so no cmd.exe reads the line; the login shell with `-l -c` elsewhere; nil when there is no line.
+- `StartArgv` through cmd.exe: when `CmdSafe` refuses, every word with a space or tab is given by its short (8.3) name (`ShortName`, `GetShortPathNameW`; the path unchanged when it does not exist, the volume keeps no short names or the short name still has a space) and the words are checked again. A program at `C:\Users\Jane Doe\...` followed by a spaced file path now starts; operators and control characters stay refused. `ShortName` is the path itself outside Windows.
+- The quoted-path test now expects the started words with the short name when Windows gives one, and the refusal only when the name cannot be shortened; a tab in a word stays refused.
+
+Ran: `go test ./internal/agentlookup`, `go vet` for Linux and `GOOS=windows`. Not run: Windows itself.

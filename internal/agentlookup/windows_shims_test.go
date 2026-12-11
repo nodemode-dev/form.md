@@ -138,10 +138,21 @@ func TestAQuotedProgramPathMayNotBeFollowedByAQuotedWordOrHoldAnAtSign(t *testin
 	if want := []string{`C:\Windows\cmd.exe`, "/c", spaced, "--version"}; err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("argv = %q, %v", got, err)
 	}
-	for _, words := range [][]string{{spaced, "two words"}, {spaced, ""}, {spaced, "tab\there"}, {`C:\Users\a@b c\tool.cmd`}} {
-		if _, err := agentlookup.StartArgv(words, winCmd, "windows"); !errors.Is(err, agentlookup.ErrUnsafeArg) {
-			t.Fatalf("%q: err = %v", words, err)
+	for _, words := range [][]string{{spaced, "two words"}, {spaced, ""}, {`C:\Users\a@b c\tool.cmd`}} {
+		got, err := agentlookup.StartArgv(words, winCmd, "windows")
+		short := agentlookup.ShortName(words[0])
+		if short == words[0] {
+			if !errors.Is(err, agentlookup.ErrUnsafeArg) {
+				t.Fatalf("%q: err = %v", words, err)
+			}
+			continue
 		}
+		if want := append([]string{`C:\Windows\cmd.exe`, "/c", short}, words[1:]...); err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("%q: argv = %q, %v", words, got, err)
+		}
+	}
+	if _, err := agentlookup.StartArgv([]string{spaced, "tab\there"}, winCmd, "windows"); !errors.Is(err, agentlookup.ErrUnsafeArg) {
+		t.Fatalf("a tab in a word: err = %v", err)
 	}
 	got, err = agentlookup.StartArgv([]string{`C:\npm\tool.cmd`, "two words", ""}, winCmd, "windows")
 	if err != nil || !reflect.DeepEqual(got[len(got)-2:], []string{"two words", ""}) {
