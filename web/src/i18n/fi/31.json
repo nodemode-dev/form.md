@@ -12,5 +12,10 @@
   "Custom": "Oma",
   "Custom size in percent, {min} to {max}": "Oma koko prosentteina, {min}–{max}",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Suurentaa tai pienentää tekstiä ja säätimiä. Myös Ctrl tai Cmd ja plus, miinus tai 0 muuttavat sitä.",
-  "Actual size": "Todellinen koko"
+  "Actual size": "Todellinen koko",
+  "Dusk": "Hämärä",
+  "Fjord": "Vuono",
+  "Aurora": "Revontulet",
+  "Blossom": "Kukinta",
+  "Coral": "Koralli"
 }

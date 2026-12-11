@@ -12,5 +12,10 @@
   "Custom": "Tùy chỉnh",
   "Custom size in percent, {min} to {max}": "Kích thước tùy chỉnh theo phần trăm, từ {min} đến {max}",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Làm chữ và các nút điều khiển lớn hơn hoặc nhỏ hơn. Ctrl hoặc Cmd cùng dấu cộng, dấu trừ và 0 cũng thay đổi kích thước.",
-  "Actual size": "Kích thước thực"
+  "Actual size": "Kích thước thực",
+  "Dusk": "Hoàng hôn",
+  "Fjord": "Vịnh hẹp",
+  "Aurora": "Cực quang",
+  "Blossom": "Hoa nở",
+  "Coral": "San hô"
 }

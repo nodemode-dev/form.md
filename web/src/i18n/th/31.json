@@ -12,5 +12,10 @@
   "Custom": "กำหนดเอง",
   "Custom size in percent, {min} to {max}": "ขนาดที่กำหนดเองเป็นเปอร์เซ็นต์ {min} ถึง {max}",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "ทำให้ข้อความและตัวควบคุมใหญ่ขึ้นหรือเล็กลง กด Ctrl หรือ Cmd พร้อมเครื่องหมายบวก ลบ และ 0 ก็เปลี่ยนได้เช่นกัน",
-  "Actual size": "ขนาดจริง"
+  "Actual size": "ขนาดจริง",
+  "Dusk": "สนธยา",
+  "Fjord": "ฟยอร์ด",
+  "Aurora": "แสงเหนือ",
+  "Blossom": "ดอกไม้บาน",
+  "Coral": "สีปะการัง"
 }

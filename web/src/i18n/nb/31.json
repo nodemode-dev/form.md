@@ -12,5 +12,10 @@
   "Custom": "Egen",
   "Custom size in percent, {min} to {max}": "Egen størrelse i prosent, {min} til {max}",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Gjør tekst og kontroller større eller mindre. Ctrl eller Cmd med pluss, minus og 0 endrer den også.",
-  "Actual size": "Faktisk størrelse"
+  "Actual size": "Faktisk størrelse",
+  "Dusk": "Skumring",
+  "Fjord": "Fjord",
+  "Aurora": "Nordlys",
+  "Blossom": "Blomst",
+  "Coral": "Korall"
 }

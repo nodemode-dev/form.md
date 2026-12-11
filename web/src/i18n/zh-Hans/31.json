@@ -12,5 +12,10 @@
   "Custom": "自定义",
   "Custom size in percent, {min} to {max}": "自定义大小（百分比，{min} 到 {max}）",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "放大或缩小文字和控件。也可以用 Ctrl 或 Cmd 加加号、减号和 0 来调整。",
-  "Actual size": "实际大小"
+  "Actual size": "实际大小",
+  "Dusk": "黄昏",
+  "Fjord": "峡湾",
+  "Aurora": "极光",
+  "Blossom": "花开",
+  "Coral": "珊瑚色"
 }

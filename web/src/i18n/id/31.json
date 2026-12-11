@@ -12,5 +12,10 @@
   "Custom": "Kustom",
   "Custom size in percent, {min} to {max}": "Ukuran kustom dalam persen, {min} sampai {max}",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Memperbesar atau memperkecil teks dan kontrol. Ctrl atau Cmd dengan plus, minus, dan 0 juga mengubahnya.",
-  "Actual size": "Ukuran sebenarnya"
+  "Actual size": "Ukuran sebenarnya",
+  "Dusk": "Senja",
+  "Fjord": "Fjord",
+  "Aurora": "Aurora",
+  "Blossom": "Bunga",
+  "Coral": "Koral"
 }

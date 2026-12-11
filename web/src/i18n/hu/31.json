@@ -12,5 +12,10 @@
   "Custom": "Egyéni",
   "Custom size in percent, {min} to {max}": "Egyéni méret százalékban, {min}–{max}",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Nagyobbá vagy kisebbé teszi a szöveget és a vezérlőket. A Ctrl vagy Cmd a pluszjellel, mínuszjellel és a 0-val szintén módosítja.",
-  "Actual size": "Tényleges méret"
+  "Actual size": "Tényleges méret",
+  "Dusk": "Alkony",
+  "Fjord": "Fjord",
+  "Aurora": "Sarki fény",
+  "Blossom": "Virág",
+  "Coral": "Korall"
 }

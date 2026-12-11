@@ -12,5 +12,10 @@
   "Custom": "Свой",
   "Custom size in percent, {min} to {max}": "Свой размер в процентах, от {min} до {max}",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Делает текст и элементы управления крупнее или мельче. Ctrl или Cmd с плюсом, минусом и 0 тоже меняют его.",
-  "Actual size": "Фактический размер"
+  "Actual size": "Фактический размер",
+  "Dusk": "Сумерки",
+  "Fjord": "Фьорд",
+  "Aurora": "Северное сияние",
+  "Blossom": "Цветение",
+  "Coral": "Коралловый"
 }

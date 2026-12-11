@@ -12,5 +12,10 @@
   "Custom": "Personalizado",
   "Custom size in percent, {min} to {max}": "Tamanho personalizado em porcentagem, de {min} a {max}",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Deixa o texto e os controles maiores ou menores. Ctrl ou Cmd com mais, menos e 0 também mudam o tamanho.",
-  "Actual size": "Tamanho real"
+  "Actual size": "Tamanho real",
+  "Dusk": "Crepúsculo",
+  "Fjord": "Fiorde",
+  "Aurora": "Aurora",
+  "Blossom": "Flor",
+  "Coral": "Coral"
 }

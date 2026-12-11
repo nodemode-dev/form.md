@@ -12,5 +12,10 @@
   "Custom": "Vlastní",
   "Custom size in percent, {min} to {max}": "Vlastní velikost v procentech, {min} až {max}",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Zvětší nebo zmenší text a ovládací prvky. Totéž dělá Ctrl nebo Cmd s plusem, minusem a 0.",
-  "Actual size": "Skutečná velikost"
+  "Actual size": "Skutečná velikost",
+  "Dusk": "Soumrak",
+  "Fjord": "Fjord",
+  "Aurora": "Polární záře",
+  "Blossom": "Květ",
+  "Coral": "Korálová"
 }

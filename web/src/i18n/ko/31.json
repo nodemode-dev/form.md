@@ -12,5 +12,10 @@
   "Custom": "사용자 지정",
   "Custom size in percent, {min} to {max}": "사용자 지정 크기(퍼센트, {min}~{max})",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "텍스트와 컨트롤을 크게 또는 작게 합니다. Ctrl 또는 Cmd와 플러스, 마이너스, 0으로도 바꿀 수 있습니다.",
-  "Actual size": "실제 크기"
+  "Actual size": "실제 크기",
+  "Dusk": "황혼",
+  "Fjord": "피오르",
+  "Aurora": "오로라",
+  "Blossom": "꽃",
+  "Coral": "코랄"
 }

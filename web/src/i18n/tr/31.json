@@ -12,5 +12,10 @@
   "Custom": "Özel",
   "Custom size in percent, {min} to {max}": "Yüzde olarak özel boyut, {min} ile {max} arası",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Metni ve denetimleri büyütür veya küçültür. Ctrl ya da Cmd ile artı, eksi ve 0 de değiştirir.",
-  "Actual size": "Gerçek boyut"
+  "Actual size": "Gerçek boyut",
+  "Dusk": "Alacakaranlık",
+  "Fjord": "Fiyort",
+  "Aurora": "Kutup ışığı",
+  "Blossom": "Çiçek",
+  "Coral": "Mercan"
 }

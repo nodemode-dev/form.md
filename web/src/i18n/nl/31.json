@@ -12,5 +12,10 @@
   "Custom": "Aangepast",
   "Custom size in percent, {min} to {max}": "Aangepaste grootte in procent, {min} tot {max}",
   "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Maakt tekst en bediening groter of kleiner. Ctrl of Cmd met plus, min en 0 verandert het ook.",
-  "Actual size": "Werkelijke grootte"
+  "Actual size": "Werkelijke grootte",
+  "Dusk": "Schemering",
+  "Fjord": "Fjord",
+  "Aurora": "Noorderlicht",
+  "Blossom": "Bloesem",
+  "Coral": "Koraal"
 }

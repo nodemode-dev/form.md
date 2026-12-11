@@ -13,6 +13,7 @@ import { currentLook, setLook, watchLook } from "./theme";
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "./ui-scale";
 
 const DARK_LABEL: Record<string, () => string> = {
+  formdark: () => "FORM-DARK",
   dark: () => t("Dark"),
   studio: () => t("Studio"),
   night: () => t("Night"),
@@ -27,6 +28,9 @@ const DARK_LABEL: Record<string, () => string> = {
   rose: () => t("Rose"),
   terminal: () => t("Terminal"),
   amoled: () => t("AMOLED Black"),
+  dusk: () => t("Dusk"),
+  fjord: () => t("Fjord"),
+  aurora: () => t("Aurora"),
   contrast: () => t("High contrast"),
 };
 
@@ -36,10 +40,12 @@ const LIGHT_LABEL: Record<string, () => string> = {
   sand: () => t("Sand"),
   sage: () => t("Sage"),
   mist: () => t("Mist"),
+  blossom: () => t("Blossom"),
   contrast: () => t("High contrast"),
 };
 
 const ACCENT_LABEL: Record<string, () => string> = {
+  "#ff7a59": () => t("Coral"),
   "#f97316": () => t("Orange"),
   "#ef4444": () => t("Red"),
   "#ec4899": () => t("Pink"),
