@@ -187,3 +187,14 @@ Proved: the lock hand edit by `cargo update --workspace --offline` on a copy of 
 The app no longer makes the key its window signs in with and no longer hands it to the server in `FORMMD_DESKTOP_KEY`. It starts the server with `FORMMD_DESKTOP=1` (no secret), and the server makes the key itself and prints one line, `form-md-window-key: <key>`, on its standard output before the ready line. That output is the pipe tauri-plugin-shell gives this app only. `window_key` takes the line when the key is at least 32 characters of `A-Z a-z 0-9 - _`; the line is not put in the `Tail`, so a failure dialog and `form-md-server.log` never carry it. The window opens at `/desktop/enter?key=...` as before, and the server accepts that key once per start. A ready line with no key before it fails the start with "the server gave no key for its window". The entry at the top of this file (the start of the server) still describes the old key; this entry replaces that part. `getrandom` is now unused here and stays in `Cargo.toml` until a build can prove the lock without it.
 
 Not proved: the shell cannot be compiled here (no WebKitGTK, and this session has no cargo lane); the orchestrator type checks it for Windows and macOS. The server's side ran: see internal/HASHOUT_LOG.md, Phase 32.
+
+---
+
+## v0.65.0 · the FormAI suite {#suite-0-65}
+
+### src-tauri/windows/hooks.nsh · the Windows installer stops a running server first
+- refers-to: src-tauri/windows/hooks.nsh :: `NSIS_HOOK_PREINSTALL`, `NSIS_HOOK_PREUNINSTALL`; src-tauri/tauri.conf.json :: `bundle.windows.nsis.installerHooks`
+- kind: fix
+- logged: v0.65.0 · 2026-12-11
+
+The server runs as `form-md-server.exe` (the `externalBin` sidecar) from the install folder. An update or uninstall while it still ran (the app closed uncleanly, or a server the job object had not yet ended) met a locked file and showed a stray error. Before installing and before uninstalling, the NSIS installer now runs `"$SYSDIR\taskkill.exe" /F /T /IM form-md-server.exe`, drops its exit code (`Pop $0`; nothing running is fine) and waits 800 ms for Windows to release the file. The same hook as formpdf's, with form.md's executable name.
