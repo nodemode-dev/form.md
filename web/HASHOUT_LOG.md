@@ -2508,3 +2508,12 @@ Before, a diagram over 50,000 characters was dropped without a word, so a 60,862
 - logged: v0.64.0 · 2026-12-10
 
 A Mermaid block opens as its preview unless the page asked for code or split; the preview is stored as no view, so older pages open as previews too, and the HTML and Markdown exports say `preview` when a drawing is stored. The drawing sits on a canvas: drag to pan, Ctrl or Cmd with the wheel or a pinch to zoom (any wheel in full screen), double-click to fit, the keys + - 0 and arrows, buttons for out, in and 1:1, and full screen (Escape leaves). A sankey also gets the tabs Diagram, Flows (sortable, filterable, with bars) and Nodes (in, out, continued), and Show: the 25, 50 or 100 largest flows or all, Top 50 by default above 80 flows, with a note saying what share of the total is drawn. `diagram-view.ts` is loaded only when a page has a diagram and receives the renderer from `CodeView`, so the start bundle grows by the import alone.
+
+## v0.65.0 · the FormAI suite {#suite-0-65}
+
+### src/dock · the shared terminal panel at module 2.3.0 {#family-dock-2-3}
+- refers-to: src/dock/* (all files, MANIFEST.json and CONTRACT.md included); internal/server/dock_files_test.go :: `dockModule`; internal/server/agents_manifest_test.go :: `dock`; agents/manifest.json :: `dock.tabs`
+- kind: feat
+- logged: v0.65.0 · 2026-12-11
+
+The folder is the family's module 2.3.0, copied whole and never edited here (`TestDockFolder` checks every file against `MANIFEST.json`, now at 2.3.0). What 2.3.0 adds, per its CONTRACT.md "Module 2.3.0": Grok as a listed program after Antigravity, an Install button for any program that is missing when the adapter offers `install`, and Claude Code as the tab the dock opens on when nothing else was open. The recorded dock tabs in agents/manifest.json list `grok`. The adapter, the engine and the translations follow in the next commits.

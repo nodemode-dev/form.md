@@ -12,7 +12,7 @@ import (
 )
 
 const dockFolder = "web/src/dock"
-const dockModule = "2.2.1"
+const dockModule = "2.3.0"
 
 var dockImport = regexp.MustCompile(`(?m)(?:^|\s)(?:import|export)\s[^;]*?from\s+['"]([^'"]+)['"]|(?:^|\s)import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)`)
 
