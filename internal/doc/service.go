@@ -99,6 +99,7 @@ func (s *Service) unload(r *room) {
 		return
 	}
 	s.materialise(context.Background(), r)
+	r.maybeCompact(context.Background())
 	if _, err := s.saveVersion(context.Background(), r, "auto", true); err != nil {
 		s.log.Warn("doc: version", "page", r.id, "err", err)
 	}

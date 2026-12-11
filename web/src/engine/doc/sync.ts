@@ -61,6 +61,10 @@ export class DocSync {
     else this.ensure();
   }
 
+  reopen(id: string): void {
+    if (this.channels.has(id) && this.status === "live") this.control({ t: "open", id });
+  }
+
   leave(id: string): void {
     if (!this.channels.delete(id)) return;
     if (this.status === "live") this.control({ t: "close", id });

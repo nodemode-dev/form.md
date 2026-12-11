@@ -39,6 +39,7 @@ type sub struct {
 	write   bool
 	checked time.Time
 	refused bool
+	stale   bool
 	clients map[uint64]bool
 }
 
@@ -84,6 +85,7 @@ type room struct {
 	lastVersion         int64
 	lastVersionID       string
 	expectDS            []byte
+	compactChecked      int
 }
 
 func deleteSetBytes(doc *crdt.Doc) []byte {
@@ -169,8 +171,8 @@ func (r *room) onUpdate(update []byte, o any) {
 	}
 	or, _ := o.(*origin)
 	frame := syncFrame(r.id, ysync.EncodeUpdate(update))
-	for c := range r.subs {
-		if or != nil && or.c == c {
+	for c, sb := range r.subs {
+		if (or != nil && or.c == c) || sb.stale {
 			continue
 		}
 		c.send(frame)
@@ -232,9 +234,11 @@ func (r *room) flush(ctx context.Context) error {
 	r.nextSeq += int64(len(batch))
 	last := r.nextSeq - 1
 	var snap []byte
+	checkCompact := false
 	if r.sinceSnap+len(batch) >= compactUpdates || r.bytesSince >= compactBytes {
 		snap = crdt.EncodeStateAsUpdateV1(r.doc, nil)
 		r.sinceSnap, r.bytesSince, r.size = 0, 0, len(snap)
+		checkCompact = len(snap) >= compactMinBytes && len(snap) >= r.compactChecked*3/2
 	} else {
 		r.sinceSnap += len(batch)
 	}
@@ -271,6 +275,9 @@ func (r *room) flush(ctx context.Context) error {
 		r.nextSeq = first
 		r.mu.Unlock()
 		return err
+	}
+	if checkCompact {
+		go r.maybeCompact(context.Background())
 	}
 	return nil
 }
