@@ -258,7 +258,7 @@ func (c *converter) block(n gast.Node) *pmNode {
 		cb := newNode("code_block")
 		cb.attrs["language"] = strings.ToLower(string(x.Language(c.src)))
 		if x.Info != nil {
-			if f := strings.Fields(string(x.Info.Segment.Value(c.src))); len(f) > 1 && (f[1] == "preview" || f[1] == "code") {
+			if f := strings.Fields(string(x.Info.Segment.Value(c.src))); len(f) > 1 && (f[1] == "preview" || f[1] == "code" || f[1] == "split") {
 				cb.attrs["view"] = f[1]
 			}
 		}

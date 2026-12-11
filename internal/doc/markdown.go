@@ -173,7 +173,7 @@ func (w *mdWriter) block(el *crdt.YXmlElement) []string {
 			fence += "`"
 		}
 		info := attrString(el, "language")
-		if v := attrString(el, "view"); info != "" && (v == "preview" || v == "code") {
+		if v := attrString(el, "view"); info != "" && (v == "preview" || v == "code" || v == "split") {
 			info += " " + v
 		}
 		lines := []string{fence + info}
