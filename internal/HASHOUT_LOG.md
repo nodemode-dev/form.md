@@ -2804,3 +2804,10 @@ Reference: formpdf `backend/app/services/claude_code.py` (`note_file`, `beside`,
 - On macOS and Linux nothing changes: the first route is the one taken.
 
 The embedded terminal is still macOS and Linux only (creack/pty has no Windows console), so on Windows today this reaches Chat; the tab routes are ready for when terminals come to Windows. Ran: `go test ./internal/claudecode`, `go vet` for Linux and `GOOS=windows`. Not run: Windows itself.
+
+### internal/claudecode/terminal.go · the shell tab on Windows
+- refers-to: internal/claudecode/terminal.go :: `loginShell`, `Terminals.Open`, `Session.spawn`
+- kind: fix
+- logged: v0.65.0 · 2026-12-11
+
+Read through for the suite: a shell tab is the person's shell started alone, as an argv list, with its folder given as the process's working folder (`cmd.Dir`), so a folder with spaces is never a word cmd.exe reads and no app-made word reaches cmd.exe. Fixed: a `COMSPEC` that is quoted, empty or names no file used to be started as it was; now it falls back to `cmd.exe` on PATH, then PowerShell. The embedded terminal itself still refuses to open on Windows (creack/pty has no ConPTY there); that is in the sprint's bug log.

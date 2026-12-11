@@ -65,8 +65,15 @@ func newTerminals() *Terminals { return &Terminals{sessions: map[string]*Session
 
 func loginShell() []string {
 	if runtime.GOOS == "windows" {
-		if c := os.Getenv("COMSPEC"); c != "" {
-			return []string{c}
+		if c := strings.Trim(strings.TrimSpace(os.Getenv("COMSPEC")), `"`); c != "" {
+			if st, err := os.Stat(c); err == nil && st.Mode().IsRegular() {
+				return []string{c}
+			}
+		}
+		for _, name := range []string{"cmd.exe", "powershell.exe"} {
+			if p, err := exec.LookPath(name); err == nil {
+				return []string{p}
+			}
 		}
 		return []string{"cmd.exe"}
 	}
