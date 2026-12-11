@@ -2835,3 +2835,10 @@ Ran: `go test ./internal/claudecode`; with a stand-in `claude` behind a test ser
 - logged: v0.65.0 · 2026-12-11
 
 When the dock's ask line sent a prompt to a Claude Code tab already running, the text was written to the terminal followed by Enter, so a prompt with a line break (the page context the window adds can hold one, and so can a pasted request) was sent at its first line and the rest arrived as further prompts. It is now written as one bracketed paste followed by Enter, the way the Windows route types a first prompt.
+
+### tools/bundlecheck · budget 269 to 271 KB
+- refers-to: tools/bundlecheck/main.go :: `budget`
+- kind: decision
+- logged: v0.65.0 · 2026-12-11
+
+The start bundle went from 268.7 to 270.2 KB gzip: the interface size module (its own 0.6 KB chunk, shared by the entry and the lazy Preferences, so the size is applied before anything else runs), the zoom and Install commands, the accent ink and the first-visit theme rule. Each has to run at start; the desktop-entry notice and the Settings controls stay in lazy chunks. The budget is 271 KB, leaving 0.8 KB.
