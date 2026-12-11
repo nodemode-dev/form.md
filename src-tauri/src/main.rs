@@ -3,6 +3,8 @@
 mod engine_start;
 mod menu;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
 #[cfg(windows)]
 mod win_job;
 
@@ -341,6 +343,8 @@ fn stop_server(handle: &AppHandle) {
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     reveal::mark_launch();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| focus_main(app)))

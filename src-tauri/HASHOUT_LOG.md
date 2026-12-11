@@ -198,3 +198,10 @@ Not proved: the shell cannot be compiled here (no WebKitGTK, and this session ha
 - logged: v0.65.0 · 2026-12-11
 
 The server runs as `form-md-server.exe` (the `externalBin` sidecar) from the install folder. An update or uninstall while it still ran (the app closed uncleanly, or a server the job object had not yet ended) met a locked file and showed a stray error. Before installing and before uninstalling, the NSIS installer now runs `"$SYSDIR\taskkill.exe" /F /T /IM form-md-server.exe`, drops its exit code (`Pop $0`; nothing running is fine) and waits 800 ms for Windows to release the file. The same hook as formpdf's, with form.md's executable name.
+
+### src-tauri/src/system_wayland.rs · the Linux AppImage uses the system's Wayland libraries
+- refers-to: src-tauri/src/system_wayland.rs :: `use_system_wayland`; src-tauri/src/main.rs :: `main`; tools/wikicheck/main.go (reads src-tauri/src/*.rs for variables)
+- kind: fix
+- logged: v0.65.0 · 2026-12-11
+
+The family module from FormVis 2.10.1, with `FORMMD_BUNDLED_WAYLAND` and `form.md:` in its message. The AppImage carries libwayland-client, -cursor, -egl and -server from the build machine; the system's Mesa EGL driver loads libwayland-client too, and on a newer system the bundled copy found first stops WebKitGTK with "Could not create default EGL display: EGL_BAD_PARAMETER". When running from an AppImage and the system has its own copies, the window starts itself once more with them in `LD_PRELOAD` (the loader reads it only at start); `FORMMD_BUNDLED_WAYLAND=1` keeps the bundled ones. It is the first call in `main()` on Linux, before anything else runs. deb, rpm and macOS and Windows are not affected. The wiki's Install page names the variable, and wikicheck now counts variables the desktop shell reads.
