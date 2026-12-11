@@ -124,6 +124,6 @@ These are refused for an agent, an API token or a script: extension commands sta
 
 ## Limits
 
-- `minimum_app` is compared with form.md's version (0.63.0 in this release; extensions need 0.50.0 or newer).
+- `minimum_app` is compared with form.md's version (0.64.0 in this release; extensions need 0.50.0 or newer).
 - A headless command has 120 s; through MCP the call returns an error after 60 s even if the command is still running in the window.
 - Consent is stored in the browser per extension id, version and permission set; another browser or the desktop app asks again.
