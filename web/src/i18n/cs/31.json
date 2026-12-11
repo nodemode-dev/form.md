@@ -2,5 +2,10 @@
   "Install {program}": "Nainstalovat {program}",
   "Installing {program} in a new tab. It opens here when it is done.": "{program} se instaluje na nové kartě. Až bude hotovo, otevře se tady.",
   "{program} is installed. It may ask you to sign in the first time.": "{program} je nainstalován. Při prvním spuštění se může zeptat na přihlášení.",
-  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} na počítači, kde běží form.md, zatím není. Nainstalujte ho tam jedním kliknutím, nebo spusťte příkaz níže; při prvním spuštění vás požádá o přihlášení."
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} na počítači, kde běží form.md, zatím není. Nainstalujte ho tam jedním kliknutím, nebo spusťte příkaz níže; při prvním spuštění vás požádá o přihlášení.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md byl přidán do nabídky aplikací. Teď ho můžete odebrat, nebo to kdykoli vypnout v Nastavení.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md byl odebrán z nabídky aplikací. V Nastavení ho můžete přidat znovu.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md nemohl změnit svou položku v nabídce aplikací. Zkuste to znovu v Nastavení.",
+  "Add to the applications menu (AppImage)": "Přidat do nabídky aplikací (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Když form.md běží jako AppImage, přidá se se svou ikonou do nabídky aplikací. Vypnutím položku odeberete."
 }

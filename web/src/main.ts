@@ -234,6 +234,7 @@ async function start(): Promise<void> {
     };
     setTimeout(() => ("requestIdleCallback" in window ? requestIdleCallback(prefetch) : prefetch()), 2500);
     engine.start();
+    void import("./ui/desktop-entry").then((m) => m.noticeEntry());
   }
   revealApp();
 }

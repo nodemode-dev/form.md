@@ -2,5 +2,10 @@
   "Install {program}": "{program} installieren",
   "Installing {program} in a new tab. It opens here when it is done.": "{program} wird in einem neuen Tab installiert. Es öffnet sich hier, wenn es fertig ist.",
   "{program} is installed. It may ask you to sign in the first time.": "{program} ist installiert. Beim ersten Start fragt es eventuell nach einer Anmeldung.",
-  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} ist auf dem Computer, auf dem form.md läuft, noch nicht installiert. Installiere es dort mit einem Klick oder führe den Befehl unten aus; beim ersten Start bittet es dich, dich anzumelden."
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} ist auf dem Computer, auf dem form.md läuft, noch nicht installiert. Installiere es dort mit einem Klick oder führe den Befehl unten aus; beim ersten Start bittet es dich, dich anzumelden.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md wurde deinem Anwendungsmenü hinzugefügt. Du kannst den Eintrag jetzt entfernen oder das jederzeit in den Einstellungen abschalten.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md wurde aus deinem Anwendungsmenü entfernt. In den Einstellungen kannst du es wieder hinzufügen.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md konnte seinen Eintrag im Anwendungsmenü nicht ändern. Versuche es in den Einstellungen erneut.",
+  "Add to the applications menu (AppImage)": "Zum Anwendungsmenü hinzufügen (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Läuft form.md als AppImage, fügt es sich mit seinem Symbol deinem Anwendungsmenü hinzu. Schalte das ab, um den Eintrag zu entfernen."
 }

@@ -5,6 +5,7 @@ import { ACCENTS, type ContrastPref, DARK_THEMES, type Density, LIGHT_THEMES, ty
 import { SLASH_KEY } from "../extensions/blocks/triggers";
 import { storageAdapter } from "./app";
 import type { Tab } from "./dialog";
+import { entryKnown, entryStatus, setEntry } from "./desktop-entry";
 import { h, setAttr, setText } from "./dom";
 import { actions, button, select, status, toggle } from "./form";
 import { iconNode } from "./icons";
@@ -377,13 +378,30 @@ function desktopGroup(engine: Engine): { el: HTMLElement; refresh(): void } {
     readStartup(store),
     (v) => writeStartup(store, v),
   );
-  const el = group(t("Desktop app"), row(t("On startup"), startup.el, t("What the window shows when the app opens.")));
+  const entry = toggle(t("Add to the applications menu (AppImage)"), entryKnown()?.enabled ?? true, t("When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it."));
+  const entryState = status();
+  const paintEntry = (): void => {
+    const s = entryKnown();
+    entry.el.hidden = !s?.appimage;
+    entry.input.checked = s?.enabled ?? true;
+  };
+  paintEntry();
+  void entryStatus().then(paintEntry);
+  entry.input.addEventListener("change", async () => {
+    entryState.clear();
+    if (!(await setEntry(entry.input.checked))) {
+      entry.input.checked = !entry.input.checked;
+      entryState.say(t("form.md could not change its applications menu entry. Try again in Settings."), "error");
+    }
+  });
+  const el = group(t("Desktop app"), row(t("On startup"), startup.el, t("What the window shows when the app opens.")), entry.el, entryState.el);
   el.hidden = !desktop(engine);
   return {
     el,
     refresh: () => {
       el.hidden = !desktop(engine);
       startup.set(readStartup(store));
+      paintEntry();
     },
   };
 }

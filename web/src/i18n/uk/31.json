@@ -2,5 +2,10 @@
   "Install {program}": "Встановити {program}",
   "Installing {program} in a new tab. It opens here when it is done.": "{program} встановлюється в новій вкладці. Коли все буде готово, програма відкриється тут.",
   "{program} is installed. It may ask you to sign in the first time.": "{program} встановлено. Під час першого запуску може попросити увійти.",
-  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} ще не встановлено на комп’ютері, де працює form.md. Встановіть його одним клацанням або виконайте команду нижче; під час першого запуску він попросить увійти."
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} ще не встановлено на комп’ютері, де працює form.md. Встановіть його одним клацанням або виконайте команду нижче; під час першого запуску він попросить увійти.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md додано до меню застосунків. Його можна прибрати зараз або вимкнути це будь-коли в налаштуваннях.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md прибрано з меню застосунків. Додати його знову можна в налаштуваннях.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md не вдалося змінити свій пункт у меню застосунків. Спробуйте ще раз у налаштуваннях.",
+  "Add to the applications menu (AppImage)": "Додати до меню застосунків (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Коли form.md працює як AppImage, він додає себе зі своїм значком до меню застосунків. Вимкніть, щоб прибрати його."
 }

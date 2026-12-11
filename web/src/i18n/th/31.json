@@ -2,5 +2,10 @@
   "Install {program}": "ติดตั้ง {program}",
   "Installing {program} in a new tab. It opens here when it is done.": "กำลังติดตั้ง {program} ในแท็บใหม่ จะเปิดที่นี่เมื่อติดตั้งเสร็จ",
   "{program} is installed. It may ask you to sign in the first time.": "ติดตั้ง {program} แล้ว ครั้งแรกอาจขอให้คุณลงชื่อเข้าใช้",
-  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "ยังไม่ได้ติดตั้ง {program} บนคอมพิวเตอร์ที่ form.md ทำงานอยู่ ติดตั้งได้ด้วยการคลิกครั้งเดียว หรือเรียกใช้คำสั่งด้านล่าง ครั้งแรกจะขอให้คุณลงชื่อเข้าใช้"
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "ยังไม่ได้ติดตั้ง {program} บนคอมพิวเตอร์ที่ form.md ทำงานอยู่ ติดตั้งได้ด้วยการคลิกครั้งเดียว หรือเรียกใช้คำสั่งด้านล่าง ครั้งแรกจะขอให้คุณลงชื่อเข้าใช้",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "เพิ่ม form.md ในเมนูแอปพลิเคชันแล้ว คุณลบออกได้ตอนนี้ หรือปิดได้ทุกเมื่อในการตั้งค่า",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "ลบ form.md ออกจากเมนูแอปพลิเคชันแล้ว คุณเพิ่มกลับได้ในการตั้งค่า",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md เปลี่ยนรายการในเมนูแอปพลิเคชันไม่ได้ ลองอีกครั้งในการตั้งค่า",
+  "Add to the applications menu (AppImage)": "เพิ่มในเมนูแอปพลิเคชัน (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "เมื่อ form.md ทำงานเป็น AppImage จะเพิ่มตัวเองพร้อมไอคอนในเมนูแอปพลิเคชัน ปิดตัวเลือกนี้เพื่อลบออก"
 }

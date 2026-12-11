@@ -2,5 +2,10 @@
   "Install {program}": "Asenna {program}",
   "Installing {program} in a new tab. It opens here when it is done.": "{program} asennetaan uudessa välilehdessä. Se avautuu tähän, kun asennus on valmis.",
   "{program} is installed. It may ask you to sign in the first time.": "{program} on asennettu. Se voi pyytää kirjautumaan ensimmäisellä kerralla.",
-  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} ei ole vielä asennettuna tietokoneessa, jossa form.md toimii. Asenna se sinne yhdellä napsautuksella tai suorita alla oleva komento; ensimmäisellä kerralla se pyytää kirjautumaan."
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} ei ole vielä asennettuna tietokoneessa, jossa form.md toimii. Asenna se sinne yhdellä napsautuksella tai suorita alla oleva komento; ensimmäisellä kerralla se pyytää kirjautumaan.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md lisättiin sovellusvalikkoosi. Voit poistaa sen nyt tai poistaa tämän käytöstä milloin tahansa Asetuksissa.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md poistettiin sovellusvalikostasi. Voit lisätä sen uudelleen Asetuksissa.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md ei voinut muuttaa kohtaansa sovellusvalikossa. Yritä uudelleen Asetuksissa.",
+  "Add to the applications menu (AppImage)": "Lisää sovellusvalikkoon (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Kun form.md toimii AppImagena, se lisää itsensä kuvakkeineen sovellusvalikkoosi. Poista tämä käytöstä poistaaksesi sen."
 }

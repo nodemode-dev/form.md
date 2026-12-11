@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod engine_start;
 mod menu;
 mod reveal;
@@ -27,6 +29,39 @@ const FALLBACK_LOGICAL: (f64, f64) = (1280.0, 840.0);
 const MIN_LOGICAL: (f64, f64) = (980.0, 640.0);
 const SCREEN_FRACTION: f64 = 0.9;
 const STOP_WAIT: Duration = Duration::from_secs(8);
+
+#[cfg(target_os = "linux")]
+const DESKTOP: desktop_entry::Spec = desktop_entry::Spec {
+    id: "ai.nodemode.formmd",
+    name: "form.md",
+    comment: "A self-hosted workspace where people and AI agents write documents, run databases and edit together in realtime.",
+    categories: "Office;Utility;",
+};
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_status(app: AppHandle, state: tauri::State<'_, desktop_entry::DesktopEntry>) -> desktop_entry::Status {
+    desktop_entry::status(&app, &state, &DESKTOP)
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_set(app: AppHandle, on: bool) -> Result<desktop_entry::Outcome, String> {
+    desktop_entry::set_enabled(&app, &DESKTOP, on)
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_status() -> serde_json::Value {
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_set(on: bool) -> serde_json::Value {
+    let _ = on;
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
 
 struct Server {
     child: Mutex<Option<CommandChild>>,
@@ -358,8 +393,13 @@ fn main() {
         })
         .manage(menu::Zoom(Mutex::new(1.0)))
         .on_menu_event(menu::handle)
-        .invoke_handler(tauri::generate_handler![reveal::app_ready])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set])
         .setup(|app| {
+            #[cfg(target_os = "linux")]
+            {
+                app.manage(desktop_entry::DesktopEntry::default());
+                desktop_entry::sync(app.handle(), &DESKTOP);
+            }
             reveal::round_splash(app.handle());
             if cfg!(target_os = "macos") {
                 let bar = menu::build(app.handle())?;

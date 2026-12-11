@@ -2,5 +2,10 @@
   "Install {program}": "Установить {program}",
   "Installing {program} in a new tab. It opens here when it is done.": "{program} устанавливается в новой вкладке. Когда установка закончится, программа откроется здесь.",
   "{program} is installed. It may ask you to sign in the first time.": "{program} установлен. При первом запуске он может попросить войти в аккаунт.",
-  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} ещё не установлен на компьютере, где работает form.md. Установите его одним щелчком или выполните команду ниже; при первом запуске он попросит войти в аккаунт."
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} ещё не установлен на компьютере, где работает form.md. Установите его одним щелчком или выполните команду ниже; при первом запуске он попросит войти в аккаунт.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md добавлен в меню приложений. Его можно убрать сейчас или отключить это в любой момент в настройках.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md убран из меню приложений. Добавить его снова можно в настройках.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md не удалось изменить свой пункт в меню приложений. Попробуйте ещё раз в настройках.",
+  "Add to the applications menu (AppImage)": "Добавить в меню приложений (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Когда form.md запущен как AppImage, он добавляет себя со своим значком в меню приложений. Отключите, чтобы убрать его."
 }

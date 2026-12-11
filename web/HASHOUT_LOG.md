@@ -2524,3 +2524,10 @@ The folder is the family's module 2.3.0, copied whole and never edited here (`Te
 - logged: v0.65.0 · 2026-12-11
 
 The adapter offers `grok` like the other agent kinds and gives `install(kind, {cols, rows})`, which calls `POST /api/agents/install` and returns the tab's record, so module 2.3.0 shows an Install button for each missing program in More agents and in Claude Code's not-installed note. The command list has one Install command per program, which opens the panel and runs the same install. form.md's own `programMissing` sentence now names the one-click install. The module's new install sentences and that sentence are in all 25 tables (31.json).
+
+### src/ui/desktop-entry.ts, src/ui/preferences.ts, src/main.ts · the applications menu notice and setting
+- refers-to: src/ui/desktop-entry.ts :: `entryStatus`, `entryKnown`, `setEntry`, `noticeEntry`; src/ui/preferences.ts :: `desktopGroup`; src/main.ts :: `start`
+- kind: feat
+- logged: v0.65.0 · 2026-12-11
+
+In the desktop app the window asks `desktop_entry_status` once after start (the module is loaded on demand, so the start bundle does not grow). When the outcome is `added` it shows one toast through the app's own toast, "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.", with Remove, which calls `desktop_entry_set(false)` and says how it went. Settings, Preferences, Desktop app has the switch "Add to the applications menu (AppImage)", shown only when running from an AppImage; a failed change puts the switch back and says so. The five sentences are in all 25 tables.

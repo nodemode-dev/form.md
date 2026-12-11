@@ -205,3 +205,10 @@ The server runs as `form-md-server.exe` (the `externalBin` sidecar) from the ins
 - logged: v0.65.0 · 2026-12-11
 
 The family module from FormVis 2.10.1, with `FORMMD_BUNDLED_WAYLAND` and `form.md:` in its message. The AppImage carries libwayland-client, -cursor, -egl and -server from the build machine; the system's Mesa EGL driver loads libwayland-client too, and on a newer system the bundled copy found first stops WebKitGTK with "Could not create default EGL display: EGL_BAD_PARAMETER". When running from an AppImage and the system has its own copies, the window starts itself once more with them in `LD_PRELOAD` (the loader reads it only at start); `FORMMD_BUNDLED_WAYLAND=1` keeps the bundled ones. It is the first call in `main()` on Linux, before anything else runs. deb, rpm and macOS and Windows are not affected. The wiki's Install page names the variable, and wikicheck now counts variables the desktop shell reads.
+
+### src-tauri/src/desktop_entry.rs · the AppImage adds itself to the applications menu
+- refers-to: src-tauri/src/desktop_entry.rs (family module); src-tauri/src/main.rs :: `DESKTOP`, `desktop_entry_status`, `desktop_entry_set`, `main` (setup); src-tauri/build.rs; src-tauri/capabilities/main.json; src-tauri/Cargo.toml (`serde`, `serde_json`)
+- kind: feature
+- logged: v0.65.0 · 2026-12-11
+
+When form.md runs as an AppImage, `desktop_entry::sync` (first in `setup`, so after the Wayland restart in `main`) writes `~/.local/share/applications/ai.nodemode.formmd.desktop` with its icons on first start (name form.md, the catalogue summary, `Office;Utility;`, StartupWMClass) and keeps it pointing at the AppImage when the file moves; the deb and rpm have their own entry and are left alone. `desktop_entry_status` and `desktop_entry_set(on)` are app commands the main window may call (build.rs manifest and the `main-ready` capability); off Linux they answer `{ outcome: none, appimage: false, enabled: false, path: "" }`. serde and serde_json are named directly (both were already in the lock through Tauri). The window side is in web/HASHOUT_LOG.md #suite-0-65.

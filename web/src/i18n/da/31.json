@@ -2,5 +2,10 @@
   "Install {program}": "Installer {program}",
   "Installing {program} in a new tab. It opens here when it is done.": "{program} installeres i en ny fane. Det åbner her, når det er færdigt.",
   "{program} is installed. It may ask you to sign in the first time.": "{program} er installeret. Det kan bede dig logge ind første gang.",
-  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} er endnu ikke installeret på computeren, som form.md kører på. Installer det der med ét klik, eller kør kommandoen nedenfor; det beder dig logge ind første gang."
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} er endnu ikke installeret på computeren, som form.md kører på. Installer det der med ét klik, eller kør kommandoen nedenfor; det beder dig logge ind første gang.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md er føjet til din programmenu. Du kan fjerne det nu eller slå det fra når som helst i Indstillinger.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md er fjernet fra din programmenu. Du kan tilføje det igen i Indstillinger.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md kunne ikke ændre sin post i programmenuen. Prøv igen i Indstillinger.",
+  "Add to the applications menu (AppImage)": "Føj til programmenuen (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Når form.md kører som AppImage, føjer det sig selv til din programmenu med sit ikon. Slå dette fra for at fjerne det."
 }
