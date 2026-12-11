@@ -28,6 +28,10 @@ import { mountTopbar } from "./ui/topbar";
 import { mountTrashView } from "./ui/trash-view";
 import { mountTree } from "./ui/tree";
 import { wipeLocalData } from "./engine/doc/docs";
+import { bootScale, syncScale } from "./ui/ui-scale";
+
+bootScale();
+void syncScale();
 
 const LAST_USER_KEY = "formmd.lastUser";
 

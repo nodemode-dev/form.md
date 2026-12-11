@@ -7,6 +7,7 @@ mod menu;
 mod reveal;
 #[cfg(target_os = "linux")]
 mod system_wayland;
+mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 
@@ -393,7 +394,18 @@ fn main() {
         })
         .manage(menu::Zoom(Mutex::new(1.0)))
         .on_menu_event(menu::handle)
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set])
+        .on_page_load(|webview, _| {
+            if webview.label() == "main" {
+                ui_scale::apply(webview);
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            reveal::app_ready,
+            desktop_entry_status,
+            desktop_entry_set,
+            ui_scale::ui_scale_get,
+            ui_scale::ui_scale_set
+        ])
         .setup(|app| {
             #[cfg(target_os = "linux")]
             {

@@ -212,3 +212,10 @@ The family module from FormVis 2.10.1, with `FORMMD_BUNDLED_WAYLAND` and `form.m
 - logged: v0.65.0 · 2026-12-11
 
 When form.md runs as an AppImage, `desktop_entry::sync` (first in `setup`, so after the Wayland restart in `main`) writes `~/.local/share/applications/ai.nodemode.formmd.desktop` with its icons on first start (name form.md, the catalogue summary, `Office;Utility;`, StartupWMClass) and keeps it pointing at the AppImage when the file moves; the deb and rpm have their own entry and are left alone. `desktop_entry_status` and `desktop_entry_set(on)` are app commands the main window may call (build.rs manifest and the `main-ready` capability); off Linux they answer `{ outcome: none, appimage: false, enabled: false, path: "" }`. serde and serde_json are named directly (both were already in the lock through Tauri). The window side is in web/HASHOUT_LOG.md #suite-0-65.
+
+### src-tauri/src/ui_scale.rs · the interface size is the window's own page zoom
+- refers-to: src-tauri/src/ui_scale.rs (family module); src-tauri/src/main.rs :: `main` (`on_page_load`, `invoke_handler`); src-tauri/build.rs; src-tauri/capabilities/main.json
+- kind: feature
+- logged: v0.65.0 · 2026-12-11
+
+The interface size (50 to 200 %) is kept in `ui-scale.json` in the app's config folder and applied to the main window's web view from `on_page_load`, so the page is drawn at that size from its first frame and a reload keeps it; text stays sharp and each monitor's own scaling still applies on top. `ui_scale_get` and `ui_scale_set` are app commands the main window may call, with `core:webview:allow-set-webview-zoom`. The splash keeps 100 %.

@@ -2531,3 +2531,10 @@ The adapter offers `grok` like the other agent kinds and gives `install(kind, {c
 - logged: v0.65.0 · 2026-12-11
 
 In the desktop app the window asks `desktop_entry_status` once after start (the module is loaded on demand, so the start bundle does not grow). When the outcome is `added` it shows one toast through the app's own toast, "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.", with Remove, which calls `desktop_entry_set(false)` and says how it went. Settings, Preferences, Desktop app has the switch "Add to the applications menu (AppImage)", shown only when running from an AppImage; a failed change puts the switch back and says so. The five sentences are in all 25 tables.
+
+### src/ui/ui-scale.ts, src/main.ts, index.html · the interface size engine
+- refers-to: src/ui/ui-scale.ts (family module); src/main.ts (`bootScale`, `syncScale` first); index.html (inline boot script)
+- kind: feat
+- logged: v0.65.0 · 2026-12-11
+
+`ui-scale.ts` is the family module, copied as it is: in the desktop app it asks the shell (page zoom), in a browser it sets CSS `zoom` on the root, and it keeps the value in `formai.uiScale`. The inline boot script applies a saved browser value before the first paint (it skips the desktop app, whose shell already zoomed the page), and `main.ts` calls `bootScale()` and `syncScale()` before anything else. Settings, the menu and the keys come in the next change.
