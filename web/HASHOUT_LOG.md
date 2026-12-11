@@ -2558,3 +2558,10 @@ AMOLED Black is now true black on every surface (ground, sheet, surface and surf
 New users: a browser with neither `formmd.look` nor `formmd.theme` saved starts in dark mode with FORM-DARK and the accent `#ff7a59` (Form.md's coral, offered first in the accent row as Coral), and that look is written so it stays. Anyone with a saved look, or with a saved mode and no look (they had the old defaults), keeps exactly what they had: Dark, the violet default accent, their mode; the storage format is unchanged, and the account's saved appearance still wins when it is newer. The inline boot script follows the same rule, so nothing flashes.
 
 Text on the accent: `--on-accent` (used by every element drawn on the accent) now comes from `accentInk()` (the family's contrast rule, black or white) applied to the shade actually shown: the pick lightened 18 % for dark themes (`--accent-ink-dark`), darkened 16 % for light themes (`--accent-ink-light`) and 38 % for light-toned picks on light themes (`--accent-ink-deep`), set by `paintLook` and the boot script. With no accent picked the old fixed inks stay.
+
+### index.html, src/styles/home.css, src/ui/admin.ts · the Home side panel opens with the form.md mark, name and "by nodemode.ai"
+- refers-to: index.html (`.home-side__brand`); src/styles/home.css :: `.home-side__brand`, `.home-side__mark`, `.home-side__by`; src/ui/admin.ts :: `aboutTab`
+- kind: feat
+- logged: v0.65.0 · 2026-12-11
+
+Home's side panel (the Templates panel on the right) starts with FormDeck's side panel header: the form.md mark (the `logo` icon, in the accent), "form.md" and "by nodemode.ai" in muted small text, both marked `translate="no"`. It is in the page's own markup, so it is there from the first paint and moves nothing. About (Admin settings) already showed the version from the server's health answer; its form.md row now also says "by nodemode.ai".
