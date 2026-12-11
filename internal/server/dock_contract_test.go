@@ -61,7 +61,7 @@ func TestAgentTabsGetTheirOwnTokenWhichEndsWithTheTab(t *testing.T) {
 	e := newEnv(t, "")
 	owner := e.setupOwner()
 	dock := owner.mustJSON("GET", "/api/dock", nil, http.StatusOK)
-	if dock["contract"] != "2.3.0" || dock["consent"] != "credential" || len(dock["kinds"].([]any)) != 7 {
+	if dock["contract"] != "2.3.1" || dock["consent"] != "credential" || len(dock["kinds"].([]any)) != 7 {
 		t.Fatalf("availability: %v", dock)
 	}
 	status := owner.mustJSON("GET", "/api/dock/agents", nil, http.StatusOK)

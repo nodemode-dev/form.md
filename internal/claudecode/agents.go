@@ -11,7 +11,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/agentlookup"
 )
 
-const DockContract = "2.3.0"
+const DockContract = "2.3.1"
 
 const TabServer = "formmd_tab"
 
