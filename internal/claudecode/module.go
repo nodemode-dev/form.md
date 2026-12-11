@@ -520,7 +520,7 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 			return httpx.Fail(http.StatusConflict, "busy", "Claude is still answering; wait or press Stop")
 		}
 		session := ch.state.Session
-		argv, files, err := chatArgv(s.dataDir, agentDir(s.dataDir), info.Path, prompt, session, mcpFile)
+		argv, files, err := chatArgv(s.dataDir, agentDir(s.dataDir), info.Path, session, mcpFile)
 		if err != nil {
 			forgetFiles(files)
 			ch.mu.Unlock()
@@ -558,7 +558,7 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 		send("start", map[string]any{"text": shown, "note": strings.TrimSpace(in.Note)})
 		done := make(chan struct{})
 		go func() {
-			ch.run(argv, agentDir(s.dataDir), s.envFor(info.Path), send)
+			ch.run(argv, agentDir(s.dataDir), s.envFor(info.Path), prompt, send)
 			forgetFiles(files)
 			close(done)
 		}()

@@ -2811,3 +2811,13 @@ The embedded terminal is still macOS and Linux only (creack/pty has no Windows c
 - logged: v0.65.0 · 2026-12-11
 
 Read through for the suite: a shell tab is the person's shell started alone, as an argv list, with its folder given as the process's working folder (`cmd.Dir`), so a folder with spaces is never a word cmd.exe reads and no app-made word reaches cmd.exe. Fixed: a `COMSPEC` that is quoted, empty or names no file used to be started as it was; now it falls back to `cmd.exe` on PATH, then PowerShell. The embedded terminal itself still refuses to open on Windows (creack/pty has no ConPTY there); that is in the sprint's bug log.
+
+### internal/claudecode/chat.go · the Chat message goes on standard input
+- refers-to: internal/claudecode/chat.go :: `chatArgv`, `chat.run`; internal/claudecode/module.go :: `POST /api/claude/chat`
+- kind: fix
+- logged: v0.65.0 · 2026-12-11
+- report: on Windows, a Chat message with a quote, !, %, & or parentheses was refused
+
+`claude -p` took the message as the word after `-p`, and through a .cmd launcher cmd.exe refuses such words (`CmdSafe`), so ordinary sentences could not be sent. `-p` now has no word after it and the message (with the page context the window adds) is written to the program's standard input, which `claude -p` reads as the prompt; the words left are fixed ones, paths and the note, which have their own Windows route (#suite-0-65 winwords). The same on every system, so macOS and Linux send it the same way.
+
+Ran: `go test ./internal/claudecode`; with a stand-in `claude` behind a test server, a message holding quotes, `&`, `%`, `!` and parentheses reached the program's standard input whole and none of it was on the command line.

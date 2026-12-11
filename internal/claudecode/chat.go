@@ -172,8 +172,8 @@ func usageOf(u map[string]any) (int, int) {
 	return num(u["input_tokens"]) + num(u["cache_creation_input_tokens"]) + num(u["cache_read_input_tokens"]), num(u["output_tokens"])
 }
 
-func chatArgv(dataDir, dir, path, text, session, mcp string) ([]string, []string, error) {
-	w := claudeWords{path: path, cfg: mcp, note: chatNote, head: []string{"-p", text, "--output-format", "stream-json", "--verbose", "--include-partial-messages"}}
+func chatArgv(dataDir, dir, path, session, mcp string) ([]string, []string, error) {
+	w := claudeWords{path: path, cfg: mcp, note: chatNote, head: []string{"-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"}}
 	if session != "" {
 		w.tail = []string{"--resume", session}
 	}
@@ -183,7 +183,7 @@ func chatArgv(dataDir, dir, path, text, session, mcp string) ([]string, []string
 
 type emit func(kind string, data map[string]any)
 
-func (c *chat) run(argv []string, dir string, env []string, send emit) {
+func (c *chat) run(argv []string, dir string, env []string, input string, send emit) {
 	reply := Message{Role: "assistant", Parts: []Part{}}
 	started := time.Now()
 	var tail []string
@@ -191,6 +191,7 @@ func (c *chat) run(argv []string, dir string, env []string, send emit) {
 	doneOut, callOut := 0, 0
 	cmd := nowindow.Command(argv[0], argv[1:]...)
 	cmd.Dir, cmd.Env = dir, env
+	cmd.Stdin = strings.NewReader(input)
 	stdout, err := cmd.StdoutPipe()
 	var stderr *bufio.Scanner
 	if err == nil {
