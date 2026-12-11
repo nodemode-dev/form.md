@@ -16,7 +16,7 @@ func where(args []string) int {
 
 func whereTo(out, errs io.Writer, args []string) int {
 	if len(args) != 1 || claudecode.Overrides[args[0]] == nil {
-		fmt.Fprintln(errs, "usage: form-md where claude|codex|cursor|antigravity")
+		fmt.Fprintln(errs, "usage: form-md where claude|codex|cursor|antigravity|grok")
 		return 2
 	}
 	found := agentlookup.Find(args[0], agentlookup.Query{OverrideVars: claudecode.Overrides[args[0]], ShellTimeout: 10 * time.Second})

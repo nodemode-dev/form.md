@@ -16,6 +16,10 @@ func antigravityEntry(engineURL, token string) map[string]any {
 }
 
 func antigravityServers(path string) (map[string]any, map[string]any, error) {
+	return serversIn(path, "Antigravity")
+}
+
+func serversIn(path, program string) (map[string]any, map[string]any, error) {
 	current := map[string]any{}
 	raw, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
@@ -23,12 +27,12 @@ func antigravityServers(path string) (map[string]any, map[string]any, error) {
 	}
 	if err == nil {
 		if err := json.Unmarshal(raw, &current); err != nil {
-			return nil, nil, unreadable(path)
+			return nil, nil, unreadable(path, program)
 		}
 	}
 	servers, isMap := current["mcpServers"].(map[string]any)
 	if _, held := current["mcpServers"]; held && !isMap {
-		return nil, nil, unreadable(path)
+		return nil, nil, unreadable(path, program)
 	}
 	if servers == nil {
 		servers = map[string]any{}
@@ -36,8 +40,8 @@ func antigravityServers(path string) (map[string]any, map[string]any, error) {
 	return current, servers, nil
 }
 
-func unreadable(path string) error {
-	return fmt.Errorf("%s is not an MCP servers file form.md can read, so it was left alone and the Antigravity tab was not opened", path)
+func unreadable(path, program string) error {
+	return fmt.Errorf("%s is not an MCP servers file form.md can read, so it was left alone and the %s tab was not opened", path, program)
 }
 
 func AntigravityFolder(dataDir, tab string) (string, error) {

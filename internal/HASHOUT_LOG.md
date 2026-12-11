@@ -2783,3 +2783,10 @@ The specification is the family's `agent_lookup.py` 1.2.0 (SHA-256 `83cce4f68267
 - The quoted-path test now expects the started words with the short name when Windows gives one, and the refusal only when the name cannot be shortened; a tab in a word stays refused.
 
 Ran: `go test ./internal/agentlookup`, `go vet` for Linux and `GOOS=windows`. Not run: Windows itself.
+
+### internal/claudecode · Grok is the fifth agent program
+- refers-to: internal/claudecode/grok.go :: `GrokFolder`, `GrokConfig`, `GrokForget`, `grokEntry`; internal/claudecode/antigravity.go :: `serversIn`, `unreadable`; internal/claudecode/agents.go :: `Tabs`, `DockContract`; internal/claudecode/claude.go :: `Overrides`; internal/claudecode/module.go :: `openAgent`, `kinds`; internal/config/config.go :: `GROK_BIN`; cmd/form-md/where.go; internal/agentlookup/testguard/testguard.go :: `Names`, `cleared`; internal/server/dock_contract_test.go
+- kind: feature
+- logged: v0.65.0 · 2026-12-11
+
+`grok` opens like the other agent tabs (`POST /api/terminal` with kind `grok`), is reported by `GET /api/dock/agents` (it is in the finder's `Order`) and listed by `GET /api/dock` beside the others; `FORMMD_GROK_BIN` overrides where it is found and `form-md where grok` prints it. Grok Build reads a project's `.mcp.json` in Claude Code's format, so a Grok tab runs in a folder of its own, `<data>/agent-tabs/grok/<tab token id>/`, whose `.mcp.json` gets the `formmd_tab` entry (`type` http, the `/mcp` address and `Authorization: Bearer <tab token>`) written at mode 0600, with any other entry kept. When the tab closes the token is revoked and the entry is taken out only if it still holds that tab's token; an emptied file and folder are removed. A file that is not an MCP servers file is left alone and the tab is not opened (`serversIn` is Antigravity's reader, now naming the program). `DockContract` is 2.3.0, the module version the engine follows (clause 16). The test guard's stand-ins and cleared variables include `grok` and `FORMMD_GROK_BIN`, so no test can find a real Grok. `./form-md agents install` says how to point Grok Build at form.md outside the app (a project's `.mcp.json`).

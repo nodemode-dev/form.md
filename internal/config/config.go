@@ -48,6 +48,7 @@ var Vars = []Var{
 	{"CODEX_BIN", "", "the same for the codex executable"},
 	{"CURSOR_BIN", "", "the same for Cursor's cursor-agent executable"},
 	{"ANTIGRAVITY_BIN", "", "the same for Antigravity's agy executable"},
+	{"GROK_BIN", "", "the same for Grok's grok executable"},
 	{"AGENT_DIR", "", "folder Claude Code starts in; unset means DATA/agent"},
 	{"MCP_AUTOSTART", "", "0 stops form-md mcp from starting a local server that is not running"},
 	{"TLS_CERT", "", "path to a TLS certificate; set together with FORMMD_TLS_KEY"},

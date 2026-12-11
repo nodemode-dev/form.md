@@ -22,15 +22,15 @@ The instance owner, signed in, on a form.md that listens on this computer (`127.
 
 Terminal tabs keep running when the panel is hidden or the page reloads; reopening replays the last 256 KiB. The Restart button in the panel's head restarts the tab in front, the x closes a tab. Drag the panel's inner edge to resize it. The side button moves the panel between the bottom and the right; the right needs a window at least 768 px wide. The panel remembers its side, its size and the tab in front, and the first time it opens a short guide points at its parts.
 
-The More agents menu opens Codex, Cursor's agent and Antigravity (Google's `agy` program) in a tab each when the program is installed, and shows the command that installs it when it is not. An Antigravity tab's connection is the `formmd_tab` entry in the tab folder's `.agents/mcp_config.json`, written when the tab opens and taken out when it closes. Its Connected apps entry opens Account settings.
+The More agents menu opens Codex, Cursor's agent, Antigravity (Google's `agy` program) and Grok (xAI's `grok` program, Grok Build) in a tab each when the program is installed, and shows the command that installs it when it is not. An Antigravity tab's connection is the `formmd_tab` entry in the tab folder's `.agents/mcp_config.json`, and a Grok tab's is the `formmd_tab` entry in the tab folder's `.mcp.json` (Grok Build reads Claude Code's project file); each is written, readable only by you, when the tab opens and taken out when it closes. Its Connected apps entry opens Account settings.
 
 ## Claude Code
 
 Claude Code must be installed and signed in once (`claude` in any terminal).
 
-**How form.md finds the programs.** form.md looks for each of the four programs (Claude Code, Codex, Cursor and Antigravity) in the same order:
+**How form.md finds the programs.** form.md looks for each of the five programs (Claude Code, Codex, Cursor, Antigravity and Grok) in the same order:
 
-1. at its override variable (`FORMMD_CLAUDE_BIN`, `FORMMD_CODEX_BIN`, `FORMMD_CURSOR_BIN`, `FORMMD_ANTIGRAVITY_BIN`),
+1. at its override variable (`FORMMD_CLAUDE_BIN`, `FORMMD_CODEX_BIN`, `FORMMD_CURSOR_BIN`, `FORMMD_ANTIGRAVITY_BIN`, `FORMMD_GROK_BIN`),
 2. on the PATH form.md was started with,
 3. in the usual install folders,
 4. then on your shell's own PATH, which it reads once.

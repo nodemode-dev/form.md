@@ -19,7 +19,7 @@ usage: ./form-md [command] [options]
   serve                run the built binary (bin/form-md serve) on 127.0.0.1:8750
   claude [args]        Claude Code in this terminal with form.md's MCP tools attached (needs FORMMD_MCP_TOKEN)
   mcp                  the MCP server over stdio for agents that start a command (Codex, Claude Desktop); starts the local server when it is not running
-  agents install       register form.md with Claude Code and print where the Codex, Cursor and Antigravity configs go (needs FORMMD_MCP_TOKEN)
+  agents install       register form.md with Claude Code and print where the Codex, Cursor, Antigravity and Grok configs go (needs FORMMD_MCP_TOKEN)
   agents manifest [--check]  write agents/manifest.json from the MCP server's own tool list, or check that it is current
   cli list|describe|run  the command catalogue of the open window: list [text], describe ID, run ID key=value ...
   doctor | backup | restore | admin | keygen | encrypt | version   the binary's own commands
@@ -102,6 +102,7 @@ case "$cmd" in
     fi
     printf '[form-md] Cursor: copy examples/agents/cursor.mcp.json to ~/.cursor/mcp.json\n'
     printf '[form-md] Antigravity: copy the form-md entry of examples/agents/antigravity.mcp_config.json into ~/.gemini/config/mcp_config.json\n'
+    printf '[form-md] Grok: Grok Build reads a project'"'"'s .mcp.json like Claude Code; copy examples/agents/claude-code.mcp.json to .mcp.json in the project folder\n'
     exit 0 ;;
   check) exec make check ;;
   counts)

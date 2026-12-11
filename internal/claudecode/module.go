@@ -196,6 +196,22 @@ func (s *Service) openAgent(ctx context.Context, p *policy.Principal, prog Progr
 			AntigravityForget(own, token)
 		}
 	}
+	if prog.Kind == "grok" {
+		own, err := GrokFolder(s.dataDir, id)
+		if err == nil {
+			_, err = GrokConfig(own, EngineURL(s.addr), token)
+		}
+		if err != nil {
+			revoke()
+			_ = os.Remove(own)
+			return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
+		}
+		cwd = own
+		end = func() {
+			revoke()
+			GrokForget(own, token)
+		}
+	}
 	launch, err := Launch(argv)
 	if err != nil {
 		end()
@@ -226,7 +242,7 @@ func (s *Service) kinds(r *http.Request, p *policy.Principal) ([]string, string,
 	if runtimeWindows() {
 		return []string{"chat"}, "", ""
 	}
-	return []string{"shell", "claude", "codex", "cursor", "antigravity", "chat"}, "", ""
+	return []string{"shell", "claude", "codex", "cursor", "antigravity", "grok", "chat"}, "", ""
 }
 
 func (s *Service) terminalOf(p *policy.Principal, id string) (*Session, error) {
