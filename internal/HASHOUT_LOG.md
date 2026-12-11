@@ -2828,3 +2828,10 @@ Ran: `go test ./internal/claudecode`; with a stand-in `claude` behind a test ser
 - logged: v0.65.0 · 2026-12-11
 
 `POST /api/agents/install {kind, cols, rows}` (session, owner and local only, like every terminal route) opens a terminal tab titled "Install <Program>" of kind `install` in the home folder, running `agentlookup.InstallArgv(kind)`: PowerShell on Windows, the login shell elsewhere. The tab starts with the command it runs written at its top (`$ <line>`), so the person sees what runs. An unknown kind answers 404 `unknown_program`, a kind with no line for this system 400 `no_install`; while an install tab is running, a second press returns that tab, so only one install runs at a time. When the install ends, `ForgetPrograms` clears the finder's shell PATH and checks and the status caches, so the dock's next `agentStatus()` sees the new program and opens it. The adapter's `install()` calls the route; the window's command list has Install Claude Code, Codex, Cursor, Antigravity and Grok (`dock.install.<kind>`, session only like every `dock.` command).
+
+### internal/claudecode/module.go · a prompt sent to a running Claude Code tab arrives as one paste
+- refers-to: internal/claudecode/module.go :: `POST /api/claude/open`
+- kind: fix
+- logged: v0.65.0 · 2026-12-11
+
+When the dock's ask line sent a prompt to a Claude Code tab already running, the text was written to the terminal followed by Enter, so a prompt with a line break (the page context the window adds can hold one, and so can a pasted request) was sent at its first line and the rest arrived as further prompts. It is now written as one bracketed paste followed by Enter, the way the Windows route types a first prompt.

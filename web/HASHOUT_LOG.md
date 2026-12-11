@@ -2565,3 +2565,10 @@ Text on the accent: `--on-accent` (used by every element drawn on the accent) no
 - logged: v0.65.0 · 2026-12-11
 
 Home's side panel (the Templates panel on the right) starts with FormDeck's side panel header: the form.md mark (the `logo` icon, in the accent), "form.md" and "by nodemode.ai" in muted small text, both marked `translate="no"`. It is in the page's own markup, so it is there from the first paint and moves nothing. About (Admin settings) already showed the version from the server's health answer; its form.md row now also says "by nodemode.ai".
+
+### src/styles/prefs.css · the custom interface size shows its whole number
+- refers-to: src/styles/prefs.css :: `.prefs-scale__custom`
+- kind: fix
+- logged: v0.65.0 · 2026-12-11
+
+Found in the 75 % and 150 % check: at 6ch the number box clipped 100 and 150 to "10" and "15" once its padding and spin buttons were counted. It is 10ch wide.

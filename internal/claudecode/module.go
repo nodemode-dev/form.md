@@ -402,7 +402,7 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 		}
 		if running != nil && !in.Fresh && in.Resume == "" {
 			if prompt != "" {
-				running.Write([]byte(prompt + "\r"))
+				running.Write([]byte(pasteOn + prompt + pasteOff + "\r"))
 			}
 			httpx.JSON(w, http.StatusOK, running.Snapshot())
 			return nil

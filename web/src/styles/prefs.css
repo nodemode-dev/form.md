@@ -119,7 +119,7 @@
 }
 
 .prefs-scale__custom {
-  inline-size: 6ch;
+  inline-size: 10ch;
   min-inline-size: 0;
   text-align: end;
 }
