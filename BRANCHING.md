@@ -46,7 +46,7 @@ A release is one version bump commit on `main` plus a `compile_vX.Y.Z` branch cu
    - `VERSION := vX.Y.Z` in `Makefile`
    - `var Version = "vX.Y.Z"` in `internal/app/version.go`
    - `"version"` in `web/package.json` and `web/package-lock.json`
-   - the version badge in `README.md`
+   - the version badge and the Live status badge (`status-Live%20--%20vX.Y.Z`) in `README.md`
    - the "latest release" row of the supported-versions table in `SECURITY.md`
 2. Commit it as `chore(release): vX.Y.Z (x.y.z)` and merge it into `main`.
 3. Push a compile branch from main's head:
