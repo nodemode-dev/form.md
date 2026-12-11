@@ -11,8 +11,8 @@ import { type MenuEntry, openMenu } from "./ui/menu";
 
 export const DOCK_KEY = "formmd.dock";
 const OLD_HEIGHT_KEY = "formmd.dock.h";
-type Fourth = "antigravity";
-const KINDS: Array<DockKind | Fourth> = ["shell", "claude", "codex", "cursor", "antigravity", "chat"];
+type Fourth = "antigravity" | "grok";
+const KINDS: Array<DockKind | Fourth> = ["shell", "claude", "codex", "cursor", "antigravity", "grok", "chat"];
 const OFF = "The terminal and Claude Code run only on a form.md on this computer, for the instance owner. Set FORMMD_TERMINAL=on to allow them on a server.";
 
 interface TermInfo { id: string; title: string; kind: string; alive: boolean; cwd?: string }
@@ -30,6 +30,7 @@ export interface AgentDock {
   claude(): Promise<void>;
   chat(): Promise<void>;
   adopt(): Promise<void>;
+  install(kind: string): Promise<void>;
   isOpen(): boolean;
 }
 
@@ -46,7 +47,7 @@ function monoFamily(): string {
 }
 
 function record(info: TermInfo): DockTerminal<Fourth> {
-  const kind = info.kind === "claude" || info.kind === "codex" || info.kind === "cursor" || info.kind === "antigravity" ? info.kind : "shell";
+  const kind = info.kind === "claude" || info.kind === "codex" || info.kind === "cursor" || info.kind === "antigravity" || info.kind === "grok" ? info.kind : "shell";
   return { id: info.id, title: kind === "claude" ? t("Claude Code") : info.title, alive: info.alive, kind, ...(info.cwd ? { tip: info.cwd } : {}) };
 }
 
@@ -186,7 +187,7 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
     try {
       const r = await request<Partial<Record<"claude" | "codex" | "cursor" | Fourth, DockProgramStatus & { finding?: string; said?: string }>>>(fetchFn, "GET", "/api/dock/agents");
       const out: DockAgentStatus<Fourth> = {};
-      for (const name of ["claude", "codex", "cursor", "antigravity"] as const) {
+      for (const name of ["claude", "codex", "cursor", "antigravity", "grok"] as const) {
         const p = r[name];
         if (p && kinds.includes(name)) {
           out[name] = { installed: p.installed === true, version: p.version ?? null, install: p.install ?? "", signedIn: p.signedIn ?? null, ...(p.said && p.finding !== "runs" ? { note: p.said } : {}) };
@@ -411,7 +412,7 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
       noAnswer: "This terminal did not connect. Close this tab and open it again.",
       offline: "form.md did not answer. Check that it is still running, then try again.",
       oldEngine: "This form.md cannot run Claude Code in a tab.",
-      programMissing: "{program} is not installed on the computer form.md runs on yet: install it there with the command below, then sign in once in a terminal.",
+      programMissing: "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.",
       tourPanelTitle: "This is the terminal panel",
       tourPanelBody: "This panel holds terminals, Claude Code and a chat with Claude Code, all on the computer form.md runs on. It stays out of the way until you open it.",
       tourMissingTitle: "Claude Code is not installed yet",
@@ -456,6 +457,10 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
       channel,
       scrollback: 5000,
     },
+    install: async (kind, o) => {
+      await ready();
+      return record(await request<TermInfo>(fetchFn, "POST", "/api/agents/install", { kind, cols: o.cols, rows: o.rows }));
+    },
     agentStatus: programs,
     ...(kinds.includes("chat") ? { chat } : {}),
     openSettings: () => {
@@ -496,6 +501,10 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
     },
     chat: () => made.show("chat"),
     adopt,
+    install: async (kind) => {
+      if (!made.isOpen()) made.toggle(true, "none");
+      await made.install(kind);
+    },
     isOpen: () => made.isOpen(),
   };
 }

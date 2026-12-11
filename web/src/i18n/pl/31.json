@@ -1,0 +1,21 @@
+{
+  "Install {program}": "Zainstaluj {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "Instalowanie {program} w nowej karcie. Program otworzy się tutaj po zakończeniu.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} jest zainstalowany. Za pierwszym razem może poprosić o zalogowanie.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} nie jest jeszcze zainstalowany na komputerze, na którym działa form.md. Zainstaluj go tam jednym kliknięciem albo uruchom polecenie poniżej; za pierwszym razem poprosi o zalogowanie.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md dodano do menu aplikacji. Możesz go teraz usunąć albo w każdej chwili wyłączyć to w Ustawieniach.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md usunięto z menu aplikacji. Możesz dodać go ponownie w Ustawieniach.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md nie mógł zmienić swojego wpisu w menu aplikacji. Spróbuj ponownie w Ustawieniach.",
+  "Add to the applications menu (AppImage)": "Dodaj do menu aplikacji (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Gdy form.md działa jako AppImage, dodaje się wraz z ikoną do menu aplikacji. Wyłącz to, aby go usunąć.",
+  "Interface size": "Rozmiar interfejsu",
+  "Custom": "Własny",
+  "Custom size in percent, {min} to {max}": "Własny rozmiar w procentach, od {min} do {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Powiększa lub pomniejsza tekst i elementy sterujące. Ctrl lub Cmd z plusem, minusem i 0 też go zmieniają.",
+  "Actual size": "Rzeczywisty rozmiar",
+  "Dusk": "Zmierzch",
+  "Fjord": "Fiord",
+  "Aurora": "Zorza",
+  "Blossom": "Kwiat",
+  "Coral": "Koralowy"
+}

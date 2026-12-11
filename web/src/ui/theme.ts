@@ -1,5 +1,5 @@
 import type { Engine, Me, Prefs, ThemePref } from "../engine";
-import { accentTone, type KeyValueStore, type Look, normalizeServerLook, OLED_THEMES, PREF_KEYS, readLook, writeLook } from "../engine/prefs";
+import { accentInks, accentTone, freshLook, type KeyValueStore, type Look, normalizeServerLook, OLED_THEMES, PREF_KEYS, readLook, writeLook } from "../engine/prefs";
 import { State } from "../engine/state";
 import { setAttr } from "./dom";
 
@@ -20,6 +20,7 @@ const store: KeyValueStore = {
   },
 };
 
+const firstVisit = freshLook(store);
 const looks = new State<{ look: Look }>({ look: readLook(store) });
 
 export function currentLook(): Look {
@@ -64,9 +65,13 @@ export function mountTheme(engine: Engine): void {
     setAttr(root, "data-contrast", l.contrast === "high" || (l.contrast === "auto" && more.matches) ? "high" : null);
     if (l.accent) {
       if (root.style.getPropertyValue("--accent-pick") !== l.accent) root.style.setProperty("--accent-pick", l.accent);
+      const ink = accentInks(l.accent);
+      for (const [name, value] of [["--accent-ink-dark", ink.dark], ["--accent-ink-light", ink.light], ["--accent-ink-deep", ink.deep]] as const) {
+        if (root.style.getPropertyValue(name) !== value) root.style.setProperty(name, value);
+      }
       setAttr(root, "data-accent", accentTone(l.accent));
     } else {
-      root.style.removeProperty("--accent-pick");
+      for (const name of ["--accent-pick", "--accent-ink-dark", "--accent-ink-light", "--accent-ink-deep"]) root.style.removeProperty(name);
       setAttr(root, "data-accent", null);
     }
     paintMeta();
@@ -127,7 +132,8 @@ export function mountTheme(engine: Engine): void {
       return false;
     }
   };
-  if (fresh()) engine.state.set("themePref", "auto");
+  if (fresh()) engine.state.set("themePref", firstVisit ? "dark" : "auto");
+  if (firstVisit) writeLook(store, looks.get("look"));
 
   const apply = () => {
     const pref = engine.state.get("themePref");

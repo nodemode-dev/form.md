@@ -1,0 +1,21 @@
+{
+  "Install {program}": "Installer {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "Installation de {program} dans un nouvel onglet. Il s’ouvrira ici une fois terminé.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} est installé. Il peut vous demander de vous connecter la première fois.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} n’est pas encore installé sur l’ordinateur où roule form.md. Installez-le en un clic ou lancez la commande ci-dessous; il vous demandera de vous connecter la première fois.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md a été ajouté à votre menu des applications. Vous pouvez le retirer maintenant ou désactiver cela en tout temps dans les Paramètres.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md a été retiré de votre menu des applications. Vous pouvez l’ajouter de nouveau dans les Paramètres.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md n’a pas pu modifier son entrée dans le menu des applications. Réessayez dans les Paramètres.",
+  "Add to the applications menu (AppImage)": "Ajouter au menu des applications (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Quand form.md roule en AppImage, il s’ajoute avec son icône à votre menu des applications. Désactivez cette option pour le retirer.",
+  "Interface size": "Taille de l’interface",
+  "Custom": "Personnalisée",
+  "Custom size in percent, {min} to {max}": "Taille personnalisée en pourcentage, de {min} à {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Agrandit ou réduit le texte et les commandes. Ctrl ou Cmd avec plus, moins et 0 la changent aussi.",
+  "Actual size": "Taille réelle",
+  "Dusk": "Crépuscule",
+  "Fjord": "Fjord",
+  "Aurora": "Aurore",
+  "Blossom": "Floraison",
+  "Coral": "Corail"
+}

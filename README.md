@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.64.0" src="https://img.shields.io/badge/version-v0.64.0-eef0f4?style=flat-square">
+  <img alt="version v0.65.0" src="https://img.shields.io/badge/version-v0.65.0-eef0f4?style=flat-square">
   <img alt="Go 1.26+" src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat-square&logo=go&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: released" src="https://img.shields.io/badge/status-released-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.65.0" src="https://img.shields.io/badge/status-Live%20--%20v0.65.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -94,8 +94,10 @@ The window's commands, the REST API and the MCP server all act on the same pages
 ```sh
 ./form-md cli list              # every command in the open window
 ./form-md cli describe ID       # one command with its typed parameters
-./form-md mcp                   # MCP server on stdio for Claude Code, Codex, Cursor and Antigravity
+./form-md mcp                   # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
 ```
+
+In the app's terminal panel, Claude Code, Codex, Cursor, Antigravity and Grok each open in a tab of their own already connected to form.md, and a program that is not installed has an Install button that runs its maker's installer in a tab, with the command shown.
 
 `.mcp.json` and `.cursor/mcp.json` are already wired in this repo. The server also answers MCP over HTTP at `/mcp` and publishes its REST reference at `/api/docs`. See [`AGENTS.md`](AGENTS.md).
 
@@ -111,7 +113,7 @@ form.md loads Form extensions (Form Extension Contract, API 1): install them wit
 - **Web client:** vanilla TypeScript and Vite with ProseMirror and Yjs, no UI framework, embedded into the binary.
 - **Encrypted at rest:** an XTS-AES-256 SQLite VFS and AES-256-GCM uploads, with a key kept outside the data directory.
 - **Tested:** Go tests beside the code they cover (`go test ./...`), plus a TypeScript check (`./form-md check`).
-- **Themes:** dark and light profiles with accent, density and high contrast in Preferences, including AMOLED Black, a true-black dark theme for OLED screens.
+- **Themes:** 26 dark and light profiles with accent, density, high contrast and interface size (50 to 200 %) in Preferences, including FORM-DARK, the default for new users, and AMOLED Black, true black on every surface for OLED screens.
 
 ## Download
 
@@ -154,7 +156,7 @@ cd form.md
 | `FORMMD_DATA` | Data directory for the database and uploads, default `./data` |
 
 > [!IMPORTANT]
-> **Status:** released. form.md is built and bundled for macOS, Windows and Linux and has been tested on all three. Instance-wide settings such as mail and single sign-on live in the app's Instance settings, and the wiki in `.docs/wiki` covers install, TLS, backups and operations.
+> **Status:** live. form.md is built and released for macOS, Windows and Linux. Instance-wide settings such as mail and single sign-on live in the app's Instance settings, and the wiki in `.docs/wiki` covers install, TLS, backups and operations.
 
 **Host it yourself:** [`.docs/SELF_HOSTING.md`](.docs/SELF_HOSTING.md) takes your own copy of form.md to your own domain for a small team, step by step: one VM, automatic HTTPS, encrypted data, accounts by invitation, with the scripts in `deploy/gcp`.
 

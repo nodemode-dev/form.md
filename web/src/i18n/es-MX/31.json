@@ -1,0 +1,21 @@
+{
+  "Install {program}": "Instalar {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "Instalando {program} en una pestaña nueva. Se abrirá aquí cuando termine.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} está instalado. Puede pedirte que inicies sesión la primera vez.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} todavía no está instalado en la computadora donde se ejecuta form.md. Instálalo ahí con un clic o ejecuta el comando de abajo; la primera vez te pedirá que inicies sesión.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md se agregó a tu menú de aplicaciones. Puedes quitarlo ahora o desactivarlo cuando quieras en Configuración.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md se quitó de tu menú de aplicaciones. Puedes volver a agregarlo en Configuración.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md no pudo cambiar su entrada en el menú de aplicaciones. Vuelve a intentarlo en Configuración.",
+  "Add to the applications menu (AppImage)": "Agregar al menú de aplicaciones (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Cuando form.md se ejecuta como AppImage, se agrega con su ícono a tu menú de aplicaciones. Desactívalo para quitarlo.",
+  "Interface size": "Tamaño de la interfaz",
+  "Custom": "Personalizado",
+  "Custom size in percent, {min} to {max}": "Tamaño personalizado en porcentaje, de {min} a {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Hace más grandes o más chicos el texto y los controles. Ctrl o Cmd con más, menos y 0 también lo cambian.",
+  "Actual size": "Tamaño real",
+  "Dusk": "Anochecer",
+  "Fjord": "Fiordo",
+  "Aurora": "Aurora",
+  "Blossom": "Flor",
+  "Coral": "Coral"
+}

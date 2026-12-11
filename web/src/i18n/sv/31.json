@@ -1,0 +1,21 @@
+{
+  "Install {program}": "Installera {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "{program} installeras i en ny flik. Det öppnas här när det är klart.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} är installerat. Det kan be dig logga in första gången.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} är inte installerat på datorn där form.md körs än. Installera det där med ett klick eller kör kommandot nedan; det ber dig logga in första gången.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md har lagts till i din programmeny. Du kan ta bort det nu eller stänga av detta när som helst i Inställningar.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md har tagits bort från din programmeny. Du kan lägga till det igen i Inställningar.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md kunde inte ändra sin post i programmenyn. Försök igen i Inställningar.",
+  "Add to the applications menu (AppImage)": "Lägg till i programmenyn (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "När form.md körs som AppImage lägger det till sig själv med sin ikon i din programmeny. Stäng av detta för att ta bort det.",
+  "Interface size": "Gränssnittets storlek",
+  "Custom": "Egen",
+  "Custom size in percent, {min} to {max}": "Egen storlek i procent, {min} till {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Gör text och kontroller större eller mindre. Ctrl eller Cmd med plus, minus och 0 ändrar den också.",
+  "Actual size": "Faktisk storlek",
+  "Dusk": "Skymning",
+  "Fjord": "Fjord",
+  "Aurora": "Norrsken",
+  "Blossom": "Blom",
+  "Coral": "Korall"
+}

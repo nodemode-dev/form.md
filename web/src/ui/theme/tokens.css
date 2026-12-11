@@ -315,8 +315,8 @@
   --text-faint: #3c5f3c;
 }
 
-:root[data-theme="dark"][data-dark-theme="amoled"],
-.theme-swatch[data-dark="amoled"] {
+:root[data-theme="dark"][data-dark-theme="formdark"],
+.theme-swatch[data-dark="formdark"] {
   --ground: #000000;
   --sheet: #000000;
   --surface: #141414;
@@ -326,6 +326,58 @@
   --text: #ededed;
   --text-muted: #a6a6a6;
   --text-faint: #858585;
+}
+
+:root[data-theme="dark"][data-dark-theme="amoled"],
+.theme-swatch[data-dark="amoled"] {
+  --ground: #000000;
+  --sheet: #000000;
+  --surface: #000000;
+  --surface-2: #000000;
+  --border: #1f1f1f;
+  --border-strong: #333333;
+  --text: #f2f2f2;
+  --text-muted: #a6a6a6;
+  --text-faint: #7a7a7a;
+}
+
+:root[data-theme="dark"][data-dark-theme="dusk"],
+.theme-swatch[data-dark="dusk"] {
+  --ground: #15121c;
+  --sheet: #181521;
+  --surface: #1c1826;
+  --surface-2: #272236;
+  --border: #302a43;
+  --border-strong: #443b5c;
+  --text: #f0ecf7;
+  --text-muted: #8e86a2;
+  --text-faint: #5a536a;
+}
+
+:root[data-theme="dark"][data-dark-theme="fjord"],
+.theme-swatch[data-dark="fjord"] {
+  --ground: #1b212b;
+  --sheet: #1e2530;
+  --surface: #222936;
+  --surface-2: #2c3544;
+  --border: #343e50;
+  --border-strong: #465268;
+  --text: #e9eef5;
+  --text-muted: #8c98ac;
+  --text-faint: #5b6679;
+}
+
+:root[data-theme="dark"][data-dark-theme="aurora"],
+.theme-swatch[data-dark="aurora"] {
+  --ground: #0a1716;
+  --sheet: #0c1b1a;
+  --surface: #0f1f1e;
+  --surface-2: #172d2b;
+  --border: #1e3937;
+  --border-strong: #2c524e;
+  --text: #e7f5f3;
+  --text-muted: #81a29d;
+  --text-faint: #4d6965;
 }
 
 :root[data-theme="dark"][data-oled] {
@@ -400,6 +452,19 @@
   --text-faint: #8a95a5;
 }
 
+:root[data-theme="light"][data-light-theme="blossom"],
+.theme-swatch[data-light="blossom"] {
+  --ground: #f1e6e8;
+  --sheet: #fbf4f5;
+  --surface: #f7eef0;
+  --surface-2: #e8dadd;
+  --border: #dbc6cb;
+  --border-strong: #c9b0b6;
+  --text: #2a1d21;
+  --text-muted: #6d5a5f;
+  --text-faint: #9e8a90;
+}
+
 :root[data-theme="light"][data-light-theme="contrast"],
 .theme-swatch[data-light="contrast"] {
   --ground: #f2f2f2;
@@ -427,7 +492,7 @@
   --accent: color-mix(in oklab, var(--accent-pick) 82%, #ffffff);
   --accent-hover: color-mix(in oklab, var(--accent-pick) 64%, #ffffff);
   --accent-wash: color-mix(in srgb, var(--accent) 16%, transparent);
-  --on-accent: #0c0b14;
+  --on-accent: var(--accent-ink-dark, #0c0b14);
   --focus: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
@@ -435,13 +500,14 @@
   --accent: color-mix(in oklab, var(--accent-pick) 84%, #000000);
   --accent-hover: color-mix(in oklab, var(--accent-pick) 70%, #000000);
   --accent-wash: color-mix(in srgb, var(--accent) 11%, transparent);
-  --on-accent: #ffffff;
+  --on-accent: var(--accent-ink-light, #ffffff);
   --focus: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 :root[data-accent="light"][data-theme="light"] {
   --accent: color-mix(in oklab, var(--accent-pick) 62%, #000000);
   --accent-hover: color-mix(in oklab, var(--accent-pick) 52%, #000000);
+  --on-accent: var(--accent-ink-deep, #ffffff);
 }
 
 :root[data-density="compact"] {

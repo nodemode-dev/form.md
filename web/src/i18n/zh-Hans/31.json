@@ -1,0 +1,21 @@
+{
+  "Install {program}": "安装 {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "正在新标签页中安装 {program}。完成后会在这里打开。",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} 已安装。首次使用时可能会要求你登录。",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "运行 form.md 的电脑上还没有安装 {program}。一键安装，或运行下面的命令；首次使用时会要求你登录。",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "form.md 已添加到你的应用程序菜单。你可以现在移除，也可以随时在设置中关闭此项。",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "form.md 已从你的应用程序菜单中移除。你可以在设置中重新添加。",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md 无法更改它在应用程序菜单中的条目。请在设置中重试。",
+  "Add to the applications menu (AppImage)": "添加到应用程序菜单 (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "form.md 以 AppImage 运行时，会带着图标把自己添加到应用程序菜单。关闭此项即可移除。",
+  "Interface size": "界面大小",
+  "Custom": "自定义",
+  "Custom size in percent, {min} to {max}": "自定义大小（百分比，{min} 到 {max}）",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "放大或缩小文字和控件。也可以用 Ctrl 或 Cmd 加加号、减号和 0 来调整。",
+  "Actual size": "实际大小",
+  "Dusk": "黄昏",
+  "Fjord": "峡湾",
+  "Aurora": "极光",
+  "Blossom": "花开",
+  "Coral": "珊瑚色"
+}

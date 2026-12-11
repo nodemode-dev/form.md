@@ -11,7 +11,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/agentlookup"
 )
 
-const DockContract = "2.0.1"
+const DockContract = "2.3.0"
 
 const TabServer = "formmd_tab"
 
@@ -25,7 +25,7 @@ type Program struct {
 	Install string
 }
 
-var Tabs = []string{"codex", "cursor", "antigravity"}
+var Tabs = []string{"codex", "cursor", "antigravity", "grok"}
 
 func ClaudeInstall() string { return agentlookup.Install("claude", "") }
 
@@ -94,10 +94,36 @@ func AgentStatus(engineURL string, fresh bool) map[string]AgentInfo {
 	return out
 }
 
+func ForgetPrograms() {
+	agentlookup.Forget()
+	agentCache.Lock()
+	agentCache.out = nil
+	agentCache.Unlock()
+	cache.Lock()
+	cache.at = time.Time{}
+	cache.Unlock()
+}
+
+func installable(kind string) bool {
+	for _, k := range agentlookup.Order {
+		if k == kind {
+			return true
+		}
+	}
+	return false
+}
+
 func codexArgs(engineURL string) []string {
 	return []string{
 		"-c", "mcp_servers." + TabServer + `.url="` + engineURL + `/mcp"`,
 		"-c", "mcp_servers." + TabServer + `.bearer_token_env_var="` + TabTokenVar + `"`,
+	}
+}
+
+func codexBare(engineURL string) []string {
+	return []string{
+		"-c", "mcp_servers." + TabServer + ".url=" + engineURL + "/mcp",
+		"-c", "mcp_servers." + TabServer + ".bearer_token_env_var=" + TabTokenVar,
 	}
 }
 
@@ -167,7 +193,8 @@ func TabConfigFile(dataDir, tabKey, engineURL, token string) (string, error) {
 
 func SweepTabConfigs(dataDir string) {
 	found, _ := filepath.Glob(filepath.Join(dataDir, "agent-config", "tab-*.json"))
-	for _, p := range found {
+	notes, _ := filepath.Glob(filepath.Join(dataDir, "agent-config", "note-*.txt"))
+	for _, p := range append(found, notes...) {
 		_ = os.Remove(p)
 	}
 }

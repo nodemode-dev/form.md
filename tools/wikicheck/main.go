@@ -40,7 +40,8 @@ func main() {
 		known[m] = true
 	}
 	cmdFiles, _ := filepath.Glob("cmd/form-md/*.go")
-	for _, f := range cmdFiles {
+	shellFiles, _ := filepath.Glob("src-tauri/src/*.rs")
+	for _, f := range append(cmdFiles, shellFiles...) {
 		src, _ := os.ReadFile(f)
 		for _, m := range envRef.FindAllString(string(src), -1) {
 			known[m] = true

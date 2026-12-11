@@ -5,12 +5,15 @@ import { ACCENTS, type ContrastPref, DARK_THEMES, type Density, LIGHT_THEMES, ty
 import { SLASH_KEY } from "../extensions/blocks/triggers";
 import { storageAdapter } from "./app";
 import type { Tab } from "./dialog";
+import { entryKnown, entryStatus, setEntry } from "./desktop-entry";
 import { h, setAttr, setText } from "./dom";
 import { actions, button, select, status, toggle } from "./form";
 import { iconNode } from "./icons";
 import { currentLook, setLook, watchLook } from "./theme";
+import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "./ui-scale";
 
 const DARK_LABEL: Record<string, () => string> = {
+  formdark: () => "FORM-DARK",
   dark: () => t("Dark"),
   studio: () => t("Studio"),
   night: () => t("Night"),
@@ -25,6 +28,9 @@ const DARK_LABEL: Record<string, () => string> = {
   rose: () => t("Rose"),
   terminal: () => t("Terminal"),
   amoled: () => t("AMOLED Black"),
+  dusk: () => t("Dusk"),
+  fjord: () => t("Fjord"),
+  aurora: () => t("Aurora"),
   contrast: () => t("High contrast"),
 };
 
@@ -34,10 +40,12 @@ const LIGHT_LABEL: Record<string, () => string> = {
   sand: () => t("Sand"),
   sage: () => t("Sage"),
   mist: () => t("Mist"),
+  blossom: () => t("Blossom"),
   contrast: () => t("High contrast"),
 };
 
 const ACCENT_LABEL: Record<string, () => string> = {
+  "#ff7a59": () => t("Coral"),
   "#f97316": () => t("Orange"),
   "#ef4444": () => t("Red"),
   "#ec4899": () => t("Pink"),
@@ -127,6 +135,39 @@ function desktop(engine: Engine): boolean {
   return (engine.state.get("me")?.instance as { desktop?: boolean } | undefined)?.desktop === true;
 }
 
+function scaleControl(): { el: HTMLElement; paint(scale: number): void } {
+  const presets = seg<string>(
+    t("Interface size"),
+    UI_SCALE_PRESETS.map((v) => [String(v), `${Math.round(v * 100)}%`] as const),
+    String(readScale()),
+    (v) => void setScale(Number(v)),
+  );
+  const custom = h("input", {
+    class: "input prefs-scale__custom",
+    attrs: { type: "number", min: String(UI_SCALE_MIN * 100), max: String(UI_SCALE_MAX * 100), step: "5", inputmode: "numeric", "aria-label": t("Custom size in percent, {min} to {max}", { min: UI_SCALE_MIN * 100, max: UI_SCALE_MAX * 100 }) },
+  });
+  custom.value = String(Math.round(readScale() * 100));
+  custom.addEventListener("change", () => {
+    const n = Number(custom.value);
+    if (custom.value !== "" && Number.isFinite(n)) void setScale(n / 100);
+  });
+  const el = h("div", { class: "prefs-scale" }, presets.el, h("label", { class: "prefs-scale__own" }, h("span", { text: t("Custom") }), custom, h("span", { text: "%", attrs: { "aria-hidden": "true" } })));
+  const paint = (scale: number): void => {
+    presets.set(String(scale));
+    const want = String(Math.round(scale * 100));
+    if (custom.value !== want && document.activeElement !== custom) custom.value = want;
+  };
+  const onScale = (e: Event): void => {
+    if (!el.isConnected) {
+      document.removeEventListener(UI_SCALE_EVENT, onScale);
+      return;
+    }
+    paint((e as CustomEvent<{ scale: number }>).detail.scale);
+  };
+  document.addEventListener(UI_SCALE_EVENT, onScale);
+  return { el, paint };
+}
+
 function appearanceGroup(engine: Engine): { el: HTMLElement; refresh(): void } {
   const look = currentLook();
   const mode = seg<ThemePref>(
@@ -179,6 +220,7 @@ function appearanceGroup(engine: Engine): { el: HTMLElement; refresh(): void } {
     (v) => setLook({ contrast: v }),
   );
 
+  const scale = scaleControl();
   const font = toggle(t("Use the system font"), me(engine).user.prefs.system_font, t("Instead of Inter for text and JetBrains Mono for code."));
   const fontStatus = status();
   font.input.addEventListener("change", async () => {
@@ -218,6 +260,7 @@ function appearanceGroup(engine: Engine): { el: HTMLElement; refresh(): void } {
     row(t("Light theme"), light.el, t("Used whenever the appearance is light."), true),
     row(t("Accent colour"), accentRow),
     row(t("Density"), density.el),
+    row(t("Interface size"), scale.el, t("Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too."), true),
     row(t("High contrast"), contrast.el, t("Stronger text and borders.")),
     font.el,
     fontStatus.el,
@@ -227,6 +270,7 @@ function appearanceGroup(engine: Engine): { el: HTMLElement; refresh(): void } {
     refresh: () => {
       mode.set(engine.state.get("themePref"));
       paint(currentLook());
+      scale.paint(readScale());
       font.input.checked = me(engine).user.prefs.system_font;
     },
   };
@@ -377,13 +421,30 @@ function desktopGroup(engine: Engine): { el: HTMLElement; refresh(): void } {
     readStartup(store),
     (v) => writeStartup(store, v),
   );
-  const el = group(t("Desktop app"), row(t("On startup"), startup.el, t("What the window shows when the app opens.")));
+  const entry = toggle(t("Add to the applications menu (AppImage)"), entryKnown()?.enabled ?? true, t("When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it."));
+  const entryState = status();
+  const paintEntry = (): void => {
+    const s = entryKnown();
+    entry.el.hidden = !s?.appimage;
+    entry.input.checked = s?.enabled ?? true;
+  };
+  paintEntry();
+  void entryStatus().then(paintEntry);
+  entry.input.addEventListener("change", async () => {
+    entryState.clear();
+    if (!(await setEntry(entry.input.checked))) {
+      entry.input.checked = !entry.input.checked;
+      entryState.say(t("form.md could not change its applications menu entry. Try again in Settings."), "error");
+    }
+  });
+  const el = group(t("Desktop app"), row(t("On startup"), startup.el, t("What the window shows when the app opens.")), entry.el, entryState.el);
   el.hidden = !desktop(engine);
   return {
     el,
     refresh: () => {
       el.hidden = !desktop(engine);
       startup.set(readStartup(store));
+      paintEntry();
     },
   };
 }

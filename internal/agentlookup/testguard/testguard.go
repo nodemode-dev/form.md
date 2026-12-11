@@ -10,10 +10,10 @@ import (
 	"github.com/nodemode-ai/form.md/internal/agentlookup"
 )
 
-var Names = []string{"claude", "codex", "cursor-agent", "agent", "agy"}
+var Names = []string{"claude", "codex", "cursor-agent", "agent", "agy", "grok"}
 
 var cleared = []string{"NPM_CONFIG_PREFIX", "npm_config_prefix", "PNPM_HOME", "VOLTA_HOME", "BUN_INSTALL", "NVM_SYMLINK",
-	"FORMMD_CLAUDE_BIN", "FORMMD_CODEX_BIN", "FORMMD_CURSOR_BIN", "FORMMD_ANTIGRAVITY_BIN"}
+	"FORMMD_CLAUDE_BIN", "FORMMD_CODEX_BIN", "FORMMD_CURSOR_BIN", "FORMMD_ANTIGRAVITY_BIN", "FORMMD_GROK_BIN"}
 
 const Shell = `#!/bin/sh
 script=""

@@ -1,0 +1,21 @@
+{
+  "Install {program}": "Cài đặt {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "Đang cài đặt {program} trong một thẻ mới. Chương trình sẽ mở ở đây khi xong.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} đã được cài đặt. Lần đầu chương trình có thể yêu cầu bạn đăng nhập.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} chưa được cài đặt trên máy tính đang chạy form.md. Hãy cài đặt bằng một cú nhấp hoặc chạy lệnh bên dưới; lần đầu chương trình sẽ yêu cầu bạn đăng nhập.",
+  "form.md was added to your applications menu. You can remove it now or turn this off at any time in Settings.": "Đã thêm form.md vào menu ứng dụng của bạn. Bạn có thể gỡ nó ngay bây giờ hoặc tắt tính năng này bất cứ lúc nào trong Cài đặt.",
+  "form.md was removed from your applications menu. You can add it again in Settings.": "Đã gỡ form.md khỏi menu ứng dụng của bạn. Bạn có thể thêm lại trong Cài đặt.",
+  "form.md could not change its applications menu entry. Try again in Settings.": "form.md không thể thay đổi mục của nó trong menu ứng dụng. Hãy thử lại trong Cài đặt.",
+  "Add to the applications menu (AppImage)": "Thêm vào menu ứng dụng (AppImage)",
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Khi chạy dưới dạng AppImage, form.md tự thêm mình cùng biểu tượng vào menu ứng dụng. Tắt tùy chọn này để gỡ nó.",
+  "Interface size": "Kích thước giao diện",
+  "Custom": "Tùy chỉnh",
+  "Custom size in percent, {min} to {max}": "Kích thước tùy chỉnh theo phần trăm, từ {min} đến {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Làm chữ và các nút điều khiển lớn hơn hoặc nhỏ hơn. Ctrl hoặc Cmd cùng dấu cộng, dấu trừ và 0 cũng thay đổi kích thước.",
+  "Actual size": "Kích thước thực",
+  "Dusk": "Hoàng hôn",
+  "Fjord": "Vịnh hẹp",
+  "Aurora": "Cực quang",
+  "Blossom": "Hoa nở",
+  "Coral": "San hô"
+}
