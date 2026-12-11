@@ -130,13 +130,13 @@ export class DocSession {
       try {
         await this.idb.whenSynced;
         const stored = (await this.idb.get("gen")) as number | undefined;
-        if (stored !== undefined && stored !== gen) await this.reset();
+        if ((stored !== undefined && stored !== gen) || (this.gen && this.gen !== gen)) await this.reset();
         await this.idb?.set("gen", gen);
         await this.idb?.set("write", write ? 1 : 0);
       } catch {
         this.idb = null;
       }
-    }
+    } else if (this.gen && this.gen !== gen) await this.reset();
     this.gen = gen;
     this.live = true;
     const enc = encoding.createEncoder();
@@ -191,6 +191,10 @@ export class DocSession {
       this.phase = "denied";
       this.resolveReady();
       this.emit("denied");
+    } else if (c.t === "reset") {
+      this.live = false;
+      this.gate = null;
+      this.store.sync.reopen(this.id);
     } else if (c.t === "refused") {
       this.write = false;
       this.emit("write");

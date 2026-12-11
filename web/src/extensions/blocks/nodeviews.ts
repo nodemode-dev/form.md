@@ -17,6 +17,7 @@ import { openLightbox } from "./lightbox";
 import { importMedia, importPhase, watchImport } from "./links";
 import { ColumnView } from "./columns";
 import { darkAppearance, drawDiagram, sourceSum, watchAppearance } from "./diagram";
+import type { DiagramCanvas } from "./diagram-view";
 import { MathView } from "./math";
 import { SyncedView } from "./synced";
 
@@ -58,9 +59,11 @@ class CodeView implements NodeView {
     setText(this.lang, languageLabel(language) || t("Plain text"));
     this.lang.disabled = !this.view.editable;
     const mermaid = language === "mermaid";
-    setAttr(this.dom, "data-view", mermaid && this.node.attrs.view ? String(this.node.attrs.view) : null);
+    setAttr(this.dom, "data-view", mermaid ? String(this.node.attrs.view || "preview") : null);
     if (mermaid) this.paintDiagram();
     else if (this.diagram) {
+      this.canvas?.destroy();
+      this.canvas = null;
       this.diagram.remove();
       this.modes?.remove();
       this.diagram = this.modes = null;
@@ -74,6 +77,7 @@ class CodeView implements NodeView {
   }
 
   private diagram: HTMLElement | null = null;
+  private canvas: DiagramCanvas | null = null;
   private modes: HTMLElement | null = null;
   private img: HTMLImageElement | null = null;
   private fault: HTMLElement | null = null;
@@ -95,7 +99,16 @@ class CodeView implements NodeView {
       this.img = h("img", { class: "diagram__img", attrs: { alt: "", decoding: "async" } });
       this.fault = h("p", { class: "diagram__error", attrs: { role: "status" } });
       this.fault.hidden = true;
-      this.diagram = h("div", { class: "diagram", attrs: { contenteditable: "false" } }, this.img, this.fault);
+      const host = h("div", { class: "dview-host" }, this.img);
+      this.diagram = h("div", { class: "diagram", attrs: { contenteditable: "false" } }, host, this.fault);
+      const img = this.img;
+      void import("./diagram-view").then(({ DiagramCanvas }) => {
+        if (!this.diagram || this.img !== img) return;
+        this.canvas = new DiagramCanvas(img, { draw: drawDiagram, dark: darkAppearance, watch: watchAppearance });
+        host.replaceWith(this.canvas.dom);
+        this.canvas.setSource(this.node.textContent);
+        if (this.lightW && this.lightH) this.canvas.setSize(this.lightW, this.lightH);
+      });
       this.dom.append(this.diagram);
       const mode = (id: string, label: string) => {
         const b = h("button", { class: "code__mode", attrs: { type: "button", "data-mode": id }, text: label });
@@ -109,12 +122,13 @@ class CodeView implements NodeView {
         this.apply();
       });
     }
-    const current = String(this.node.attrs.view || "split");
+    const current = String(this.node.attrs.view || "preview");
     for (const b of Array.from(this.modes?.children ?? []) as HTMLButtonElement[]) {
       setAttr(b, "aria-pressed", b.dataset.mode === current ? "true" : "false");
       b.disabled = !this.view.editable;
     }
     const code = this.node.textContent;
+    this.canvas?.setSource(code);
     const stored = String(this.node.attrs.diagram ?? "");
     if (stored.startsWith("data:image/svg+xml;base64,") && (this.node.attrs.dsum === sourceSum(code) || !this.drawn)) this.setLight(stored, Number(this.node.attrs.dw), Number(this.node.attrs.dh), this.node.attrs.dsum === sourceSum(code) ? code : "");
     if (stored && this.node.attrs.dsum === sourceSum(code)) {
@@ -174,6 +188,7 @@ class CodeView implements NodeView {
       setAttr(img, "data-tone", tone || null);
       setAttr(img, "width", this.lightW ? String(this.lightW) : null);
       setAttr(img, "height", this.lightH ? String(this.lightH) : null);
+      if (this.lightW && this.lightH) this.canvas?.setSize(this.lightW, this.lightH);
       box.style.removeProperty("min-block-size");
       this.shown = url;
       this.tone = tone;
@@ -214,11 +229,13 @@ class CodeView implements NodeView {
   private setMode(mode: string): void {
     const pos = this.getPos();
     if (pos === undefined || !this.view.editable) return;
-    this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { ...this.node.attrs, view: mode === "split" ? null : mode }));
+    this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { ...this.node.attrs, view: mode === "preview" ? null : mode }));
   }
 
   destroy(): void {
     clearTimeout(this.timer);
+    this.canvas?.destroy();
+    this.canvas = null;
     this.unwatch?.();
     this.unwatch = null;
     this.diagram = null;
@@ -248,7 +265,8 @@ class CodeView implements NodeView {
   }
 
   stopEvent(e: Event): boolean {
-    return this.bar.contains(e.target as Node);
+    const target = e.target as Node;
+    return this.bar.contains(target) || !!this.diagram?.contains(target);
   }
 
   ignoreMutation(m: ViewMutationRecord): boolean {

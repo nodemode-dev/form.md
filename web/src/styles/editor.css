@@ -349,11 +349,263 @@
 
 .diagram {
   display: grid;
-  justify-items: center;
   row-gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  overflow-x: auto;
+  padding: var(--space-2) var(--space-3) var(--space-3);
   border-block-start: 1px solid var(--border);
+}
+
+.dview {
+  display: grid;
+  row-gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.dview [hidden] {
+  display: none !important;
+}
+
+.dview__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+}
+
+.dview__spacer {
+  flex: 1;
+}
+
+.dview__tabs,
+.dview__group {
+  display: inline-flex;
+  gap: 1px;
+  padding: 1px;
+  background: var(--surface-2);
+  border-radius: var(--radius-xs);
+}
+
+.dview__tabs:empty {
+  display: none;
+}
+
+.dview__tab,
+.dview__btn {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 24px;
+  padding: 0 var(--space-2);
+  font: inherit;
+  line-height: 22px;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.dview__tab:hover,
+.dview__btn:hover {
+  color: var(--text);
+}
+
+.dview__tab[aria-selected="true"] {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.dview__btn svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.dview:not([data-view="diagram"]) .dview__group {
+  display: none;
+}
+
+.dview__label {
+  padding: 0 var(--space-2);
+  line-height: 22px;
+  color: var(--text-faint);
+}
+
+.dview__note {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.dview__top .dview__tab[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.dview__zoom {
+  min-inline-size: 48px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dview__stage {
+  position: relative;
+  overflow: hidden;
+  min-block-size: 160px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  cursor: grab;
+  touch-action: none;
+  outline-offset: 2px;
+}
+
+.dview__stage.is-dragging {
+  cursor: grabbing;
+}
+
+.dview__layer {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.dview__layer .diagram__img[hidden] {
+  display: none;
+}
+
+.dview__layer .diagram__img {
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.dview--full {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+}
+
+.dview--full .dview__stage,
+.dview--full .dview__table {
+  flex: 1;
+  min-block-size: 0;
+  block-size: auto !important;
+}
+
+.dview__table {
+  display: grid;
+  row-gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.dview--full .dview__table {
+  grid-template-rows: auto 1fr;
+}
+
+.dview__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dview__search {
+  inline-size: min(280px, 100%);
+  padding: 2px var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+
+.dview__count {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.dview__scroll {
+  max-block-size: 70vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.dview--full .dview__scroll {
+  max-block-size: none;
+  min-block-size: 0;
+}
+
+.dview__scroll table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+.dview__scroll th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding: 0;
+  text-align: start;
+  background: var(--surface-2);
+  border-block-end: 1px solid var(--border);
+}
+
+.dview__sort {
+  inline-size: 100%;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-weight: 600;
+  text-align: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.dview__scroll th[aria-sort="descending"] .dview__sort::after {
+  content: " \2193";
+}
+
+.dview__scroll th[aria-sort="ascending"] .dview__sort::after {
+  content: " \2191";
+}
+
+.dview__scroll td {
+  position: relative;
+  padding: var(--space-1) var(--space-2);
+  border-block-end: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.dview__scroll [data-num="true"] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dview__scroll td > span:last-child {
+  position: relative;
+}
+
+.dview__bar {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-end: 0;
+  inline-size: var(--w);
+  background: var(--accent-wash);
+  border-radius: var(--radius-xs);
 }
 
 .code[data-view="preview"] .code__pre {

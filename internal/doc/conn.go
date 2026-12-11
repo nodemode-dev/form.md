@@ -305,7 +305,7 @@ func (c *conn) open(id string) {
 		sb = &sub{c: c, clients: map[uint64]bool{}}
 		r.subs[c] = sb
 	}
-	sb.write, sb.checked, sb.refused = write, time.Now(), false
+	sb.write, sb.checked, sb.refused, sb.stale = write, time.Now(), false, false
 	c.send(controlFrame(map[string]any{"t": "opened", "id": id, "gen": r.gen, "write": write}))
 	c.send(r.step1Frame())
 	if snap := r.awarenessSnapshot(); snap != nil {
@@ -381,9 +381,20 @@ func (c *conn) syncMessage(r *room, payload []byte) {
 	if err != nil {
 		return
 	}
+	r.mu.Lock()
+	sb := r.subs[c]
+	stale := sb == nil || sb.stale
+	r.mu.Unlock()
+	if stale {
+		return
+	}
 	switch t {
 	case ysync.MsgSyncStep1:
 		r.mu.Lock()
+		if sb := r.subs[c]; sb == nil || sb.stale {
+			r.mu.Unlock()
+			return
+		}
 		reply, err := ysync.EncodeSyncStep2(r.doc, payload)
 		if err == nil {
 			c.send(syncFrame(r.id, reply))
@@ -398,6 +409,10 @@ func (c *conn) syncMessage(r *room, payload []byte) {
 			return
 		}
 		r.mu.Lock()
+		if sb := r.subs[c]; sb == nil || sb.stale {
+			r.mu.Unlock()
+			return
+		}
 		if r.size+len(body) > maxDocBytes {
 			r.mu.Unlock()
 			c.refuse(r, "doc_too_large")

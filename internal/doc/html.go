@@ -239,8 +239,10 @@ func (w *htmlWriter) node(el *crdt.YXmlElement) {
 		lang := attrString(el, "language")
 		view := ""
 		if lang == "mermaid" {
-			if v := attrString(el, "view"); v == "code" || v == "preview" {
+			if v := attrString(el, "view"); v == "code" || v == "preview" || v == "split" {
 				view = v
+			} else if strings.HasPrefix(attrString(el, "diagram"), "data:image/svg+xml;base64,") {
+				view = "preview"
 			}
 		}
 		w.open("div", "class", "code", "data-block", id, "data-language", lang, "data-view", view)
