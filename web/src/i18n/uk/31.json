@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md прибрано з меню застосунків. Додати його знову можна в налаштуваннях.",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md не вдалося змінити свій пункт у меню застосунків. Спробуйте ще раз у налаштуваннях.",
   "Add to the applications menu (AppImage)": "Додати до меню застосунків (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Коли form.md працює як AppImage, він додає себе зі своїм значком до меню застосунків. Вимкніть, щоб прибрати його."
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Коли form.md працює як AppImage, він додає себе зі своїм значком до меню застосунків. Вимкніть, щоб прибрати його.",
+  "Interface size": "Розмір інтерфейсу",
+  "Custom": "Власний",
+  "Custom size in percent, {min} to {max}": "Власний розмір у відсотках, від {min} до {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Робить текст і елементи керування більшими або меншими. Ctrl або Cmd із плюсом, мінусом і 0 теж змінюють його.",
+  "Actual size": "Фактичний розмір"
 }

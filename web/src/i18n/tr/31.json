@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md uygulama menünüzden kaldırıldı. Ayarlar'dan yeniden ekleyebilirsiniz.",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md uygulama menüsündeki girişini değiştiremedi. Ayarlar'dan yeniden deneyin.",
   "Add to the applications menu (AppImage)": "Uygulama menüsüne ekle (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "form.md AppImage olarak çalıştığında kendini simgesiyle birlikte uygulama menünüze ekler. Kaldırmak için bunu kapatın."
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "form.md AppImage olarak çalıştığında kendini simgesiyle birlikte uygulama menünüze ekler. Kaldırmak için bunu kapatın.",
+  "Interface size": "Arayüz boyutu",
+  "Custom": "Özel",
+  "Custom size in percent, {min} to {max}": "Yüzde olarak özel boyut, {min} ile {max} arası",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Metni ve denetimleri büyütür veya küçültür. Ctrl ya da Cmd ile artı, eksi ve 0 de değiştirir.",
+  "Actual size": "Gerçek boyut"
 }

@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md a été retiré de votre menu des applications. Vous pouvez l’ajouter de nouveau dans les Réglages.",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md n’a pas pu modifier son entrée dans le menu des applications. Réessayez dans les Réglages.",
   "Add to the applications menu (AppImage)": "Ajouter au menu des applications (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Quand form.md s’exécute en AppImage, il s’ajoute avec son icône à votre menu des applications. Désactivez cette option pour le retirer."
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Quand form.md s’exécute en AppImage, il s’ajoute avec son icône à votre menu des applications. Désactivez cette option pour le retirer.",
+  "Interface size": "Taille de l’interface",
+  "Custom": "Personnalisée",
+  "Custom size in percent, {min} to {max}": "Taille personnalisée en pourcentage, de {min} à {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Agrandit ou réduit le texte et les commandes. Ctrl ou Cmd avec plus, moins et 0 la changent aussi.",
+  "Actual size": "Taille réelle"
 }

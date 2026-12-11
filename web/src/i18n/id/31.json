@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md telah dihapus dari menu aplikasi Anda. Anda dapat menambahkannya lagi di Pengaturan.",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md tidak dapat mengubah entrinya di menu aplikasi. Coba lagi di Pengaturan.",
   "Add to the applications menu (AppImage)": "Tambahkan ke menu aplikasi (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Saat form.md berjalan sebagai AppImage, ia menambahkan dirinya beserta ikonnya ke menu aplikasi Anda. Matikan ini untuk menghapusnya."
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Saat form.md berjalan sebagai AppImage, ia menambahkan dirinya beserta ikonnya ke menu aplikasi Anda. Matikan ini untuk menghapusnya.",
+  "Interface size": "Ukuran antarmuka",
+  "Custom": "Kustom",
+  "Custom size in percent, {min} to {max}": "Ukuran kustom dalam persen, {min} sampai {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Memperbesar atau memperkecil teks dan kontrol. Ctrl atau Cmd dengan plus, minus, dan 0 juga mengubahnya.",
+  "Actual size": "Ukuran sebenarnya"
 }

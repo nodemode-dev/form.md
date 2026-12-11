@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md poistettiin sovellusvalikostasi. Voit lisätä sen uudelleen Asetuksissa.",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md ei voinut muuttaa kohtaansa sovellusvalikossa. Yritä uudelleen Asetuksissa.",
   "Add to the applications menu (AppImage)": "Lisää sovellusvalikkoon (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Kun form.md toimii AppImagena, se lisää itsensä kuvakkeineen sovellusvalikkoosi. Poista tämä käytöstä poistaaksesi sen."
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Kun form.md toimii AppImagena, se lisää itsensä kuvakkeineen sovellusvalikkoosi. Poista tämä käytöstä poistaaksesi sen.",
+  "Interface size": "Käyttöliittymän koko",
+  "Custom": "Oma",
+  "Custom size in percent, {min} to {max}": "Oma koko prosentteina, {min}–{max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Suurentaa tai pienentää tekstiä ja säätimiä. Myös Ctrl tai Cmd ja plus, miinus tai 0 muuttavat sitä.",
+  "Actual size": "Todellinen koko"
 }

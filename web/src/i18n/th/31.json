@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "ลบ form.md ออกจากเมนูแอปพลิเคชันแล้ว คุณเพิ่มกลับได้ในการตั้งค่า",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md เปลี่ยนรายการในเมนูแอปพลิเคชันไม่ได้ ลองอีกครั้งในการตั้งค่า",
   "Add to the applications menu (AppImage)": "เพิ่มในเมนูแอปพลิเคชัน (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "เมื่อ form.md ทำงานเป็น AppImage จะเพิ่มตัวเองพร้อมไอคอนในเมนูแอปพลิเคชัน ปิดตัวเลือกนี้เพื่อลบออก"
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "เมื่อ form.md ทำงานเป็น AppImage จะเพิ่มตัวเองพร้อมไอคอนในเมนูแอปพลิเคชัน ปิดตัวเลือกนี้เพื่อลบออก",
+  "Interface size": "ขนาดอินเทอร์เฟซ",
+  "Custom": "กำหนดเอง",
+  "Custom size in percent, {min} to {max}": "ขนาดที่กำหนดเองเป็นเปอร์เซ็นต์ {min} ถึง {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "ทำให้ข้อความและตัวควบคุมใหญ่ขึ้นหรือเล็กลง กด Ctrl หรือ Cmd พร้อมเครื่องหมายบวก ลบ และ 0 ก็เปลี่ยนได้เช่นกัน",
+  "Actual size": "ขนาดจริง"
 }

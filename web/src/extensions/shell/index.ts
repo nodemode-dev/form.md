@@ -1,6 +1,7 @@
 import type { Engine, ThemePref } from "../../engine";
 import { t } from "../../engine/i18n";
 import type { Unsubscribe } from "../../engine/state";
+import { scaleChord, zoomIn, zoomOut, zoomReset } from "../../ui/ui-scale";
 import type { Extension } from "../registry";
 
 const GENERAL = () => t("General");
@@ -108,6 +109,30 @@ function setup(engine: Engine): void {
       enabled: () => state.get("auth") === "app" && engine.canWrite(),
       run: () => void import("../../ui/transfer-dialog").then((m) => m.openImport(engine, { workspaceId: state.get("workspaceId") }), engine.reportError),
     }),
+    commands.register({
+      id: "view.zoomIn",
+      label: () => t("Zoom in"),
+      group: APPEARANCE,
+      description: "Makes the whole interface larger by one step of 10 percent, up to 200 percent, and keeps the size for the next start.",
+      mutates: false,
+      run: () => void zoomIn(),
+    }),
+    commands.register({
+      id: "view.zoomOut",
+      label: () => t("Zoom out"),
+      group: APPEARANCE,
+      description: "Makes the whole interface smaller by one step of 10 percent, down to 50 percent, and keeps the size for the next start.",
+      mutates: false,
+      run: () => void zoomOut(),
+    }),
+    commands.register({
+      id: "view.zoomReset",
+      label: () => t("Actual size"),
+      group: APPEARANCE,
+      description: "Sets the interface back to 100 percent.",
+      mutates: false,
+      run: () => void zoomReset(),
+    }),
     themeCommand("light", "Light theme"),
     themeCommand("dark", "Dark theme"),
     themeCommand("auto", "Match the system theme"),
@@ -117,6 +142,11 @@ function setup(engine: Engine): void {
     keymap.register({ id: "shell.showShortcuts", command: "shell.showShortcuts", chords: ["?", "mod+/"], scope: "global" }),
     keymap.register({ id: "shell.theme.toggle", command: "shell.theme.toggle", chords: ["mod+shift+l"], scope: "global", whileTyping: true }),
   ];
+  const zoomKeys = (e: KeyboardEvent): void => {
+    if (!e.defaultPrevented && scaleChord(e)) e.preventDefault();
+  };
+  window.addEventListener("keydown", zoomKeys);
+  teardown.push(() => window.removeEventListener("keydown", zoomKeys));
 }
 
 const shell: Extension = {

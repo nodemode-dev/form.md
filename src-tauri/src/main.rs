@@ -392,7 +392,6 @@ fn main() {
             stopped: Arc::new(AtomicBool::new(false)),
             quitting: AtomicBool::new(false),
         })
-        .manage(menu::Zoom(Mutex::new(1.0)))
         .on_menu_event(menu::handle)
         .on_page_load(|webview, _| {
             if webview.label() == "main" {

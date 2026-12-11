@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md har tagits bort från din programmeny. Du kan lägga till det igen i Inställningar.",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md kunde inte ändra sin post i programmenyn. Försök igen i Inställningar.",
   "Add to the applications menu (AppImage)": "Lägg till i programmenyn (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "När form.md körs som AppImage lägger det till sig själv med sin ikon i din programmeny. Stäng av detta för att ta bort det."
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "När form.md körs som AppImage lägger det till sig själv med sin ikon i din programmeny. Stäng av detta för att ta bort det.",
+  "Interface size": "Gränssnittets storlek",
+  "Custom": "Egen",
+  "Custom size in percent, {min} to {max}": "Egen storlek i procent, {min} till {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Gör text och kontroller större eller mindre. Ctrl eller Cmd med plus, minus och 0 ändrar den också.",
+  "Actual size": "Faktisk storlek"
 }

@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md をアプリケーションメニューから削除しました。設定から再び追加できます。",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md はアプリケーションメニューの項目を変更できませんでした。設定からもう一度お試しください。",
   "Add to the applications menu (AppImage)": "アプリケーションメニューに追加 (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "form.md を AppImage として実行すると、アイコン付きでアプリケーションメニューに追加されます。オフにすると削除されます。"
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "form.md を AppImage として実行すると、アイコン付きでアプリケーションメニューに追加されます。オフにすると削除されます。",
+  "Interface size": "インターフェイスのサイズ",
+  "Custom": "カスタム",
+  "Custom size in percent, {min} to {max}": "カスタムサイズ (パーセント、{min}〜{max})",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "文字やコントロールを大きくしたり小さくしたりします。Ctrl または Cmd とプラス、マイナス、0 でも変更できます。",
+  "Actual size": "実際のサイズ"
 }

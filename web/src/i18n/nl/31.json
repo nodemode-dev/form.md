@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md is verwijderd uit je programmamenu. Je kunt het opnieuw toevoegen in Instellingen.",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md kon zijn item in het programmamenu niet wijzigen. Probeer het opnieuw in Instellingen.",
   "Add to the applications menu (AppImage)": "Toevoegen aan het programmamenu (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Als form.md als AppImage draait, voegt het zichzelf met zijn pictogram toe aan je programmamenu. Zet dit uit om het te verwijderen."
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Als form.md als AppImage draait, voegt het zichzelf met zijn pictogram toe aan je programmamenu. Zet dit uit om het te verwijderen.",
+  "Interface size": "Interfacegrootte",
+  "Custom": "Aangepast",
+  "Custom size in percent, {min} to {max}": "Aangepaste grootte in procent, {min} tot {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Maakt tekst en bediening groter of kleiner. Ctrl of Cmd met plus, min en 0 verandert het ook.",
+  "Actual size": "Werkelijke grootte"
 }

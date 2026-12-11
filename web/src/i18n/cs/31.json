@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md byl odebrán z nabídky aplikací. V Nastavení ho můžete přidat znovu.",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md nemohl změnit svou položku v nabídce aplikací. Zkuste to znovu v Nastavení.",
   "Add to the applications menu (AppImage)": "Přidat do nabídky aplikací (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Když form.md běží jako AppImage, přidá se se svou ikonou do nabídky aplikací. Vypnutím položku odeberete."
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Když form.md běží jako AppImage, přidá se se svou ikonou do nabídky aplikací. Vypnutím položku odeberete.",
+  "Interface size": "Velikost rozhraní",
+  "Custom": "Vlastní",
+  "Custom size in percent, {min} to {max}": "Vlastní velikost v procentech, {min} až {max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Zvětší nebo zmenší text a ovládací prvky. Totéž dělá Ctrl nebo Cmd s plusem, minusem a 0.",
+  "Actual size": "Skutečná velikost"
 }

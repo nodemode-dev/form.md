@@ -2538,3 +2538,10 @@ In the desktop app the window asks `desktop_entry_status` once after start (the 
 - logged: v0.65.0 · 2026-12-11
 
 `ui-scale.ts` is the family module, copied as it is: in the desktop app it asks the shell (page zoom), in a browser it sets CSS `zoom` on the root, and it keeps the value in `formai.uiScale`. The inline boot script applies a saved browser value before the first paint (it skips the desktop app, whose shell already zoomed the page), and `main.ts` calls `bootScale()` and `syncScale()` before anything else. Settings, the menu and the keys come in the next change.
+
+### src/ui/preferences.ts, src/extensions/shell/index.ts, src-tauri/src/menu.rs · Interface size in Settings, the menu and the keys
+- refers-to: src/ui/preferences.ts :: `scaleControl`, `appearanceGroup`; src/styles/prefs.css :: `.prefs-scale*`; src/extensions/shell/index.ts :: `view.zoomIn`, `view.zoomOut`, `view.zoomReset`, `zoomKeys`; src-tauri/src/menu.rs :: View menu items
+- kind: feat
+- logged: v0.65.0 · 2026-12-11
+
+Settings, Preferences, Appearance has Interface size: 75, 90, 100, 110, 125 and 150 % as a segmented choice and a Custom number from 50 to 200 %. Changing the size from anywhere (Settings, a command, the keys, the Mac menu) raises the module's event, and only the checked button and the number are written. The command list has Zoom in, Zoom out and Actual size; Ctrl or Cmd with `=` or `+`, `-` and `0` run them through `scaleChord` (no canvas or editor in form.md uses those chords; the diagram canvas zooms on the bare keys, which stay its own). The Mac menu bar's View items used to keep a separate page zoom that was lost at quit; they now run the same commands, so every way changes and saves one value. The five new sentences are in all 25 tables.

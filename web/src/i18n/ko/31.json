@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md를 응용 프로그램 메뉴에서 제거했습니다. 설정에서 다시 추가할 수 있습니다.",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md가 응용 프로그램 메뉴 항목을 변경하지 못했습니다. 설정에서 다시 시도하세요.",
   "Add to the applications menu (AppImage)": "응용 프로그램 메뉴에 추가 (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "form.md를 AppImage로 실행하면 아이콘과 함께 응용 프로그램 메뉴에 스스로 추가됩니다. 제거하려면 끄세요."
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "form.md를 AppImage로 실행하면 아이콘과 함께 응용 프로그램 메뉴에 스스로 추가됩니다. 제거하려면 끄세요.",
+  "Interface size": "인터페이스 크기",
+  "Custom": "사용자 지정",
+  "Custom size in percent, {min} to {max}": "사용자 지정 크기(퍼센트, {min}~{max})",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "텍스트와 컨트롤을 크게 또는 작게 합니다. Ctrl 또는 Cmd와 플러스, 마이너스, 0으로도 바꿀 수 있습니다.",
+  "Actual size": "실제 크기"
 }

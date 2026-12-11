@@ -103,6 +103,27 @@
   outline-offset: -2px;
 }
 
+.prefs-scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.prefs-scale__own {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.prefs-scale__custom {
+  inline-size: 6ch;
+  min-inline-size: 0;
+  text-align: end;
+}
+
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));

@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "form.md 已從你的應用程式選單中移除。你可以在設定中重新加入。",
   "form.md could not change its applications menu entry. Try again in Settings.": "form.md 無法變更它在應用程式選單中的項目。請在設定中重試。",
   "Add to the applications menu (AppImage)": "加入應用程式選單 (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "form.md 以 AppImage 執行時，會連同圖示把自己加入應用程式選單。關閉此項即可移除。"
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "form.md 以 AppImage 執行時，會連同圖示把自己加入應用程式選單。關閉此項即可移除。",
+  "Interface size": "介面大小",
+  "Custom": "自訂",
+  "Custom size in percent, {min} to {max}": "自訂大小（百分比，{min} 到 {max}）",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "放大或縮小文字與控制項。也可以用 Ctrl 或 Cmd 加上加號、減號和 0 來調整。",
+  "Actual size": "實際大小"
 }

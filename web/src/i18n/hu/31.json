@@ -7,5 +7,10 @@
   "form.md was removed from your applications menu. You can add it again in Settings.": "A form.md kikerült az alkalmazásmenüből. A Beállításokban újra hozzáadhatod.",
   "form.md could not change its applications menu entry. Try again in Settings.": "A form.md nem tudta módosítani a bejegyzését az alkalmazásmenüben. Próbáld újra a Beállításokban.",
   "Add to the applications menu (AppImage)": "Hozzáadás az alkalmazásmenühöz (AppImage)",
-  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Ha a form.md AppImage-ként fut, az ikonjával együtt hozzáadja magát az alkalmazásmenühöz. Kapcsold ki az eltávolításhoz."
+  "When form.md runs as an AppImage, it adds itself to your applications menu with its icon. Turn this off to remove it.": "Ha a form.md AppImage-ként fut, az ikonjával együtt hozzáadja magát az alkalmazásmenühöz. Kapcsold ki az eltávolításhoz.",
+  "Interface size": "Felület mérete",
+  "Custom": "Egyéni",
+  "Custom size in percent, {min} to {max}": "Egyéni méret százalékban, {min}–{max}",
+  "Makes text and controls larger or smaller. Ctrl or Cmd with plus, minus and 0 change it too.": "Nagyobbá vagy kisebbé teszi a szöveget és a vezérlőket. A Ctrl vagy Cmd a pluszjellel, mínuszjellel és a 0-val szintén módosítja.",
+  "Actual size": "Tényleges méret"
 }
