@@ -1,0 +1,6 @@
+{
+  "Install {program}": "Installer {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "Installation de {program} dans un nouvel onglet. Il s’ouvrira ici une fois terminé.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} est installé. Il peut vous demander de vous connecter la première fois.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} n’est pas encore installé sur l’ordinateur où tourne form.md. Installez-le en un clic ou lancez la commande ci-dessous ; il vous demandera de vous connecter la première fois."
+}

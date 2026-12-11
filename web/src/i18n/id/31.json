@@ -1,0 +1,6 @@
+{
+  "Install {program}": "Pasang {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "Memasang {program} di tab baru. Program akan terbuka di sini setelah selesai.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} sudah terpasang. Program mungkin meminta Anda masuk pada kali pertama.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} belum terpasang di komputer tempat form.md berjalan. Pasang di sana dengan satu klik, atau jalankan perintah di bawah; program akan meminta Anda masuk pada kali pertama."
+}

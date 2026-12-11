@@ -43,6 +43,7 @@ type Session struct {
 
 	closed  bool
 	onClose []func()
+	onExit  []func()
 }
 
 func (s *Session) OnClose(fn func()) {
@@ -88,7 +89,7 @@ func loginShell() []string {
 	return []string{sh, "-l"}
 }
 
-func (t *Terminals) Open(owner, title, kind, cwd string, argv, env []string, cols, rows int) (*Session, error) {
+func (t *Terminals) Open(owner, title, kind, cwd string, argv, env []string, cols, rows int, shown ...string) (*Session, error) {
 	if runtime.GOOS == "windows" {
 		return nil, errors.New("the embedded terminal needs macOS or Linux; on Windows use form-md claude in a terminal window")
 	}
@@ -102,7 +103,7 @@ func (t *Terminals) Open(owner, title, kind, cwd string, argv, env []string, col
 		argv = loginShell()
 	}
 	s := &Session{ID: ids.New(), Title: title, Kind: kind, Cwd: cwd, Created: time.Now().UnixMilli(), owner: owner, argv: argv, env: env,
-		subs: map[chan []byte]struct{}{}, cols: clamp(cols, 10, 500, 100), rows: clamp(rows, 4, 300, 30)}
+		subs: map[chan []byte]struct{}{}, cols: clamp(cols, 10, 500, 100), rows: clamp(rows, 4, 300, 30), buf: []byte(strings.Join(shown, ""))}
 	if err := s.spawn(); err != nil {
 		return nil, err
 	}
@@ -175,8 +176,8 @@ func (s *Session) pump(f *os.File, cmd *exec.Cmd, gen int) {
 	}
 	_ = cmd.Wait()
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.gen != gen {
+		s.mu.Unlock()
 		return
 	}
 	s.Alive = false
@@ -184,6 +185,17 @@ func (s *Session) pump(f *os.File, cmd *exec.Cmd, gen int) {
 		close(ch)
 		delete(s.subs, ch)
 	}
+	hooks := s.onExit
+	s.mu.Unlock()
+	for _, fn := range hooks {
+		fn()
+	}
+}
+
+func (s *Session) OnExit(fn func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onExit = append(s.onExit, fn)
 }
 
 func (s *Session) Attach() (chan []byte, []byte, bool) {
@@ -294,12 +306,14 @@ func (s *Session) Scrollback() []byte {
 	return append([]byte(nil), s.buf...)
 }
 
-func (t *Terminals) RunningClaude(owner string) *Session {
+func (t *Terminals) RunningClaude(owner string) *Session { return t.Running(owner, "claude") }
+
+func (t *Terminals) Running(owner, kind string) *Session {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	var newest *Session
 	for _, s := range t.sessions {
-		if s.owner == owner && s.Kind == "claude" {
+		if s.owner == owner && s.Kind == kind {
 			s.mu.Lock()
 			alive := s.Alive
 			s.mu.Unlock()

@@ -1,0 +1,6 @@
+{
+  "Install {program}": "ติดตั้ง {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "กำลังติดตั้ง {program} ในแท็บใหม่ จะเปิดที่นี่เมื่อติดตั้งเสร็จ",
+  "{program} is installed. It may ask you to sign in the first time.": "ติดตั้ง {program} แล้ว ครั้งแรกอาจขอให้คุณลงชื่อเข้าใช้",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "ยังไม่ได้ติดตั้ง {program} บนคอมพิวเตอร์ที่ form.md ทำงานอยู่ ติดตั้งได้ด้วยการคลิกครั้งเดียว หรือเรียกใช้คำสั่งด้านล่าง ครั้งแรกจะขอให้คุณลงชื่อเข้าใช้"
+}

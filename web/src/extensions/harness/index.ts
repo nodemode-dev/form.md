@@ -6,6 +6,7 @@ import type { AgentDock } from "../../dock-adapter";
 import type { Extension } from "../registry";
 
 const GROUP = () => t("Agents");
+const PROGRAMS = [["claude", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"], ["antigravity", "Antigravity"], ["grok", "Grok"]] as const;
 let teardown: Unsubscribe[] = [];
 
 function setup(engine: Engine): void {
@@ -71,6 +72,16 @@ function setup(engine: Engine): void {
       mutates: true,
       run: () => dock().then((d) => d.adopt()),
     }),
+    ...PROGRAMS.map(([kind, name]) =>
+      commands.register({
+        id: `dock.install.${kind}`,
+        label: () => t("Install {program}", { program: name }),
+        group: GROUP,
+        description: `Runs the maker's install command for ${name} in a new terminal tab on the computer form.md runs on, with the command shown in the tab, and opens ${name} there when it is done.`,
+        mutates: true,
+        run: () => dock().then((d) => d.install(kind)),
+      }),
+    ),
     keymap.register({ id: "dock.toggle", command: "dock.toggle", chords: ["mod+j"], scope: "global", whileTyping: true }),
     keymap.register({ id: "agent.claude", command: "agent.claude", chords: ["mod+alt+j"], scope: "global", whileTyping: true }),
     keymap.register({ id: "agent.chat", command: "agent.chat", chords: ["mod+alt+k"], scope: "global", whileTyping: true }),

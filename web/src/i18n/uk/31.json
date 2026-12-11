@@ -1,0 +1,6 @@
+{
+  "Install {program}": "Встановити {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "{program} встановлюється в новій вкладці. Коли все буде готово, програма відкриється тут.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} встановлено. Під час першого запуску може попросити увійти.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} ще не встановлено на комп’ютері, де працює form.md. Встановіть його одним клацанням або виконайте команду нижче; під час першого запуску він попросить увійти."
+}

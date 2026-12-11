@@ -2517,3 +2517,10 @@ A Mermaid block opens as its preview unless the page asked for code or split; th
 - logged: v0.65.0 · 2026-12-11
 
 The folder is the family's module 2.3.0, copied whole and never edited here (`TestDockFolder` checks every file against `MANIFEST.json`, now at 2.3.0). What 2.3.0 adds, per its CONTRACT.md "Module 2.3.0": Grok as a listed program after Antigravity, an Install button for any program that is missing when the adapter offers `install`, and Claude Code as the tab the dock opens on when nothing else was open. The recorded dock tabs in agents/manifest.json list `grok`. The adapter, the engine and the translations follow in the next commits.
+
+### src/dock-adapter.ts, src/extensions/harness/index.ts · Grok and the Install buttons in the adapter
+- refers-to: src/dock-adapter.ts :: `KINDS`, `Fourth`, `record`, `programs`, `adapter.install`, `AgentDock.install`, `strings.programMissing`; src/extensions/harness/index.ts :: `PROGRAMS`, `dock.install.*`; src/i18n/*/31.json
+- kind: feat
+- logged: v0.65.0 · 2026-12-11
+
+The adapter offers `grok` like the other agent kinds and gives `install(kind, {cols, rows})`, which calls `POST /api/agents/install` and returns the tab's record, so module 2.3.0 shows an Install button for each missing program in More agents and in Claude Code's not-installed note. The command list has one Install command per program, which opens the panel and runs the same install. form.md's own `programMissing` sentence now names the one-click install. The module's new install sentences and that sentence are in all 25 tables (31.json).

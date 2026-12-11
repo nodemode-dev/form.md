@@ -1,0 +1,6 @@
+{
+  "Install {program}": "{program} telepítése",
+  "Installing {program} in a new tab. It opens here when it is done.": "A(z) {program} telepítése új lapon folyik. Ha kész, itt nyílik meg.",
+  "{program} is installed. It may ask you to sign in the first time.": "A(z) {program} telepítve van. Első alkalommal bejelentkezést kérhet.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "A(z) {program} még nincs telepítve azon a gépen, amelyen a form.md fut. Telepítsd ott egy kattintással, vagy futtasd az alábbi parancsot; első alkalommal bejelentkezést kér."
+}

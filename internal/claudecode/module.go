@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/nodemode-ai/form.md/internal/agentlookup"
 	"github.com/nodemode-ai/form.md/internal/app"
 	"github.com/nodemode-ai/form.md/internal/auth"
 	"github.com/nodemode-ai/form.md/internal/httpx"
@@ -234,6 +235,28 @@ func (s *Service) openAgent(ctx context.Context, p *policy.Principal, prog Progr
 	return sess, nil
 }
 
+func (s *Service) installTab(p *policy.Principal, kind string, cols, rows int) (*Session, error) {
+	if !installable(kind) {
+		return nil, httpx.Fail(http.StatusNotFound, "unknown_program", "form.md does not know a program called "+kind)
+	}
+	title := "Install " + agentlookup.Programs[kind].Title
+	if running := s.Terms.Running(p.UserID, "install"); running != nil {
+		return running, nil
+	}
+	argv := agentlookup.InstallArgv(kind, nil, "")
+	if len(argv) == 0 {
+		return nil, httpx.Fail(http.StatusBadRequest, "no_install", "form.md has no install command for "+agentlookup.Programs[kind].Title+" on this system")
+	}
+	home, _ := os.UserHomeDir()
+	shown := "$ " + agentlookup.Install(kind, "") + "\r\n"
+	sess, err := s.Terms.Open(p.UserID, title, "install", home, argv, s.env(), cols, rows, shown)
+	if err != nil {
+		return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
+	}
+	sess.OnExit(ForgetPrograms)
+	return sess, nil
+}
+
 func (s *Service) Available(r *http.Request, p *policy.Principal) bool {
 	kinds, _, _ := s.kinds(r, p)
 	return len(kinds) > 0
@@ -291,6 +314,25 @@ func (m module) Mount(r *httpx.Router, d *app.Deps) error {
 			out[kind] = info
 		}
 		httpx.JSON(w, http.StatusOK, out)
+		return nil
+	}))
+	r.HandleFunc("POST /api/agents/install", a.RequireSession(func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+		if err := s.gate(r, p); err != nil {
+			return err
+		}
+		var in struct {
+			Kind string `json:"kind"`
+			Cols int    `json:"cols"`
+			Rows int    `json:"rows"`
+		}
+		if err := httpx.Decode(r, &in); err != nil {
+			return err
+		}
+		sess, err := s.installTab(p, in.Kind, in.Cols, in.Rows)
+		if err != nil {
+			return err
+		}
+		httpx.JSON(w, http.StatusCreated, sess.Snapshot())
 		return nil
 	}))
 	r.HandleFunc("GET /api/terminal", a.RequireSession(func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {

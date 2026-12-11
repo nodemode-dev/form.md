@@ -1,0 +1,6 @@
+{
+  "Install {program}": "Cài đặt {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "Đang cài đặt {program} trong một thẻ mới. Chương trình sẽ mở ở đây khi xong.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} đã được cài đặt. Lần đầu chương trình có thể yêu cầu bạn đăng nhập.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} chưa được cài đặt trên máy tính đang chạy form.md. Hãy cài đặt bằng một cú nhấp hoặc chạy lệnh bên dưới; lần đầu chương trình sẽ yêu cầu bạn đăng nhập."
+}

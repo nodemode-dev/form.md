@@ -2821,3 +2821,10 @@ Read through for the suite: a shell tab is the person's shell started alone, as 
 `claude -p` took the message as the word after `-p`, and through a .cmd launcher cmd.exe refuses such words (`CmdSafe`), so ordinary sentences could not be sent. `-p` now has no word after it and the message (with the page context the window adds) is written to the program's standard input, which `claude -p` reads as the prompt; the words left are fixed ones, paths and the note, which have their own Windows route (#suite-0-65 winwords). The same on every system, so macOS and Linux send it the same way.
 
 Ran: `go test ./internal/claudecode`; with a stand-in `claude` behind a test server, a message holding quotes, `&`, `%`, `!` and parentheses reached the program's standard input whole and none of it was on the command line.
+
+### internal/claudecode · Install buttons: one click runs the maker's installer in a tab
+- refers-to: internal/claudecode/module.go :: `installTab`, `POST /api/agents/install`; internal/claudecode/agents.go :: `ForgetPrograms`, `installable`; internal/claudecode/terminal.go :: `Terminals.Open` (`shown`), `Terminals.Running`, `Session.OnExit`
+- kind: feature
+- logged: v0.65.0 · 2026-12-11
+
+`POST /api/agents/install {kind, cols, rows}` (session, owner and local only, like every terminal route) opens a terminal tab titled "Install <Program>" of kind `install` in the home folder, running `agentlookup.InstallArgv(kind)`: PowerShell on Windows, the login shell elsewhere. The tab starts with the command it runs written at its top (`$ <line>`), so the person sees what runs. An unknown kind answers 404 `unknown_program`, a kind with no line for this system 400 `no_install`; while an install tab is running, a second press returns that tab, so only one install runs at a time. When the install ends, `ForgetPrograms` clears the finder's shell PATH and checks and the status caches, so the dock's next `agentStatus()` sees the new program and opens it. The adapter's `install()` calls the route; the window's command list has Install Claude Code, Codex, Cursor, Antigravity and Grok (`dock.install.<kind>`, session only like every `dock.` command).

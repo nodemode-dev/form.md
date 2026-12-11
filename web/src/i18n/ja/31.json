@@ -1,0 +1,6 @@
+{
+  "Install {program}": "{program} をインストール",
+  "Installing {program} in a new tab. It opens here when it is done.": "新しいタブで {program} をインストールしています。完了するとここで開きます。",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} はインストール済みです。初回はサインインを求められることがあります。",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} は form.md が動いているコンピューターにまだインストールされていません。ワンクリックでインストールするか、下のコマンドを実行してください。初回はサインインを求められます。"
+}

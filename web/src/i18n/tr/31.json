@@ -1,0 +1,6 @@
+{
+  "Install {program}": "{program} yükle",
+  "Installing {program} in a new tab. It opens here when it is done.": "{program} yeni bir sekmede yükleniyor. Bitince burada açılır.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} yüklü. İlk seferde oturum açmanızı isteyebilir.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program}, form.md'nin çalıştığı bilgisayarda henüz yüklü değil. Tek tıkla oraya yükleyin ya da aşağıdaki komutu çalıştırın; ilk seferde oturum açmanızı ister."
+}

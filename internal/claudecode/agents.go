@@ -94,6 +94,25 @@ func AgentStatus(engineURL string, fresh bool) map[string]AgentInfo {
 	return out
 }
 
+func ForgetPrograms() {
+	agentlookup.Forget()
+	agentCache.Lock()
+	agentCache.out = nil
+	agentCache.Unlock()
+	cache.Lock()
+	cache.at = time.Time{}
+	cache.Unlock()
+}
+
+func installable(kind string) bool {
+	for _, k := range agentlookup.Order {
+		if k == kind {
+			return true
+		}
+	}
+	return false
+}
+
 func codexArgs(engineURL string) []string {
 	return []string{
 		"-c", "mcp_servers." + TabServer + `.url="` + engineURL + `/mcp"`,

@@ -1,0 +1,6 @@
+{
+  "Install {program}": "Nainstalovat {program}",
+  "Installing {program} in a new tab. It opens here when it is done.": "{program} se instaluje na nové kartě. Až bude hotovo, otevře se tady.",
+  "{program} is installed. It may ask you to sign in the first time.": "{program} je nainstalován. Při prvním spuštění se může zeptat na přihlášení.",
+  "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.": "{program} na počítači, kde běží form.md, zatím není. Nainstalujte ho tam jedním kliknutím, nebo spusťte příkaz níže; při prvním spuštění vás požádá o přihlášení."
+}
