@@ -70,7 +70,7 @@ form.md/
 │   │   ├── saml.go                  SAML 2.0 service provider: metadata, start, ACS, account linking, SAML-only
 │   │   ├── invites.go               invitations: create, list, cancel, look up, accept
 │   │   └── module.go                route table for /api/auth, /api/setup, /api/me, invites
-│   ├── claudecode/                  terminals (PTY over WebSocket), Claude Code launch and chat (claude -p stream-json), window command bridge
+│   ├── claudecode/                  terminals (PTY, or ConPTY on Windows, over WebSocket), Claude Code launch and chat (claude -p stream-json), window command bridge
 │   ├── formext/                     Form Extension Contract API 1 host: resolver (port of formext_host.py), /api/extensions routes
 │   ├── collection/                  databases: schema, rows, query stages, formula language, views, forms, CSV, public tables
 │   ├── comment/                     threads, replies, reactions, resolve, mentions, suggested edits
@@ -2842,3 +2842,18 @@ When the dock's ask line sent a prompt to a Claude Code tab already running, the
 - logged: v0.65.0 · 2026-12-11
 
 The start bundle went from 268.7 to 270.2 KB gzip: the interface size module (its own 0.6 KB chunk, shared by the entry and the lazy Preferences, so the size is applied before anything else runs), the zoom and Install commands, the accent ink and the first-visit theme rule. Each has to run at start; the desktop-entry notice and the Settings controls stay in lazy chunks. The budget is 271 KB, leaving 0.8 KB.
+
+## v0.66.0 · terminals on Windows through ConPTY {#conpty-0-66}
+
+### internal/claudecode/console_windows.go · the Windows pseudo console
+- refers-to: internal/claudecode/console.go :: `console`; internal/claudecode/console_unix.go :: `ptyConsole`, `startConsole`; internal/claudecode/console_windows.go :: `conPTY`, `startConsole`, `spawnAttached`, `envBlock`, `watch`, `release`; internal/claudecode/terminal.go :: `Session.con`, `spawn`, `pump`, `Write`, `Resize`, `halt`, `Terminals.Open`; internal/claudecode/module.go :: `kinds`; go.mod :: `golang.org/x/sys`
+- kind: feature
+- logged: v0.66.0 · 2026-12-11
+
+- report: the embedded terminal refused to open on Windows (creack/pty has no Windows console), and `kinds` offered only Chat there, so the shell, Claude Code, Codex, Cursor, Antigravity and Grok tabs and the Install buttons could not be used in the Windows app
+
+A tab's program now runs behind the small `console` interface (read, write, resize, wait, kill, close). `console_unix.go` (`!windows`) is the start the session made before: `nowindow.Command`, `pty.StartWithSize`, `pty.Setsize`, `Process.Kill`, closing the PTY file. `console_windows.go` opens two pipes and a pseudo console (`CreatePseudoConsole` through golang.org/x/sys/windows, BSD-3-Clause, already in go.sum and NOTICES.md, now a direct requirement), starts the program attached to it with `CreateProcess` and an extended startup info holding `PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE`, and composes the command line with `windows.ComposeCommandLine`, the quoting os/exec uses, so the finder's `CmdSafe` checks for words given to cmd.exe still describe what cmd.exe reads. The environment goes as a Unicode block with `SYSTEMROOT` added when missing, as os/exec does. A watcher waits for the program, keeps its exit code and closes the pseudo console, so the output pipe ends and `pump` sees the end as it does with a PTY. `Close` closes the pipes before the pseudo console, so `ClosePseudoConsole` never waits on output nobody reads. A Windows without ConPTY (before Windows 10 1809) gets "the embedded terminal needs Windows 10 version 1809 or newer (ConPTY)" instead of a missing-procedure panic. No `CREATE_NO_WINDOW`: a program attached to a pseudo console opens no window of its own.
+
+`Terminals.Open` no longer refuses Windows and `kinds` lists every kind on every system, so the routes written in v0.65.0 (#suite-0-65: the note file, short names, the typed first prompt, Codex in bare form, the shell's COMSPEC fallback, PowerShell for Install) are now what a Windows tab runs. `Session.total` already counts past the 256 KiB cap, so `typeWhenReady` does not have the full-scrollback problem the sibling FormSocial had.
+
+The server tests that open tabs (internal/server/dock_contract_test.go, antigravity_tabs_test.go) still skip on Windows: their stand-in programs are `#!/bin/sh` scripts. Ran: `go vet ./...`, `GOOS=windows GOARCH=amd64` and `arm64` `go build ./...` and `go vet ./internal/claudecode ./internal/server`, `go test ./internal/claudecode ./internal/agentlookup ./internal/server`, `go mod tidy -diff`, `go run ./tools/notices --check`. Not run: a tab on Windows itself.
