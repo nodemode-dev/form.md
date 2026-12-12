@@ -13,9 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/creack/pty"
 	"github.com/nodemode-ai/form.md/internal/ids"
-	"github.com/nodemode-ai/form.md/internal/nowindow"
 )
 
 const scrollback = 256 * 1024
@@ -32,8 +30,7 @@ type Session struct {
 	argv  []string
 	env   []string
 	mu    sync.Mutex
-	f     *os.File
-	cmd   *exec.Cmd
+	con   console
 	buf   []byte
 	total int
 	subs  map[chan []byte]struct{}
@@ -90,9 +87,6 @@ func loginShell() []string {
 }
 
 func (t *Terminals) Open(owner, title, kind, cwd string, argv, env []string, cols, rows int, shown ...string) (*Session, error) {
-	if runtime.GOOS == "windows" {
-		return nil, errors.New("the embedded terminal needs macOS or Linux; on Windows use form-md claude in a terminal window")
-	}
 	if cwd == "" {
 		cwd, _ = os.UserHomeDir()
 	}
@@ -130,31 +124,28 @@ func clamp(v, lo, hi, def int) uint16 {
 }
 
 func (s *Session) spawn() error {
-	cmd := nowindow.Command(s.argv[0], s.argv[1:]...)
-	cmd.Dir = s.Cwd
-	cmd.Env = s.env
-	f, err := pty.StartWithSize(cmd, &pty.Winsize{Cols: s.cols, Rows: s.rows})
+	con, err := startConsole(s.argv, s.Cwd, s.env, s.cols, s.rows)
 	if err != nil {
 		return err
 	}
 	s.mu.Lock()
-	s.f, s.cmd, s.Alive = f, cmd, true
+	s.con, s.Alive = con, true
 	gen := s.gen
 	s.mu.Unlock()
-	go s.pump(f, cmd, gen)
+	go s.pump(con, gen)
 	return nil
 }
 
-func (s *Session) pump(f *os.File, cmd *exec.Cmd, gen int) {
+func (s *Session) pump(con console, gen int) {
 	chunk := make([]byte, 32*1024)
 	for {
-		n, err := f.Read(chunk)
+		n, err := con.Read(chunk)
 		if n > 0 {
 			data := append([]byte(nil), chunk[:n]...)
 			s.mu.Lock()
 			if s.gen != gen {
 				s.mu.Unlock()
-				_ = cmd.Wait()
+				_ = con.Wait()
 				return
 			}
 			s.buf = append(s.buf, data...)
@@ -174,7 +165,7 @@ func (s *Session) pump(f *os.File, cmd *exec.Cmd, gen int) {
 			break
 		}
 	}
-	_ = cmd.Wait()
+	_ = con.Wait()
 	s.mu.Lock()
 	if s.gen != gen {
 		s.mu.Unlock()
@@ -222,10 +213,10 @@ func (s *Session) Detach(ch chan []byte) {
 
 func (s *Session) Write(p []byte) {
 	s.mu.Lock()
-	f, alive := s.f, s.Alive
+	con, alive := s.con, s.Alive
 	s.mu.Unlock()
-	if alive && f != nil {
-		_, _ = f.Write(p)
+	if alive && con != nil {
+		_, _ = con.Write(p)
 	}
 }
 
@@ -233,8 +224,8 @@ func (s *Session) Resize(cols, rows int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.cols, s.rows = clamp(cols, 10, 500, 100), clamp(rows, 4, 300, 30)
-	if s.Alive && s.f != nil {
-		_ = pty.Setsize(s.f, &pty.Winsize{Cols: s.cols, Rows: s.rows})
+	if s.Alive && s.con != nil {
+		_ = s.con.Resize(s.cols, s.rows)
 	}
 }
 
@@ -252,7 +243,7 @@ func (s *Session) stop() {
 func (s *Session) halt(dropSubs bool) {
 	s.mu.Lock()
 	s.gen++
-	f, cmd := s.f, s.cmd
+	con := s.con
 	if dropSubs {
 		for ch := range s.subs {
 			close(ch)
@@ -261,11 +252,9 @@ func (s *Session) halt(dropSubs bool) {
 	}
 	s.Alive = false
 	s.mu.Unlock()
-	if cmd != nil && cmd.Process != nil {
-		_ = cmd.Process.Kill()
-	}
-	if f != nil {
-		_ = f.Close()
+	if con != nil {
+		_ = con.Kill()
+		_ = con.Close()
 	}
 }
 

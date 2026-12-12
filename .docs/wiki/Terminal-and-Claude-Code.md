@@ -10,7 +10,7 @@ The instance owner, signed in, on a form.md that listens on this computer (`127.
 - **Agents cannot reach it.** Agent tokens never reach it.
 - **Only from the app's own page.** A terminal also attaches only from a page the server itself served (the page's origin must be the request's own host, or `tauri.localhost` for the desktop window), so a page served from another port on the same computer is refused.
 - **Tied to your session.** A terminal tab is attached through the browser session that opened it: signing that session out (here, from another device in **Account settings, Sessions**, or by an admin) detaches it at once, while the shell keeps running for your other sessions.
-- **Not on Windows servers.** Windows servers report that the terminal needs macOS or Linux.
+- **On Windows through ConPTY.** Since v0.66.0 the panel's tabs (the shell, Claude Code, Codex, Cursor, Antigravity, Grok and Install) open on Windows too, in a Windows pseudo console; it needs Windows 10 version 1809 or newer, and an older Windows reports that.
 
 ## The panel
 

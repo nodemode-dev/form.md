@@ -6,7 +6,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## At a glance
 
-**Current version:** v0.65.0 · every version is on [[Releases]]
+**Current version:** v0.66.0 · every version is on [[Releases]]
 
 | | |
 |---|---|
@@ -53,6 +53,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## What's new
 
+- **v0.66.0** opens the terminal panel's tabs on Windows: the shell, Claude Code, Codex, Cursor, Antigravity and Grok tabs and the Install buttons now work in the Windows app, in a Windows pseudo console (ConPTY, Windows 10 version 1809 or newer).
 - **v0.65.0** adds Grok (xAI's Grok Build) as the fifth agent in the terminal panel with a tab of its own, an Install button that runs a missing program's official installer in a tab, Claude Code as the tab the panel opens on, and Chat messages that reach Claude Code on standard input so any sentence can be sent on Windows; an interface size from 50 to 200 % in Preferences, the View menu and Ctrl or Cmd with plus, minus and 0; 26 themes, with FORM-DARK and a coral accent for new users (saved choices stay as they are) and AMOLED Black true black everywhere; the Linux AppImage starting on Wayland desktops and adding itself to the applications menu; a Windows installer that stops a running server first; and the form.md mark on Home's side panel.
 - **v0.64.0** keeps a page that is rewritten often loading by compacting it (comments and suggestions stay on their text and open editors reload it), draws large Mermaid diagrams, opens Mermaid as a preview on a canvas you can pan, zoom and open full screen, and gives a sankey Flows and Nodes tables and a choice of the largest 25, 50 or 100 flows.
 - **v0.63.0** keeps long menus, right-click menus, the breadcrumb's page list and the slash and @ lists to three quarters of the window, with a menu that hangs from the top bar or a toolbar opening under it, and shows a fade and a small pill at the bottom while more rows are below.

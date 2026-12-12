@@ -270,9 +270,6 @@ func (s *Service) kinds(r *http.Request, p *policy.Principal) ([]string, string,
 		}
 		return []string{}, "refused", err.Error()
 	}
-	if runtimeWindows() {
-		return []string{"chat"}, "", ""
-	}
 	return []string{"shell", "claude", "codex", "cursor", "antigravity", "grok", "chat"}, "", ""
 }
 
