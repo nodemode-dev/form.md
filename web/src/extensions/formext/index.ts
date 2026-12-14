@@ -4,7 +4,7 @@ import { t } from "../../engine/i18n";
 import type { Unsubscribe } from "../../engine/state";
 import { simpleDialog } from "../../ui/dialog";
 import { byId, h, ref, setAttr, setText } from "../../ui/dom";
-import { actions, button } from "../../ui/form";
+import { actions, button, chooseFiles } from "../../ui/form";
 import { iconNode } from "../../ui/icons";
 import { type MenuEntry, menuButton, openMenu } from "../../ui/menu";
 import { type Tone, toast } from "../../ui/toast";
@@ -106,18 +106,10 @@ function consent(ext: ExtensionRecord): Promise<boolean> {
 }
 
 function openFiles(accept: string[], multiple: boolean): Promise<{ name: string; type: string; size: number; data: string }[]> {
-  return new Promise((resolve, reject) => {
-    const input = h("input", { attrs: { type: "file" } });
-    if (accept.length) input.accept = accept.join(",");
-    input.multiple = multiple;
-    input.addEventListener("cancel", () => reject(new HostError(ERR.CANCELLED, t("No file was chosen"))));
-    input.addEventListener("change", () => {
-      const files = Array.from(input.files ?? []);
-      if (!files.length) return reject(new HostError(ERR.CANCELLED, t("No file was chosen")));
-      if (files.reduce((n, f) => n + f.size, 0) > OPEN_CAP) return reject(new HostError(ERR.REFUSED, t("The files are larger than 200 MB together")));
-      void Promise.all(files.map(async (f) => ({ name: f.name, type: f.type, size: f.size, data: b64(await f.arrayBuffer()) }))).then(resolve, reject);
-    });
-    input.click();
+  return chooseFiles(accept.join(","), multiple).then((files) => {
+    if (!files.length) throw new HostError(ERR.CANCELLED, t("No file was chosen"));
+    if (files.reduce((n, f) => n + f.size, 0) > OPEN_CAP) throw new HostError(ERR.REFUSED, t("The files are larger than 200 MB together"));
+    return Promise.all(files.map(async (f) => ({ name: f.name, type: f.type, size: f.size, data: b64(await f.arrayBuffer()) })));
   });
 }
 
@@ -150,7 +142,10 @@ async function saveFile(ext: ExtensionRecord, name: string, type: string, data: 
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   const url = URL.createObjectURL(new Blob([bytes], { type }));
   const a = h("a", { attrs: { href: url, download: safe } });
+  a.hidden = true;
+  document.body.append(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
   return { saved: true, name: safe };
 }

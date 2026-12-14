@@ -1,7 +1,7 @@
 import { baseKeymap } from "prosemirror-commands";
 import { keymap } from "prosemirror-keymap";
 import { Fragment, type Node as PMNode, type NodeType } from "prosemirror-model";
-import { EditorState } from "prosemirror-state";
+import { EditorState, Selection } from "prosemirror-state";
 import { EditorView, type NodeView } from "prosemirror-view";
 import { initProseMirrorDoc, prosemirrorToYXmlFragment, redo, undo, yCursorPlugin, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
 import type * as Y from "yjs";
@@ -155,6 +155,7 @@ export class SyncedView implements NodeView {
     const state = EditorState.create({
       schema,
       doc,
+      selection: Selection.findFrom(doc.resolve(0), 1, true) ?? Selection.atStart(doc),
       plugins: [
         ySyncPlugin(frag, mapping ? ({ mapping } as Parameters<typeof ySyncPlugin>[1]) : {}),
         yCursorPlugin(s.awareness, { cursorBuilder, selectionBuilder }),

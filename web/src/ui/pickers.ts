@@ -2,6 +2,7 @@ import type { Engine, FilePurpose } from "../engine";
 import { t } from "../engine/i18n";
 import { byId, h, setAttr } from "./dom";
 import { detailsOpener, errorMessage } from "./errors";
+import { chooseFiles } from "./form";
 import { anchorTo } from "./floating";
 import { GLYPH_NAMES, glyphNode, glyphWords, iconRef, parseIcon, TINTS } from "./glyphs";
 import { iconNode } from "./icons";
@@ -32,22 +33,11 @@ export interface UploadTarget {
 }
 
 export function pickFile(accept: string): Promise<File | null> {
-  return new Promise((resolve) => {
-    const input = h("input", { attrs: { type: "file", accept } });
-    input.addEventListener("change", () => resolve(input.files?.[0] ?? null), { once: true });
-    input.addEventListener("cancel", () => resolve(null), { once: true });
-    input.click();
-  });
+  return chooseFiles(accept, false).then((files) => files[0] ?? null);
 }
 
 export function pickFiles(accept: string, multiple = true): Promise<File[]> {
-  return new Promise((resolve) => {
-    const input = h("input", { attrs: { type: "file", accept } });
-    input.multiple = multiple;
-    input.addEventListener("change", () => resolve(Array.from(input.files ?? [])), { once: true });
-    input.addEventListener("cancel", () => resolve([]), { once: true });
-    input.click();
-  });
+  return chooseFiles(accept, multiple);
 }
 
 export async function uploadPicture(engine: Engine, target: UploadTarget, accept = "image/png,image/jpeg,image/gif,image/webp"): Promise<string | null> {

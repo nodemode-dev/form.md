@@ -42,7 +42,7 @@ func publicCover(sn *snap, r *Row, source string) string {
 	case "none":
 		return ""
 	case "cover":
-		if strings.HasPrefix(r.Cover, "f:") {
+		if strings.HasPrefix(r.Cover, "f:") || strings.HasPrefix(r.Cover, "g:") {
 			return r.Cover
 		}
 		return ""
@@ -50,7 +50,7 @@ func publicCover(sn *snap, r *Row, source string) string {
 		if strings.HasPrefix(r.Thumb, "f:") {
 			return r.Thumb
 		}
-		if strings.HasPrefix(r.Cover, "f:") {
+		if strings.HasPrefix(r.Cover, "f:") || strings.HasPrefix(r.Cover, "g:") {
 			return r.Cover
 		}
 		return ""

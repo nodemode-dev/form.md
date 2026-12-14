@@ -265,6 +265,12 @@ export function renderValue(ctx: DbCtx, p: Property, row: RowData, mode: CellMod
   return "";
 }
 
+export function cardGradient(row: RowData, source: string): string {
+  if (source !== "cover" && source !== "content") return "";
+  const c = row.cover ?? "";
+  return c.startsWith("g:") ? c.slice(2) : "";
+}
+
 export function cardCover(ctx: DbCtx, row: RowData, source: string): string {
   if (source === "none" || !source) return "";
   if (source === "cover") {

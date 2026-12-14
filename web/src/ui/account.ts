@@ -289,7 +289,10 @@ function twoFactorSection(engine: Engine): HTMLElement {
     const download = button(t("Download"), "default", "download");
     download.addEventListener("click", () => {
       const a = h("a", { attrs: { href: URL.createObjectURL(new Blob([text], { type: "text/plain" })), download: "form-md-recovery-codes.txt" } });
+      a.hidden = true;
+      document.body.append(a);
       a.click();
+      a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
     const done = button(t("I have saved them"), "primary");

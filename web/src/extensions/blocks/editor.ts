@@ -1,5 +1,5 @@
 import { Fragment, type Node as PMNode, type ResolvedPos, type Slice } from "prosemirror-model";
-import { EditorState, Plugin, PluginKey } from "prosemirror-state";
+import { EditorState, Plugin, PluginKey, Selection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import { initProseMirrorDoc, relativePositionToAbsolutePosition, yCursorPlugin, ySyncPlugin, ySyncPluginKey, yUndoPlugin } from "y-prosemirror";
 import * as Y from "yjs";
@@ -405,7 +405,7 @@ export class EditorHost implements EditorCtx {
         mapping = null;
       }
     } else doc = schema.topNodeType.createAndFill() as PMNode;
-    const state = EditorState.create({ schema, doc, plugins: this.plugins(s, mapping) });
+    const state = EditorState.create({ schema, doc, selection: Selection.findFrom(doc.resolve(0), 1, true) ?? Selection.atStart(doc), plugins: this.plugins(s, mapping) });
     this.snaps.clear();
     if (!this.ed && this.mount.dataset.page === s.id) {
       for (const el of Array.from(this.mount.querySelectorAll<HTMLElement>(".synced[data-block]"))) this.snaps.set(el.dataset.block ?? "", el.querySelector(".synced__body")?.innerHTML ?? "");

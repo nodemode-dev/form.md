@@ -866,7 +866,7 @@
   display: none;
   block-size: var(--cover-h);
   overflow: hidden;
-  background: var(--surface-2);
+  background-color: var(--surface-2);
 }
 
 .view--page.has-cover .cover {

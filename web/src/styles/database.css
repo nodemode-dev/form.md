@@ -1583,7 +1583,7 @@
 .card__cover {
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: var(--hover);
+  background-color: var(--hover);
 }
 
 .card__cover[hidden] {

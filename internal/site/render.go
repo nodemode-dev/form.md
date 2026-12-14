@@ -314,6 +314,8 @@ func (s *Service) cardHTML(sc *scope, r collection.PublicRow) string {
 	b.WriteString(`<article class="site-card">`)
 	if f, ok := strings.CutPrefix(r.Cover, "f:"); ok {
 		b.WriteString(`<span class="site-card__cover"><img src="` + esc(sc.fileHref(f)) + `" alt="" loading="lazy" decoding="async"></span>`)
+	} else if g, ok := strings.CutPrefix(r.Cover, "g:"); ok {
+		b.WriteString(`<span class="site-card__cover" data-cover="` + esc(g) + `"></span>`)
 	}
 	label := r.Title
 	if label == "" {
