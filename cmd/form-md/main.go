@@ -13,6 +13,7 @@ import (
 
 	formmd "github.com/nodemode-ai/form.md"
 	"github.com/nodemode-ai/form.md/internal/app"
+	"github.com/nodemode-ai/form.md/internal/cloudsync"
 	"github.com/nodemode-ai/form.md/internal/config"
 	"github.com/nodemode-ai/form.md/internal/crypt"
 	"github.com/nodemode-ai/form.md/internal/httpx"
@@ -40,7 +41,7 @@ func run(args []string) int {
 	case "version", "--version", "-v":
 		fmt.Println(app.Version)
 		return 0
-	case "keygen", "encrypt", "backup", "restore", "doctor", "admin":
+	case "keygen", "encrypt", "backup", "restore", "doctor", "admin", "sync":
 		return tool(cmd, args[1:])
 	case "mcp":
 		return bridge(args[1:])
@@ -110,6 +111,14 @@ func serve() int {
 	if replaced > 0 {
 		log.Info("an engine left running by an earlier start was stopped", "pid", replaced)
 	}
+	if pulled, err := cloudsync.PullAtStart(ctx, cfg.DataDir, cfg.KeyFile, app.Version, key, log); err != nil {
+		log.Warn("cloud sync: starting with this device's copy", "err", err)
+	} else if pulled {
+		if key, err = crypt.Load(cfg.DataDir, crypt.KeyPath(cfg.KeyFile), true); err != nil {
+			log.Error("encryption", "err", err)
+			return 2
+		}
+	}
 	unlock, err := ops.Lock(cfg.DataDir)
 	if err != nil {
 		log.Error("data directory", "err", err)
@@ -152,10 +161,14 @@ func serve() int {
 		return 1
 	}
 	ops.OnFlushRequest(ctx, cfg.DataDir, srv.Docs.FlushAll)
+	syncer := &cloudsync.Engine{DataDir: cfg.DataDir, KeyFile: cfg.KeyFile, AtRest: key, Version: app.Version, Log: log, Flush: srv.Docs.FlushAll}
+	srv.Modules = append(srv.Modules, cloudsync.Module{Engine: syncer, Auth: srv.Auth, Audit: srv.Audit})
+	go syncer.Run(ctx)
 	if err := srv.Run(ctx); err != nil {
 		log.Error("server", "err", err)
 		return 1
 	}
+	syncer.Final(ctx)
 	log.Info("stopped cleanly")
 	return 0
 }
@@ -168,6 +181,9 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  doctor                check the data directory, database, files and settings")
 	fmt.Fprintln(w, "  admin reset-owner     set a new password for the instance owner and print it")
 	fmt.Fprintln(w, "  admin set KEY VALUE   change an instance setting, for example https.auto false")
+	fmt.Fprintln(w, "  sync status|now|off   show cloud sync, push a snapshot now, or turn it off")
+	fmt.Fprintln(w, "  sync keep this|cloud  settle a sync conflict: send this device's copy, or use the cloud copy at the next start")
+	fmt.Fprintln(w, "  sync on FOLDER        sync this data directory through a Google Drive, iCloud Drive or other synced folder (server stopped); the passphrase is read from FORMMD_SYNC_PASSPHRASE or asked for")
 	fmt.Fprintln(w, "  keygen                print a new at-rest encryption key")
 	fmt.Fprintln(w, "  encrypt               encrypt a plain data directory with FORMMD_KEY_FILE (server stopped)")
 	fmt.Fprintln(w, "  mcp                   bridge MCP between standard input and output and a form.md server, for Codex and other clients that start a command; a server on this computer that is not running is started")
