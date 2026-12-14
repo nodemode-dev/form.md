@@ -5,7 +5,7 @@ import { byId, h, ref, setAttr, setText } from "./dom";
 import { errorMessage } from "./errors";
 import { type IconName, iconNode } from "./icons";
 import { type MenuEntry, openMenu } from "./menu";
-import { fallbackGlyph, pageIcon, paintIcon } from "./pageicon";
+import { fallbackGlyph, fileUrl, pageIcon, paintIcon } from "./pageicon";
 import { pageMenu } from "./page-actions";
 import { openTeamspaceDialog } from "./teamspace-dialog";
 import { toast } from "./toast";
@@ -510,8 +510,9 @@ export function mountTree(engine: Engine): void {
       const metaText = [formatRelative(p.updated_at), ...p.tags.slice(0, 2).map((x) => `#${x}`)].join("  ");
       setText(meta, metaText);
       const thumb = card.querySelector(".note-card__thumb") as HTMLImageElement;
-      thumb.hidden = !p.thumb;
-      if (p.thumb && thumb.getAttribute("src") !== p.thumb) thumb.src = p.thumb;
+      const thumbSrc = p.thumb.startsWith("f:") ? fileUrl(p.thumb.slice(2)) : p.thumb.startsWith("/") ? p.thumb : "";
+      thumb.hidden = !thumbSrc;
+      if (thumbSrc && thumb.getAttribute("src") !== thumbSrc) thumb.src = thumbSrc;
       if (li !== cursor) noteList.insertBefore(li, cursor);
       else cursor = cursor.nextElementSibling;
     }
