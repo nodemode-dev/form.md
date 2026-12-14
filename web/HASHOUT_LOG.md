@@ -2586,3 +2586,45 @@ The server side and its reasoning are in internal/HASHOUT_LOG.md #cloud-sync-0-6
 Turning on sends `folder`, `passphrase` and `device_name`; a 409 `sync_choose` carries the other computer's head in `data.cloud`, and the tab swaps the setup section for the two choices ("Use the workspace in the folder", or "Replace it with this computer's workspace" behind a confirm). Turning on and Sync now can take a while (scrypt and a full snapshot), so those requests have a 180 s timeout. "Quit and reopen form.md" is shown in the desktop app (`__TAURI_INTERNALS__`, the check dom.ts already uses) and "Restart the server" elsewhere. `cloud` is the `offline` outline with an up and a down arrow, stroke-only like its neighbours. 57 strings in 32.json for all 25 languages.
 
 Checked under 4x CPU and a 150 ms, 200 KB/s network in Chromium: the tab opens to the intro, the setup fills in under it once, and turning on swaps setup for status in one change with no flash. No console errors.
+
+## v0.67.1 · covers, file pickers in the Linux app, and a sweep for the same kind of bug {#covers-0-67-1}
+
+### src/styles/pages.css, src/styles/database.css, src/site/site.css, src/extensions/database/cells.ts, src/extensions/database/views/board.ts · gradient covers
+- refers-to: src/styles/pages.css :: `.cover`; src/styles/database.css :: `.card__cover`; src/site/site.css :: `.site-card__cover`; src/styles/covers.css; src/styles/main.css (import order); src/extensions/database/cells.ts :: `cardGradient`, `cardCover`; src/extensions/database/views/board.ts :: `paintCard`
+- kind: fix
+- logged: v0.67.1 · 2026-12-14
+
+- report: issue #40, picking a gradient or uploading a picture left the cover band flat grey in the Linux app
+
+The gradients are `[data-cover="name"] { background: linear-gradient(...) }` in covers.css, which main.css imports before pages.css (since 0.7.0, when the gradients moved out for the site build). `.cover { background: var(--surface-2) }` has the same specificity and comes later, so its shorthand reset the gradient image to none on every platform, not only Linux. The band, `.card__cover` and `.site-card__cover` now set `background-color` only, the way `.site-cover` already did, so the gradient's image survives and the grey shows only where there is none. Keep it that way for anything that can carry `data-cover`: a later `background` shorthand on the same element wipes the gradient. Board and gallery cards drew only pictures (`cardCover` returns a URL); `cardGradient` gives the gradient name for the Page cover and Page content sources when the row has no picture, and `paintCard` sets `data-cover` and hides the empty img. The published side is in internal/HASHOUT_LOG.md #covers-0-67-1.
+
+### src/ui/form.ts, src/ui/pickers.ts, src/extensions/blocks/media.ts, src/ui/home-view.ts, src/extensions/formext/index.ts, src/ui/page-style.ts, src/ui/account.ts · file pickers and downloads in WebKitGTK
+- refers-to: src/ui/form.ts :: `chooseFiles`; src/ui/pickers.ts :: `pickFile`, `pickFiles`, `uploadPicture`; src/extensions/blocks/media.ts :: `pickFiles`; src/ui/home-view.ts :: `pickImports`; src/extensions/formext/index.ts :: `openFiles`, the save link; src/ui/page-style.ts :: `uploadFont`; src/ui/account.ts :: the recovery codes download
+- kind: fix
+- logged: v0.67.1 · 2026-12-14
+
+The second half of #40: after choosing a file in the system dialog nothing happened, no "Uploading" toast. `pickFile` created an input, clicked it and kept it only in a closure; WebKitGTK may collect such an input while its dialog is open and never deliver `change`. `chooseFiles` appends the input (hidden, class `file-choose`) to body, removes it on `change` or `cancel`, and removes any left from an earlier pick whose `cancel` never came. Every picker goes through it: cover, icon, board picture, CSV import (`pickFile`), file property (`pickFiles`), the image, video, audio and file blocks, Home's Choose files, the extension host's open dialog and the font upload. It lives in form.ts, which is already in the start bundle; a module of its own added a 26th up-front chunk and broke the 271 KB budget. The two downloads that clicked a detached link (recovery codes, an extension's saved file) append it first, like the others. The file dialog's filter itself is the web view's; formvis found WebKitGTK filtering by media type, so a picker whose `accept` lists only extensions may still show fewer files on Linux. None of form.md's pickers depend on an extension without a media type.
+
+### src/ui/form.ts, src/ui/keyboard.ts, src/extensions/blocks/index.ts, src/extensions/database/surface.ts, src/styles/base.css · copying
+- refers-to: src/ui/form.ts :: `copyText`; src/ui/keyboard.ts :: `page.copyLink`; src/extensions/blocks/index.ts :: `page.copyMarkdown`; src/extensions/database/surface.ts :: Copy link to view; src/styles/base.css :: `.copy-buffer`
+- kind: fix
+- logged: v0.67.1 · 2026-12-14
+
+`navigator.clipboard` is missing on a page served over plain http (a server on the LAN) and can refuse in a web view. Copy link threw before its catch, Copy page as Markdown sent the refusal to `reportError` ("Something went wrong") and Copy link to view had no catch at all. All three use `copyText`, which on failure copies through a hidden fixed text area and `execCommand("copy")`, puts focus back, and returns whether it worked; a failure says "Could not copy".
+
+### src/extensions/blocks/editor.ts, src/extensions/blocks/synced.ts · no node selected on open
+- refers-to: src/extensions/blocks/editor.ts :: `EditorState.create` in the session load; src/extensions/blocks/synced.ts :: the mirrored block's state
+- kind: fix
+- logged: v0.67.1 · 2026-12-14
+
+Without a `selection`, ProseMirror starts at `Selection.atStart`, a NodeSelection when the first block has no text (table of contents, picture, divider, embed); `.ProseMirror-selectednode.toc` then drew the accent outline on a page nobody had touched (Quarterly report, Project portfolio, Formula playground, API reference, fresh from a template). The state starts in the first text block (`Selection.findFrom(..., true)`), and at the old start only when the page has no text block.
+
+### src/ui/tree.ts · note card pictures
+- refers-to: src/ui/tree.ts :: the note card paint (`note-card__thumb`)
+- kind: fix
+- logged: v0.67.1 · 2026-12-14
+
+The sidebar's note cards set `src` to `p.thumb` as stored, `f:<id>`, which the content security policy blocked with a console error on every repaint once any page had a picture. It is turned into `/files/<id>` (`fileUrl`) as `cardCover` does; a thumb that is already a path is kept.
+
+### How the sweep ran
+A probe walked every style rule whose selector is only attribute selectors and compared each element it matches with what the rule sets (computed values, normalised through a scratch element); it found the cover and nothing else in the 90 templates. All 90 templates were created and opened, 63 window commands run through POST /api/commands/run, the 45 slash menu entries inserted on fresh pages (files answered with a picture), rows opened in board, gallery, list, calendar, timeline and table views, and the share dialog, search, comments and icon picker opened, collecting console errors, failed requests and screenshots. That found the table of contents outline, the copy paths and the note card picture. Not run: the Linux app itself (no WebKitGTK here) and WebKit in Playwright.
