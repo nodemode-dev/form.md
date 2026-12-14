@@ -100,7 +100,6 @@ type Engine struct {
 	version int64
 	files   string
 	last    string
-	wake    chan struct{}
 }
 
 func statePath(dataDir string) string { return filepath.Join(dataDir, stateName) }
@@ -356,8 +355,9 @@ func (e *Engine) Resolve(ctx context.Context, keep string) (Status, error) {
 
 func (e *Engine) Run(ctx context.Context) {
 	e.mu.Lock()
-	if e.wake == nil {
-		e.wake = make(chan struct{}, 1)
+	left, _ := filepath.Glob(filepath.Join(e.DataDir, ".cloud-sync-*"))
+	for _, p := range left {
+		os.RemoveAll(p)
 	}
 	e.mu.Unlock()
 	if hit := InCloudFolder(e.DataDir); hit != "" {

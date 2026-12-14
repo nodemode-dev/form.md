@@ -59,7 +59,7 @@ Every 5 minutes, and once about 20 seconds after start, the server saves open do
 - Another computer sent a newer snapshot and this computer has not changed: the tab says a newer copy is waiting. It is applied at the next start, never under a running server.
 - Both changed since they last matched: the tab shows a conflict with **Keep this computer's copy** and **Keep the other copy**. Nothing is merged and nothing is lost: the copy not kept stays in a folder on its computer.
 
-When the server stops, it sends one last snapshot if anything changed, so closing the desktop app on one computer and opening it on another carries the latest work.
+When the server stops, it sends one last snapshot if anything changed, so closing the desktop app on one computer and opening it on another carries the latest work. The desktop app gives its server 8 seconds to stop; a snapshot that cannot finish in that time leaves nothing half-written in the folder and is sent at the next start instead.
 
 At startup, before the database opens, a computer that has not changed since it last matched switches to the newest snapshot: it checks the SHA-256, decrypts, verifies the database with an integrity check and swaps the data directory the same way `form-md restore` does. Files that belong to the computer and not to the workspace (the desktop log, the engine claim, the sync settings and `tmp/`) are carried over. If the newest snapshot is still downloading, or iCloud has only a placeholder, the computer starts with its own copy and tries again next time. A snapshot written by a newer version of form.md is not applied by an older one; the tab says to update.
 
