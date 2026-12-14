@@ -6,6 +6,7 @@ import { confirmDialog } from "../../ui/dialog";
 import { h, setAttr, setText } from "../../ui/dom";
 import { iconNode } from "../../ui/icons";
 import { type MenuEntry, openMenu } from "../../ui/menu";
+import { copyText } from "../../ui/form";
 import { toast } from "../../ui/toast";
 import { openAutomations } from "./automations";
 import type { DbCtx } from "./cells";
@@ -541,7 +542,7 @@ export function mountDatabase(engine: Engine, host: HTMLElement, colId: string, 
       icon: "link",
       run: () => {
         const url = `${location.origin}/p/${colId}?v=${activeId}`;
-        void navigator.clipboard.writeText(url).then(() => toast({ id: "copied", tone: "success", message: t("Link copied") }));
+        void copyText(url).then((ok) => toast(ok ? { id: "copied", tone: "success", message: t("Link copied") } : { id: "copied", tone: "danger", message: t("Could not copy") }));
       },
     });
     if (o.inline) entries.push({ label: t("Open as full page"), icon: "expand", run: () => engine.openPage(colId) });

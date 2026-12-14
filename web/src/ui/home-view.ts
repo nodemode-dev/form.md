@@ -3,6 +3,7 @@ import { formatRelative, searchFold, searchHit } from "../engine/format";
 import { plural, t } from "../engine/i18n";
 import { simpleDialog } from "./dialog";
 import { h, ref, setAttr, setText } from "./dom";
+import { chooseFiles } from "./form";
 import { fallbackGlyph, pageIcon, paintIcon } from "./pageicon";
 import type { StarterSummary, TemplateCatalog } from "./templates-dialog";
 
@@ -261,10 +262,8 @@ export function mountHome(engine: Engine): void {
       pick.dispatchEvent(new Event("change"));
     }, engine.reportError);
   };
-  const chooseFiles = () => {
-    const input = h("input", { attrs: { type: "file", multiple: "", accept: ACCEPT } });
-    input.addEventListener("change", () => handFiles(Array.from(input.files ?? [])));
-    input.click();
+  const pickImports = () => {
+    void chooseFiles(ACCEPT, true).then((files) => files.length && handFiles(files));
   };
   const pasteText = () =>
     simpleDialog(
@@ -319,7 +318,7 @@ export function mountHome(engine: Engine): void {
     setSide(false);
     sideToggle.focus();
   });
-  ref("home-choose").addEventListener("click", chooseFiles);
+  ref("home-choose").addEventListener("click", pickImports);
   ref("home-paste").addEventListener("click", pasteText);
   material.addEventListener("dragover", (e) => {
     if (!e.dataTransfer?.types.includes("Files")) return;

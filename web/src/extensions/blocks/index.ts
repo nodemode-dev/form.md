@@ -2,6 +2,7 @@ import { redo, undo } from "y-prosemirror";
 import type { Engine } from "../../engine";
 import { t } from "../../engine/i18n";
 import type { Unsubscribe } from "../../engine/state";
+import { copyText } from "../../ui/form";
 import { toast } from "../../ui/toast";
 import type { Extension } from "../registry";
 import { type BlockKind, duplicateBlock, markCommand, moveBlock, toggleCheck, turnInto } from "./commands";
@@ -210,10 +211,7 @@ function setup(engine: Engine): void {
         const v = host?.view();
         if (!v) return;
         const md = new MarkdownWriter((id) => engine.pages.get(id)?.title ?? "").doc(v.state.doc.content);
-        void navigator.clipboard
-          ?.writeText(md)
-          .then(() => toast({ id: "copy-md", tone: "success", message: t("Markdown copied") }))
-          .catch(engine.reportError);
+        void copyText(md).then((ok) => toast(ok ? { id: "copy-md", tone: "success", message: t("Markdown copied") } : { id: "copy-md", tone: "danger", message: t("Could not copy") }));
       },
     }),
     keymap.register({ id: "page.copyMarkdown", command: "page.copyMarkdown", chords: ["mod+shift+c"], scope: "global", whileTyping: true }),

@@ -5,6 +5,7 @@ import { newBlockId, schema } from "../../engine/doc/schema";
 import type { FileInfo } from "../../engine";
 import { t } from "../../engine/i18n";
 import { h, setText } from "../../ui/dom";
+import { chooseFiles } from "../../ui/form";
 import { iconNode } from "../../ui/icons";
 import type { EditorCtx } from "./context";
 import { type UploadMeta, uploadKey, uploadPos } from "./plugins";
@@ -110,14 +111,8 @@ export function uploadFiles(ctx: EditorCtx, view: EditorView, files: File[], at?
 }
 
 export function pickFiles(ctx: EditorCtx, view: EditorView, accept: string, at?: number): void {
-  const input = h("input", { attrs: { type: "file", accept, multiple: "multiple" } });
-  input.hidden = true;
   const where = at ?? view.state.selection.from;
-  input.addEventListener("change", () => {
-    const files = Array.from(input.files ?? []);
-    input.remove();
+  void chooseFiles(accept, true).then((files) => {
     if (files.length) uploadFiles(ctx, view, files, where);
   });
-  document.body.append(input);
-  input.click();
 }

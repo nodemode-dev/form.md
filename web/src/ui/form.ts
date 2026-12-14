@@ -167,6 +167,40 @@ export async function copyText(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    return false;
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const area = h("textarea", { class: "copy-buffer", attrs: { readonly: "", "aria-hidden": "true", tabindex: "-1" } });
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    area.remove();
+    prev?.focus({ preventScroll: true });
+    return ok;
   }
+}
+
+export function chooseFiles(accept: string, multiple: boolean): Promise<File[]> {
+  for (const old of Array.from(document.querySelectorAll("input.file-choose"))) old.remove();
+  return new Promise((resolve) => {
+    const input = h("input", { class: "file-choose", attrs: { type: "file" } });
+    input.hidden = true;
+    if (accept) input.accept = accept;
+    input.multiple = multiple;
+    let done = false;
+    const finish = (files: File[]) => {
+      if (done) return;
+      done = true;
+      input.remove();
+      resolve(files);
+    };
+    input.addEventListener("change", () => finish(Array.from(input.files ?? [])), { once: true });
+    input.addEventListener("cancel", () => finish([]), { once: true });
+    document.body.append(input);
+    input.click();
+  });
 }

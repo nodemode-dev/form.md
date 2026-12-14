@@ -3,6 +3,7 @@ import { t } from "../engine/i18n";
 import type { Unsubscribe } from "../engine/state";
 import type { PageStyle, StylePreset } from "../engine/types";
 import { setAttr } from "./dom";
+import { chooseFiles } from "./form";
 import { openPrompt } from "../extensions/blocks/popover";
 import { type MenuEntry, openMenu } from "./menu";
 
@@ -66,13 +67,7 @@ export function syncFonts(engine: Engine, workspaceId: string): void {
 }
 
 async function uploadFont(engine: Engine, p: Page): Promise<void> {
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = ".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf";
-  const file = await new Promise<File | null>((resolve) => {
-    input.addEventListener("change", () => resolve(input.files?.[0] ?? null), { once: true });
-    input.click();
-  });
+  const file = (await chooseFiles(".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf", false))[0] ?? null;
   if (!file) return;
   const up = await engine.api.files.upload(file, "font", { workspace_id: p.workspace_id, name: file.name });
   const family = file.name.replace(/\.(woff2?|ttf|otf)$/i, "").replace(/[^\p{L}\p{N} ._-]+/gu, " ").trim().slice(0, 60) || "Font";

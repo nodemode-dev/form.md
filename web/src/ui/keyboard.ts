@@ -2,6 +2,7 @@ import type { Engine, Scope } from "../engine";
 import { t } from "../engine/i18n";
 import { editorHost } from "../extensions/blocks";
 import { isTypingTarget } from "./dom";
+import { copyText } from "./form";
 import { closeTop, hasLayers, hasModal } from "./layers";
 import { toast } from "./toast";
 
@@ -82,10 +83,7 @@ function registerFinder(engine: Engine): void {
     run: () => {
       const id = openPageId(engine);
       if (!id) return;
-      void navigator.clipboard.writeText(`${location.origin}/p/${id}`).then(
-        () => toast({ tone: "success", message: t("Link copied") }),
-        () => toast({ tone: "danger", message: t("Could not copy") }),
-      );
+      void copyText(`${location.origin}/p/${id}`).then((ok) => toast(ok ? { tone: "success", message: t("Link copied") } : { tone: "danger", message: t("Could not copy") }));
     },
   });
   keymap.register({ id: "palette.open", command: "palette.open", chords: ["mod+shift+p"], scope: "global", whileTyping: true });
