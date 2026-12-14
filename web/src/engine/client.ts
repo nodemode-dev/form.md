@@ -1,5 +1,6 @@
 import { type FetchFn, request, stream, upload } from "./api";
 import type {
+  CloudSyncStatus,
   TunnelStatus,
   AccessWorkspace,
   AdminUser,
@@ -421,6 +422,11 @@ export function createClient(f: FetchFn) {
       tunnel: () => get<TunnelStatus>("/api/admin/tunnel"),
       tunnelStart: () => post<TunnelStatus>("/api/admin/tunnel/start"),
       tunnelStop: () => post<TunnelStatus>("/api/admin/tunnel/stop"),
+      cloudSync: () => get<CloudSyncStatus>("/api/admin/sync"),
+      cloudSyncOn: (body: { folder: string; passphrase: string; device_name: string; choice?: "this" | "cloud" }) => request<CloudSyncStatus>(f, "POST", "/api/admin/sync", body, 180000),
+      cloudSyncNow: () => request<CloudSyncStatus>(f, "POST", "/api/admin/sync/now", {}, 180000),
+      cloudSyncResolve: (keep: "this" | "cloud") => request<CloudSyncStatus>(f, "POST", "/api/admin/sync/resolve", { keep }, 180000),
+      cloudSyncOff: () => request<CloudSyncStatus>(f, "DELETE", "/api/admin/sync"),
       users: () => get<{ users: AdminUser[] }>("/api/admin/users"),
       createUser: (body: { name: string; email: string; password: string; admin: boolean }) => post<{ id: string }>("/api/admin/users", body),
       setAccess: (userId: string, workspaceId: string, role: WorkspaceRole | "") =>

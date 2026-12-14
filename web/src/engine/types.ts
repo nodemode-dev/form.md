@@ -1197,6 +1197,34 @@ export interface Rules {
   can_edit: boolean;
 }
 
+export interface CloudSyncMark {
+  device: string;
+  name: string;
+  at: number;
+  head: string;
+}
+
+export interface CloudSyncStatus {
+  enabled: boolean;
+  folder?: string;
+  device_name?: string;
+  interval_min?: number;
+  state: "off" | "synced" | "conflict" | "newer" | "restart" | "waiting" | "error";
+  last_push?: number;
+  last_pull?: number;
+  last_check?: number;
+  last_error?: string;
+  conflict?: CloudSyncMark;
+  newer?: CloudSyncMark;
+  pull_on_start?: boolean;
+  kept?: string;
+  devices: { name: string; this: boolean; at: number; latest: boolean }[];
+  providers: { id: string; name: string; root: string; folder: string }[];
+  data_in_cloud?: string;
+  encrypted: boolean;
+  busy: boolean;
+}
+
 export interface TunnelStatus {
   socket: string;
   mode: "off" | "quick" | "token";
