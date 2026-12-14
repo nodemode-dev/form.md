@@ -33,6 +33,7 @@ This wiki is for the people who install and run an instance and for the people w
 - Sign people in through Auth0: [[Auth0]]
 - Sending mail through SMTP, Gmail or Microsoft 365: [[Mail]]
 - Back up and restore: [[Backup-and-restore]]
+- Keep one workspace on several computers through Google Drive or iCloud Drive: [[Cloud-sync]]
 - Health checks, the data directory, logs, updates, memory, fail2ban and upgrades: [[Operations]]
 
 ### Use it

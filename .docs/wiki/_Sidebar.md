@@ -14,6 +14,7 @@
 - [[Tunnel]]
 - [[Mail]]
 - [[Backup-and-restore]]
+- [[Cloud-sync]]
 - [[Operations]]
 
 **Using it**

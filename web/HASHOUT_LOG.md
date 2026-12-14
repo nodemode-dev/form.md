@@ -110,6 +110,7 @@ web/
     │   ├── workspace-agents.ts      workspace settings: custom agents, editor, runs
     │   ├── account-agents.ts        account settings: connect snippets, skill download, connected apps, runs
     │   ├── admin-ai.ts              instance settings: AI providers, allow-list, defaults, limit, usage
+    │   ├── admin-sync.ts            instance settings: Cloud sync (folder, passphrase, devices, conflicts), owner only
     │   ├── discussion.ts            page-level discussion under the title
     │   ├── mode-switch.ts           Editing, Suggesting and Viewing switch
     │   ├── inbox-view.ts            inbox route
@@ -2572,3 +2573,16 @@ Home's side panel (the Templates panel on the right) starts with FormDeck's side
 - logged: v0.65.0 · 2026-12-11
 
 Found in the 75 % and 150 % check: at 6ch the number box clipped 100 and 150 to "10" and "15" once its padding and spin buttons were counted. It is 10ch wide.
+
+## v0.67.0 · Cloud sync in Admin settings {#cloud-sync-0-67}
+
+### src/ui/admin-sync.ts, src/ui/admin.ts, src/engine/client.ts, src/engine/types.ts, src/ui/icons.ts · the Cloud sync tab
+- refers-to: src/ui/admin-sync.ts :: `cloudSyncTab`, `paint`, `buildPlaces`, `enable`; src/ui/admin.ts :: `mountAdmin`; src/engine/client.ts :: `admin.cloudSync`, `cloudSyncOn`, `cloudSyncNow`, `cloudSyncResolve`, `cloudSyncOff`; src/engine/types.ts :: `CloudSyncStatus`, `CloudSyncMark`; src/ui/icons.ts :: `cloud`; src/i18n/*/32.json
+- kind: feature
+- logged: v0.67.0 · 2026-12-14
+
+The server side and its reasoning are in internal/HASHOUT_LOG.md #cloud-sync-0-67. The tab sits between AI and About and is visible only to the owner, matching the routes. Every node is built once in `render`: the setup section, the "folder already holds a workspace" section and the status section start hidden and `paint` only toggles `hidden` and sets text, so a refresh never rebuilds the panel. The folder choices are built once, on the first answer, because the detected folders come from the server; until then only the intro shows, and the rest appears below it in one step without moving it. Devices go through `reconcile`, keyed by name. While the tab is open and sync is on, it re-reads the status every 30 s; the interval stops itself once the panel leaves the document.
+
+Turning on sends `folder`, `passphrase` and `device_name`; a 409 `sync_choose` carries the other computer's head in `data.cloud`, and the tab swaps the setup section for the two choices ("Use the workspace in the folder", or "Replace it with this computer's workspace" behind a confirm). Turning on and Sync now can take a while (scrypt and a full snapshot), so those requests have a 180 s timeout. "Quit and reopen form.md" is shown in the desktop app (`__TAURI_INTERNALS__`, the check dom.ts already uses) and "Restart the server" elsewhere. `cloud` is the `offline` outline with an up and a down arrow, stroke-only like its neighbours. 57 strings in 32.json for all 25 languages.
+
+Checked under 4x CPU and a 150 ms, 200 KB/s network in Chromium: the tab opens to the intro, the setup fills in under it once, and turning on swaps setup for status in one change with no flash. No console errors.
