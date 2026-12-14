@@ -3,6 +3,7 @@ import type { AccessWorkspace, AdminUser, BreakGlassGrant, DeletionPlan, Engine,
 import { formatDate, formatDateTime, formatRelative } from "../engine/format";
 import { plural, t } from "../engine/i18n";
 import { aiTab } from "./admin-ai";
+import { cloudSyncTab } from "./admin-sync";
 import { avatar, updateAvatar } from "./avatar";
 import { confirmDialog, confirmTyped, overlayDialog, simpleDialog, type Tab } from "./dialog";
 import { disclosure } from "./disclosure";
@@ -1062,6 +1063,7 @@ export function mountAdmin(engine: Engine): void {
     usersTab(engine),
     workspacesTab(engine),
     aiTab(engine),
+    cloudSyncTab(engine),
     aboutTab(engine),
   ]);
 }

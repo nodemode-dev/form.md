@@ -30,6 +30,8 @@ func tool(cmd string, args []string) int {
 		return 1
 	}
 	switch cmd {
+	case "sync":
+		return syncTool(ctx, cfg, args)
 	case "backup":
 		if len(args) != 1 {
 			fmt.Fprintln(os.Stderr, "usage: form-md backup FILE")

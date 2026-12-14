@@ -129,4 +129,4 @@ docker start form-md
 
 ## Related
 
-[[Operations]] · [[Encryption]] · [[Install]]
+[[Operations]] · [[Encryption]] · [[Install]] · [[Cloud-sync]]
