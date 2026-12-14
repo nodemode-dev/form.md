@@ -4,7 +4,7 @@ import { byId, h, setAttr, setText } from "../../../ui/dom";
 import { iconNode } from "../../../ui/icons";
 import { reconcile } from "../../../ui/list";
 import { type MenuEntry, openMenu } from "../../../ui/menu";
-import { cardCover, optionChip, paintCell } from "../cells";
+import { cardCover, cardGradient, optionChip, paintCell } from "../cells";
 import { editCell } from "../editors";
 import { openPanel } from "../panel";
 import { asList, computed, formatCalc } from "../props";
@@ -43,9 +43,12 @@ export function cardProps(host: ViewHost, ctx: ReturnType<ViewHost["ctx"]>): Pro
 export function paintCard(card: HTMLElement, row: RowData, ctx: ReturnType<ViewHost["ctx"]>, props: Property[], coverSource: string): void {
   const cover = card.querySelector<HTMLElement>(".card__cover");
   const src = cardCover(ctx, row, coverSource);
+  const gradient = src ? "" : cardGradient(row, coverSource);
   if (cover) {
-    cover.hidden = !src;
+    cover.hidden = !src && !gradient;
+    setAttr(cover, "data-cover", gradient || null);
     const img = cover.querySelector("img");
+    if (img) img.hidden = !src;
     if (src && img && img.getAttribute("src") !== src) img.src = src;
   }
   const title = card.querySelector<HTMLElement>(".card__title");

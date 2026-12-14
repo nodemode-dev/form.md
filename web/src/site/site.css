@@ -379,7 +379,7 @@ a.site-crumb:hover {
   display: block;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: var(--hover);
+  background-color: var(--hover);
 }
 
 .site-gallery[data-size="large"] .site-card__cover {
