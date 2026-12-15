@@ -7,7 +7,18 @@ import { iconNode } from "./icons";
 import { reconcile } from "./list";
 import { toast } from "./toast";
 
-const KIND_LABEL: Record<string, string> = { anthropic: "Anthropic", openai: "OpenAI", gemini: "Google Gemini", compatible: "OpenAI-compatible" };
+const KIND_LABEL: Record<string, string> = {
+  "opencode-zen": "OpenCode",
+  "opencode-go": "OpenCode Go",
+  anthropic: "Anthropic",
+  openai: "OpenAI",
+  xai: "xAI",
+  gemini: "Google",
+  openrouter: "OpenRouter",
+  ollama: "Ollama",
+  lmstudio: "LM Studio",
+  compatible: "Your own (OpenAI-compatible)",
+};
 
 type Row = AIProvider["models"][number] & { provider: string };
 
@@ -73,9 +84,9 @@ export function aiTab(engine: Engine): Tab {
       const providers = section(t("Providers"));
       providers.append(provList, noProv, provStatus.el);
 
-      const kind = select<string>(Object.entries(KIND_LABEL) as [string, string][], "anthropic");
+      const kind = select<string>(Object.entries(KIND_LABEL) as [string, string][], "opencode-zen");
       const name = input({ name: "ai-name", placeholder: t("for example Company Anthropic") });
-      const base = input({ name: "ai-base", placeholder: "https://api.anthropic.com" });
+      const base = input({ name: "ai-base", placeholder: "https://opencode.ai/inference/openai/v1" });
       const key = input({ type: "password", name: "ai-key", autocomplete: "off" });
       const add = button(t("Add provider"), "primary", "plus", "submit");
       const addStatus = status();

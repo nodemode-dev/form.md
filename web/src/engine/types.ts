@@ -135,7 +135,7 @@ export interface AIAsk {
 
 export interface AIProvider {
   id: string;
-  kind: "anthropic" | "openai" | "gemini" | "compatible";
+  kind: "opencode-zen" | "opencode-go" | "anthropic" | "openai" | "xai" | "gemini" | "openrouter" | "ollama" | "lmstudio" | "compatible";
   name: string;
   base_url: string;
   has_key: boolean;
@@ -151,6 +151,7 @@ export interface AIAdmin {
   providers: AIProvider[];
   usage: { model: string; calls: number; input: number; output: number }[];
   kinds: Record<string, string>;
+  presets: { id: string; name: string; base_url: string; kind: string; local: boolean }[];
 }
 
 export interface AgentChat {
