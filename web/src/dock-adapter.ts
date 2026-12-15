@@ -2,7 +2,7 @@ import "./dock/dock.css";
 import type { DockAdapter, DockAgentStatus, DockChannel, DockChatEngine, DockChatEvent, DockChatHandlers, DockErrorKind, DockKind, DockLegacy, DockProgramStatus, DockTerminal } from "./dock/adapter";
 import { onAndroid } from "./android";
 import { Dock } from "./dock/dock";
-import { providersTab, termuxTab } from "./dock-tabs";
+import { ollamaTab, providersTab, termuxTab } from "./dock-tabs";
 import type { Engine } from "./engine";
 import { ApiError, request, stream } from "./engine/api";
 import { formatRelative } from "./engine/format";
@@ -187,7 +187,7 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
     fonts ??= document.fonts.load(`13px ${monoFamily()}`).catch(() => []);
     return fonts;
   };
-  const ownTabs = android ? [providersTab(engine), termuxTab()] : [providersTab(engine)];
+  const ownTabs = android ? [providersTab(engine), ollamaTab(), termuxTab()] : [providersTab(engine)];
   const programs = async (): Promise<DockAgentStatus<Fourth> | null> => {
     if (android) return {};
     try {

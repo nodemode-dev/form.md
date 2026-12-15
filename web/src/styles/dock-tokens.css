@@ -181,6 +181,19 @@
   gap: var(--space-2);
 }
 
-:root[data-titlebar="menus"]:not([data-form="desktop"]) .ft-dock .dock-own .btn {
+.ft-dock .dock-own__address {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ft-dock .dock-own__address label {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
+}
+
+:root[data-titlebar="menus"]:not([data-form="desktop"]) .ft-dock .dock-own .btn,
+:root[data-titlebar="menus"]:not([data-form="desktop"]) .ft-dock .dock-own .input {
   min-block-size: var(--hit-touch);
 }

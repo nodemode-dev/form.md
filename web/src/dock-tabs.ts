@@ -3,8 +3,9 @@ import type { DockAppTab } from "./dock/adapter";
 import { dockIcon } from "./dock/icons";
 import type { Engine } from "./engine";
 import { request } from "./engine/api";
-import { t } from "./engine/i18n";
+import { plural, t } from "./engine/i18n";
 import { h, setText } from "./ui/dom";
+import { input } from "./ui/form";
 
 interface Models { enabled: boolean; default: string; models: { ref: string; label: string; provider: string }[] }
 
@@ -29,6 +30,111 @@ export function providersTab(engine: Engine): DockAppTab {
       };
       settings.hidden = engine.commands.get("admin.open")?.enabled?.() === false;
       load();
+    },
+  };
+}
+
+interface Admin { default_model: string; providers: { id: string; kind: string; base_url: string; models: { model: string; label: string }[] }[] }
+
+const toBase = (typed: string): string => {
+  let a = typed.trim().replace(/\/+$/, "");
+  if (a && !/^https?:\/\//i.test(a)) a = `http://${a}`;
+  return a && !/\/v1$/.test(a) ? `${a}/v1` : a;
+};
+
+const shown = (base: string): string => base.replace(/\/v1$/, "");
+
+export function ollamaTab(): DockAppTab {
+  return {
+    id: "ollama-address",
+    label: "Ollama",
+    icon: dockIcon("ollama", 14),
+    mount: (host) => {
+      const address = input({ name: "ollama-address", type: "url", placeholder: "http://192.168.1.20:11434", autocomplete: "off", inputmode: "url" });
+      address.id = "dock-ollama-address";
+      const show = h("button", { class: "btn btn--sm", attrs: { type: "submit" }, text: t("Show its models") });
+      const form = h("form", { class: "dock-own__address" }, h("label", { attrs: { for: address.id }, text: t("Server address") }), address, show);
+      const say = h("p", { class: "muted", attrs: { "aria-live": "polite" }, text: t("Ollama on a computer on your network, or in Termux on this device, is reached by its address.") });
+      const list = h("div", { class: "dock-own__list" });
+      const rows = new Map<string, { row: HTMLElement; use: HTMLButtonElement }>();
+      host.append(h("div", { class: "dock-own" }, form, say, list));
+      let id = "";
+      const paint = (a: Admin): number => {
+        const p = a.providers.find((x) => x.id === id);
+        const models = p?.models ?? [];
+        const keep = new Set(models.map((m) => m.model));
+        for (const [model, r] of rows) {
+          if (!keep.has(model)) {
+            r.row.remove();
+            rows.delete(model);
+          }
+        }
+        for (const m of models) {
+          let r = rows.get(m.model);
+          if (!r) {
+            const use = h("button", { class: "btn btn--sm", attrs: { type: "button" } });
+            use.addEventListener("click", () => void choose(m.model));
+            r = { row: h("div", { class: "dock-own__agent" }, h("span", { class: "dock-own__name", text: m.label || m.model }), use), use };
+            rows.set(m.model, r);
+            list.append(r.row);
+          }
+          const on = a.default_model === `${id}:${m.model}`;
+          setText(r.use, on ? t("In use") : t("Use"));
+          r.use.disabled = on;
+        }
+        return models.length;
+      };
+      const fail = (e: unknown): void => setText(say, e instanceof Error ? e.message : String(e));
+      const choose = async (model: string): Promise<void> => {
+        try {
+          await request(fetch, "PUT", `/api/admin/ai/providers/${encodeURIComponent(id)}/models`, { model, enabled: true });
+          await request(fetch, "PUT", "/api/admin/ai", { enabled: true, default_model: `${id}:${model}` });
+          paint(await request<Admin>(fetch, "GET", "/api/admin/ai"));
+          setText(say, t("The AI tools in form.md now answer with {model}.", { model }));
+        } catch (e) {
+          fail(e);
+        }
+      };
+      const check = async (): Promise<void> => {
+        const base = toBase(address.value);
+        if (!base) return;
+        setText(say, t("Asking Ollama at {address}.", { address: shown(base) }));
+        show.disabled = true;
+        try {
+          const before = await request<Admin>(fetch, "GET", "/api/admin/ai");
+          const p = before.providers.find((x) => x.kind === "ollama");
+          let answered = true;
+          if (!p) {
+            const made = await request<{ id: string; warning?: string }>(fetch, "POST", "/api/admin/ai/providers", { kind: "ollama", base_url: base }, 45000);
+            id = made.id;
+            answered = !made.warning;
+          } else {
+            id = p.id;
+            if (p.base_url !== base) await request(fetch, "PATCH", `/api/admin/ai/providers/${encodeURIComponent(id)}`, { base_url: base });
+            answered = await request(fetch, "POST", `/api/admin/ai/providers/${encodeURIComponent(id)}/refresh`, undefined, 45000).then(() => true, () => false);
+          }
+          const n = paint(await request<Admin>(fetch, "GET", "/api/admin/ai"));
+          address.value = shown(base);
+          setText(say, !answered ? t("Nothing answers at {address}. Start Ollama there, or change the address.", { address: shown(base) })
+            : n ? plural(n, "Ollama at {address} has {count} model. Choose it for the AI tools.", "Ollama at {address} has {count} models. Choose the one the AI tools use.", { address: shown(base) })
+              : t("Ollama at {address} has no models yet. Run ollama pull there, then show its models again.", { address: shown(base) }));
+        } catch (e) {
+          fail(e);
+        } finally {
+          show.disabled = false;
+        }
+      };
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        void check();
+      });
+      void request<Admin>(fetch, "GET", "/api/admin/ai").then((a) => {
+        const p = a.providers.find((x) => x.kind === "ollama");
+        if (!p) return;
+        id = p.id;
+        address.value = shown(p.base_url);
+        paint(a);
+      }, fail);
     },
   };
 }
