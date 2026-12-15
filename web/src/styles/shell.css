@@ -38,6 +38,17 @@
   --titlebar-h: 32px;
 }
 
+:root[data-form="tablet"],
+:root[data-form="phone"] {
+  --row: 40px;
+}
+
+:root[data-form="tablet"] .icon-btn,
+:root[data-form="phone"] .icon-btn {
+  min-inline-size: 36px;
+  min-block-size: 36px;
+}
+
 .titlebar__icon {
   inline-size: 16px;
   block-size: 16px;

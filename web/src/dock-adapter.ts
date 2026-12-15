@@ -1,6 +1,8 @@
 import "./dock/dock.css";
 import type { DockAdapter, DockAgentStatus, DockChannel, DockChatEngine, DockChatEvent, DockChatHandlers, DockErrorKind, DockKind, DockLegacy, DockProgramStatus, DockTerminal } from "./dock/adapter";
+import { onAndroid } from "./android";
 import { Dock } from "./dock/dock";
+import { providersTab, termuxTab } from "./dock-tabs";
 import type { Engine } from "./engine";
 import { ApiError, request, stream } from "./engine/api";
 import { formatRelative } from "./engine/format";
@@ -170,8 +172,9 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
     closeReserved();
     throw e;
   }
-  const kinds = KINDS.filter((k) => avail.kinds.includes(k));
-  if (!kinds.length) {
+  const android = onAndroid();
+  const kinds = android ? [] : KINDS.filter((k) => avail.kinds.includes(k));
+  if (!kinds.length && !android) {
     closeReserved();
     throw new Error(t(OFF));
   }
@@ -184,7 +187,9 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
     fonts ??= document.fonts.load(`13px ${monoFamily()}`).catch(() => []);
     return fonts;
   };
+  const ownTabs = android ? [providersTab(engine), termuxTab()] : [providersTab(engine)];
   const programs = async (): Promise<DockAgentStatus<Fourth> | null> => {
+    if (android) return {};
     try {
       const r = await request<Partial<Record<"claude" | "codex" | "cursor" | Fourth, DockProgramStatus & { finding?: string; said?: string }>>>(fetchFn, "GET", "/api/dock/agents");
       const out: DockAgentStatus<Fourth> = {};
@@ -427,7 +432,7 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
     },
     isDockChord: () => false,
     chordLabel: () => engine.keymap.chordFor("dock.toggle")?.join("+") ?? "",
-    tabs: () => ({ builtin: kinds }),
+    tabs: () => ({ builtin: kinds, own: ownTabs }),
     classes: { iconButton: "icon-btn", button: "btn btn--sm", primaryButton: "btn--primary", input: "input", select: "select", note: "muted" },
     t: (_key, english) => t(english),
     onTheme: (handler) => {

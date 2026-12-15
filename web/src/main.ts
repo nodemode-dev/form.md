@@ -22,6 +22,7 @@ import { errorMessage } from "./ui/errors";
 import { prefetchPageDialogs } from "./ui/page-actions";
 import { mountPageView } from "./ui/page-view";
 import { mountTitlebar } from "./ui/titlebar";
+import { acceptIncoming, onAndroid } from "./android";
 import { mountHome, mountRoutes } from "./ui/routes";
 import { mountSession } from "./ui/session";
 import { toast } from "./ui/toast";
@@ -153,6 +154,7 @@ async function start(): Promise<void> {
       if (e instanceof ApiError && e.code === "network") void live.health.check();
       else toast({ id: "error", tone: "danger", message: errorMessage(e) });
     });
+    if (onAndroid()) acceptIncoming((files) => void import("./ui/transfer-dialog").then((m) => m.openImport(live, { workspaceId: live.state.get("workspaceId"), files }), live.reportError));
     mountRoutes(engine);
     mountSession(engine);
     mountTree(engine);
