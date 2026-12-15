@@ -93,6 +93,8 @@ class Engine(private val context: Context) {
             val said = tail.lastOrNull { it.isNotEmpty() } ?: "it gave no address"
             throw IllegalStateException(said)
         }
+        if (!started.isAlive) throw IllegalStateException("its server stopped as it started")
+        EngineProvider.publish(origin, key, "/mcp")
         worker.execute {
             runCatching { while (lines.readLine() != null) Unit }
             runCatching { started.waitFor() }
@@ -115,9 +117,13 @@ class Engine(private val context: Context) {
         if (starting) return
         starting = true
         Thread({
-            val result = runCatching { launch() }
-            result.onSuccess { EngineProvider.publish(it.origin, it.key, "/mcp") }.onFailure { EngineProvider.clear() }
+            val launched = runCatching { launch() }
+            val ran = process
+            launched.onFailure { EngineProvider.clear() }
             main.post {
+                val result = if (launched.isSuccess && (process !== ran || ran?.isAlive != true)) {
+                    Result.failure(IllegalStateException("its server stopped as it started"))
+                } else launched
                 outcome = result.takeIf { it.isSuccess }
                 starting = false
                 val calls = waiting.toList()
