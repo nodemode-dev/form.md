@@ -11,8 +11,9 @@ import { type MenuEntry, openMenu } from "./ui/menu";
 
 export const DOCK_KEY = "formmd.dock";
 const OLD_HEIGHT_KEY = "formmd.dock.h";
-type Fourth = "antigravity" | "grok";
-const KINDS: Array<DockKind | Fourth> = ["shell", "claude", "codex", "cursor", "antigravity", "grok", "chat"];
+type Fourth = "antigravity" | "grok" | "opencode" | "ollama";
+const KINDS: Array<DockKind | Fourth> = ["shell", "claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama", "chat"];
+const PROGRAMS = ["claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama"] as const;
 const OFF = "The terminal and Claude Code run only on a form.md on this computer, for the instance owner. Set FORMMD_TERMINAL=on to allow them on a server.";
 
 interface TermInfo { id: string; title: string; kind: string; alive: boolean; cwd?: string }
@@ -47,7 +48,7 @@ function monoFamily(): string {
 }
 
 function record(info: TermInfo): DockTerminal<Fourth> {
-  const kind = info.kind === "claude" || info.kind === "codex" || info.kind === "cursor" || info.kind === "antigravity" || info.kind === "grok" ? info.kind : "shell";
+  const kind = (PROGRAMS as readonly string[]).includes(info.kind) ? (info.kind as (typeof PROGRAMS)[number]) : "shell";
   return { id: info.id, title: kind === "claude" ? t("Claude Code") : info.title, alive: info.alive, kind, ...(info.cwd ? { tip: info.cwd } : {}) };
 }
 
@@ -187,7 +188,7 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
     try {
       const r = await request<Partial<Record<"claude" | "codex" | "cursor" | Fourth, DockProgramStatus & { finding?: string; said?: string }>>>(fetchFn, "GET", "/api/dock/agents");
       const out: DockAgentStatus<Fourth> = {};
-      for (const name of ["claude", "codex", "cursor", "antigravity", "grok"] as const) {
+      for (const name of PROGRAMS) {
         const p = r[name];
         if (p && kinds.includes(name)) {
           out[name] = { installed: p.installed === true, version: p.version ?? null, install: p.install ?? "", signedIn: p.signedIn ?? null, ...(p.said && p.finding !== "runs" ? { note: p.said } : {}) };
