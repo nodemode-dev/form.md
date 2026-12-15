@@ -6,10 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/nodemode-ai/form.md/internal/formportal"
 )
 
 const API = "1"
@@ -46,32 +47,7 @@ var Types = map[string]string{
 
 var Permissions = map[string]bool{"document": true, "files-read": true, "files-write": true, "network": true, "models": true, "native-code": true}
 
-func PortalRoot() string {
-	if env := strings.TrimSpace(os.Getenv("FORMPORTAL_ROOT")); env != "" {
-		return env
-	}
-	home, _ := os.UserHomeDir()
-	if runtime.GOOS == "darwin" {
-		support := filepath.Join(home, "Library", "Application Support")
-		next, old := filepath.Join(support, "studio.formai.portal"), filepath.Join(support, "dev.formai.portal")
-		if isDir(old) && !exists(next) {
-			return old
-		}
-		return next
-	}
-	if runtime.GOOS == "windows" {
-		base := os.Getenv("LOCALAPPDATA")
-		if base == "" {
-			base = filepath.Join(home, "AppData", "Local")
-		}
-		return filepath.Join(base, "FormPortal")
-	}
-	base := os.Getenv("XDG_DATA_HOME")
-	if base == "" {
-		base = filepath.Join(home, ".local", "share")
-	}
-	return filepath.Join(base, "formportal")
-}
+func PortalRoot() string { return formportal.PortalRoot() }
 
 func VersionTuple(v string) [3]int {
 	var out [3]int

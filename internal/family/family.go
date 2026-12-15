@@ -17,6 +17,7 @@ import (
 
 	"github.com/nodemode-ai/form.md/internal/app"
 	"github.com/nodemode-ai/form.md/internal/auth"
+	"github.com/nodemode-ai/form.md/internal/formportal"
 	"github.com/nodemode-ai/form.md/internal/httpx"
 	"github.com/nodemode-ai/form.md/internal/policy"
 )
@@ -74,6 +75,7 @@ type Member struct {
 	Reachable bool     `json:"reachable"`
 	Problem   string   `json:"problem,omitempty"`
 	Connect   string   `json:"connect,omitempty"`
+	Installed string   `json:"installed,omitempty"`
 	ToolCount int      `json:"tool_count,omitempty"`
 	tools     []Tool
 }
@@ -218,7 +220,7 @@ func (s *Service) probe(ctx context.Context, p product) Member {
 	if b, ok := s.bases[p.ID]; ok {
 		base = b
 	}
-	m := Member{Product: p.ID, Purpose: p.Purpose, Objects: p.Objects, Base: base, Connect: p.Connect}
+	m := Member{Product: p.ID, Purpose: p.Purpose, Objects: p.Objects, Base: base, Connect: p.Connect, Installed: formportal.InstallPath(p.ID, "stable")}
 	if s.off {
 		m.Problem = "family lookups are off (FORMMD_FAMILY=off)"
 		return m
