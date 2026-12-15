@@ -21,8 +21,6 @@ import { revealApp } from "./ui/dom";
 import { errorMessage } from "./ui/errors";
 import { prefetchPageDialogs } from "./ui/page-actions";
 import { mountPageView } from "./ui/page-view";
-import { mountTitlebar } from "./ui/titlebar";
-import { acceptIncoming, onAndroid } from "./android";
 import { mountHome, mountRoutes } from "./ui/routes";
 import { mountSession } from "./ui/session";
 import { toast } from "./ui/toast";
@@ -140,7 +138,7 @@ async function start(): Promise<void> {
   (window as unknown as { __formmdRun?: (id: string) => boolean }).__formmdRun = (id: string) => commands.run(id);
   if (auth === "form" || boot.collection || boot.row || document.querySelector("[data-ref='doc-body'] .dbblock")) await loadDatabase().catch(() => undefined);
   mountUI(engine);
-  mountTitlebar(engine);
+  if (document.documentElement.dataset.titlebar) void import("./ui/titlebar").then((m) => m.mountTitlebar(engine), engine.reportError);
   if (auth === "form") {
     document.documentElement.dataset.auth = "form";
     void loadDatabase().then((m) => m.mountPublicForm(engine as Engine), (e: unknown) => toast({ id: "error", tone: "danger", message: errorMessage(e) }));
@@ -154,7 +152,9 @@ async function start(): Promise<void> {
       if (e instanceof ApiError && e.code === "network") void live.health.check();
       else toast({ id: "error", tone: "danger", message: errorMessage(e) });
     });
-    if (onAndroid()) acceptIncoming((files) => void import("./ui/transfer-dialog").then((m) => m.openImport(live, { workspaceId: live.state.get("workspaceId"), files }), live.reportError));
+    if (document.documentElement.dataset.titlebar === "menus") {
+      void import("./android").then((a) => a.acceptIncoming((files) => void import("./ui/transfer-dialog").then((m) => m.openImport(live, { workspaceId: live.state.get("workspaceId"), files }), live.reportError)), live.reportError);
+    }
     mountRoutes(engine);
     mountSession(engine);
     mountTree(engine);
