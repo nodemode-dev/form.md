@@ -3,6 +3,7 @@ import { request } from "../../engine/api";
 import { t } from "../../engine/i18n";
 import type { Unsubscribe } from "../../engine/state";
 import type { AgentDock } from "../../dock-adapter";
+import { toast } from "../../ui/toast";
 import type { Extension } from "../registry";
 
 const GROUP = () => t("Agents");
@@ -71,6 +72,18 @@ function setup(engine: Engine): void {
       description: "Brings a conversation from a Claude Code terminal tab into the Chat tab, chosen from a menu.",
       mutates: true,
       run: () => dock().then((d) => d.adopt()),
+    }),
+    commands.register({
+      id: "formslot.status",
+      label: () => t("FormSlot status"),
+      group: GROUP,
+      description: "Shows whether FormSlot, the codebase memory for agents that Android builds carry as its own program, is in this build, and how many tools it offers.",
+      mutates: false,
+      run: () =>
+        void request<{ available: boolean; said?: string; tools: unknown[] }>(fetch, "GET", "/api/formslot").then(
+          (s) => toast({ id: "formslot", message: s.available ? t("FormSlot is running with {n} tools.", { n: String(s.tools.length) }) : (s.said ?? t("FormSlot is not in this build.")) }),
+          fail,
+        ),
     }),
     ...PROGRAMS.map(([kind, name]) =>
       commands.register({

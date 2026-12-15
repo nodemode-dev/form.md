@@ -22,7 +22,7 @@ const win = (cmd: string, args: Record<string, unknown> = {}): Promise<unknown> 
 
 function menus(): Menu[] {
   const own = document.documentElement.dataset.titlebar === "own";
-  const windowItems: Item[] = ["dock.toggle", "agent.chat", "agent.claude"];
+  const windowItems: Item[] = ["dock.toggle", "agent.chat", "agent.claude", "formslot.status"];
   if (own) {
     windowItems.push("-", { id: "window.minimize", label: () => t("Minimize"), run: () => void win("minimize") }, { id: "window.maximize", label: () => t("Maximize"), run: () => void win("toggle_maximize") });
   }

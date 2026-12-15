@@ -51,6 +51,8 @@ var Vars = []Var{
 	{"GROK_BIN", "", "the same for Grok Build's grok executable"},
 	{"OPENCODE_BIN", "", "the same for the opencode executable"},
 	{"OLLAMA_BIN", "", "the same for the ollama executable"},
+	{"FORMSLOT_BIN", "", "path to FormSlot, the codebase memory program reached over MCP on stdio; the Android app sets it to the copy it carries, and a formslot on the PATH is used otherwise"},
+	{"DNS", "", "comma-separated DNS servers for a build with no /etc/resolv.conf; the Android app sets it from the device's network"},
 	{"AGENT_DIR", "", "folder Claude Code starts in; unset means DATA/agent"},
 	{"MCP_AUTOSTART", "", "0 stops form-md mcp from starting a local server that is not running"},
 	{"TLS_CERT", "", "path to a TLS certificate; set together with FORMMD_TLS_KEY"},

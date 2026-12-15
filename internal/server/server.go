@@ -35,6 +35,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/feed"
 	"github.com/nodemode-ai/form.md/internal/files"
 	"github.com/nodemode-ai/form.md/internal/formext"
+	"github.com/nodemode-ai/form.md/internal/formslot"
 	"github.com/nodemode-ai/form.md/internal/graph"
 	"github.com/nodemode-ai/form.md/internal/httpx"
 	"github.com/nodemode-ai/form.md/internal/i18n"
@@ -257,6 +258,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		app.Notices(),
 		authSvc.Module(),
 		fam.Module(),
+		formslot.New(authSvc, app.Version).Module(),
 		ws.Module(authSvc),
 		adm.Module(),
 		hub.Module(authSvc),
