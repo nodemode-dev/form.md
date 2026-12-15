@@ -94,10 +94,10 @@ The window's commands, the REST API and the MCP server all act on the same pages
 ```sh
 ./form-md cli list              # every command in the open window
 ./form-md cli describe ID       # one command with its typed parameters
-./form-md mcp                   # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
+./form-md mcp                   # MCP server on stdio for Claude Code, Codex, OpenCode, Grok Build, Cursor and Antigravity
 ```
 
-In the app's terminal panel, Claude Code, Codex, Cursor, Antigravity and Grok each open in a tab of their own already connected to form.md, and a program that is not installed has an Install button that runs its maker's installer in a tab, with the command shown.
+In the app's terminal panel, Claude Code, Codex, OpenCode, Grok Build, Cursor and Antigravity each open in a tab of their own already connected to form.md, Ollama opens with a local model, and a program that is not installed is listed under Not found with an Install button that runs its maker's installer in a tab, with the command shown.
 
 `.mcp.json` and `.cursor/mcp.json` are already wired in this repo. The server also answers MCP over HTTP at `/mcp` and publishes its REST reference at `/api/docs`. See [`AGENTS.md`](AGENTS.md).
 
@@ -126,6 +126,25 @@ form.md loads Form extensions (Form Extension Contract, API 1): install them wit
 All form.md builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
 The desktop app signs you in as the owner by itself, with no password. To open the same workspace in a browser at http://127.0.0.1:8750, first set a password in the app under Settings, Profile (no current password is asked the first time), then sign in with the email shown there, `owner@localhost` until you change it.
+
+### Android
+
+form.md runs on Android 14 (API 34) and newer, on 64-bit Arm tablets, phones, Samsung DeX and Arm Chromebooks: `form.md-<version>-android-arm64.apk`, built by `setup/build_android` and released from FormCompiler.
+
+- The same server and window as the desktop app. The Go server is built for `android/arm64` and runs inside the app on 127.0.0.1; your workspace lives in the app's private storage.
+- A wide window with a mouse gets the desktop layout, tablets a touch-sized one, phones one column. The menu row (File, Edit, View, Extensions, Window, Help) shows on every form factor.
+- Markdown, text, HTML, CSV, OPML, ENEX, JSON, ZIP, PDF, Word and Excel files open in form.md from Files, Drive, mail or Share, straight into Import. Downloads go through Android's save sheet.
+- The terminal panel opens with Providers (the instance's AI provider) and Termux agents: Claude Code, Codex, OpenCode and Grok Build run inside [Termux](https://termux.dev) once form.md may run commands there and `allow-external-apps=true` is set in `~/.termux/termux.properties`; only the agents Termux has are listed. Cursor and Antigravity have no Android build. Ollama is reached by its address as a provider.
+- FormSlot, the family's codebase memory for agents, ships inside the APK as its own program (GPL-3.0, see `NOTICES.md`).
+- Other Form apps signed with the same key find the running server through the family's engine provider.
+
+### AI providers
+
+Admin settings, AI adds providers for the writing tools, Ask and the database AI: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible server with its address, key and model. Keys are sealed in the instance's encrypted store and go only to that provider. OpenCode's GPT models use the Responses API and its Anthropic models the Messages API, chosen per model.
+
+### Menus and titlebar
+
+On Linux and Windows form.md draws one titlebar with its menus, the title and the window buttons; on Linux, Preferences, Desktop app, Use the desktop's titlebar keeps the desktop's frame and puts the menus in a row under it. On macOS the menus are only in the menu bar at the top of the screen. Every menu item is a command from the same list as the shortcuts, the command palette and agents.
 
 ## Demo
 

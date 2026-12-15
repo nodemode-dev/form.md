@@ -2900,3 +2900,33 @@ Ran: `gofmt -l`, `go vet ./...`, `go test ./...`, `go run ./tools/wikicheck`, `g
 - logged: v0.67.1 · 2026-12-14
 
 Issue #40 was the app's cover band (web/HASHOUT_LOG.md #covers-0-67-1); the sweep found the same gap here. A published gallery card showed a page's cover only when it was a picture: `publicCover` returned `f:` references alone and `cardHTML` drew only an img. `publicCover` now also returns a `g:` cover for the Page cover and Page content sources (a content thumbnail still wins for Page content), and `cardHTML` writes `<span class="site-card__cover" data-cover="name">`, painted by covers.css in the site build. `.site-card__cover` sets `background-color` only, so the gradient is not reset. The page's own cover was already right (`.site-cover`). Checked by publishing a gallery whose first row has `g:aurora`: the card's computed background is the gradient.
+
+## v0.68.0 · Android, the family's providers, seven agent programs, FormSlot {#android-suite-0-68}
+
+### internal/formportal/paths.go · PortalRoot, AppsFolder, InstallPath
+- refers-to: internal/formportal/paths.go; internal/formext/formext.go :: `PortalRoot`; internal/family/family.go :: `probe`, `Member.Installed`
+- kind: feature
+- logged: v0.68.0 · 2026-12-15
+
+Contract C1: one function shape in every Form app, ported from formportal's `core/src/formportal_paths.rs`. The folder for a product is `app_folders[product]`, else `apps_folder`, else `<root>/apps`; blank strings count as unset. An install's real path is what `installed.json` records, so a check never compares against `<root>/apps` alone. form.md reads FormPortal's extension records (root only) and now reports each sibling's recorded stable install in `family_list`; it starts no other Form app.
+
+### internal/ai/providers.go, internal/ai/responses.go · presets, zen, Doc and Sync
+- refers-to: internal/ai/providers.go :: `Presets`, `Doc`, `Sync`, `zen`; internal/ai/responses.go :: `responses`; internal/ai/service.go :: `Kinds`, `build`; internal/ai/anthropic.go :: `bearer`; internal/settings/settings.go :: `providers`
+- kind: feature
+- logged: v0.68.0 · 2026-12-15
+
+Contract C2. form.md already had a provider path (rows in `ai_providers`, keys sealed by the secrets box, models in `ai_models`, a default model reference), so it keeps it and gains the presets as kinds. The settings key `providers` holds the family's shape and is derived, not a second source of truth: `Sync` rebuilds it from the rows at start (the first-run migration) and after every provider, model or default-model change, and writes only when it changed. The first row of each preset kind becomes that preset's entry; every other row is a custom entry named `custom-<row id>` so its id never shifts. `key_ref` names the entry; the key itself never leaves the sealed column. Contract C5's later rule (no memory-only key store) is met: the keys were always in the encrypted store. OpenCode (`zen`): `gpt-` models go to the Responses API with streaming text deltas, function calls from `response.output_item.done` and usage from `response.completed`; models whose list entry names Anthropic (`saysMessages`, the same reading FormPDF uses) go to Messages, with the key as both `x-api-key` and a bearer token; the list is cached per address in `zenListed`. The inference address lists models at `/inference/v1/models` and serves Messages at `/inference/anthropic/v1/messages`; a stored `/zen/v1` address uses its own `/models` and `/zen/v1/messages`, so older settings keep working.
+
+### internal/agentlookup, internal/claudecode · OpenCode, Ollama, Grok Build, more names
+- refers-to: internal/agentlookup/agentlookup.go :: `Order`, `Programs`; internal/claudecode/opencode.go; internal/claudecode/module.go :: `openAgent`, `kinds`; internal/claudecode/agents.go :: `Tabs`; cmd/form-md/where.go
+- kind: feature
+- logged: v0.68.0 · 2026-12-15
+
+Contract C3. OpenCode reads MCP servers from `opencode.json` in its working folder, so each tab gets a folder of its own under `agent-tabs/opencode/<tab>` with the tab's token in the header, removed when the tab closes, like Grok's. Ollama has no MCP; its tab runs `ollama run` with the first model `/api/tags` lists (OLLAMA_HOST honoured, no proxy for the loopback call), or `ollama list` when there is none. Cursor is also found as `cursor` and then started as `cursor agent`; Antigravity also as `antigravity`. Expectations updated in the same commit: the `form-md where` usage line (where_test.go) and the dock's kind count (dock_contract_test.go), as contract C4 allows.
+
+### internal/formslot/formslot.go · FormSlot over MCP on stdio
+- refers-to: internal/formslot/formslot.go; internal/server/server.go :: `Modules`; cmd/form-md/dns_android.go
+- kind: feature
+- logged: v0.68.0 · 2026-12-15
+
+Contract C8. FormSlot is GPL-3.0 and ships only in the Android app as its own program; form.md starts it with `mcp`, speaks newline-delimited JSON-RPC on its pipes and never links it. One process per server, initialized on first use, stopped with the server (`Stopper`). Calls through it are owner-only. `dns_android.go`: Go without cgo on Android reads `/etc/resolv.conf`, which Android does not have, so lookups would go to 127.0.0.1:53 and fail; the app passes the active network's DNS servers in `FORMMD_DNS` and the resolver dials them in turn.

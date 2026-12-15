@@ -2628,3 +2628,20 @@ The sidebar's note cards set `src` to `p.thumb` as stored, `f:<id>`, which the c
 
 ### How the sweep ran
 A probe walked every style rule whose selector is only attribute selectors and compared each element it matches with what the rule sets (computed values, normalised through a scratch element); it found the cover and nothing else in the 90 templates. All 90 templates were created and opened, 63 window commands run through POST /api/commands/run, the 45 slash menu entries inserted on fresh pages (files answered with a picture), rows opened in board, gallery, list, calendar, timeline and table views, and the share dialog, search, comments and icon picker opened, collecting console errors, failed requests and screenshots. That found the table of contents outline, the copy paths and the note card picture. Not run: the Linux app itself (no WebKitGTK here) and WebKit in Playwright.
+
+## v0.68.0 · titlebar and menu row, the dock's new programs, Android {#android-suite-0-68}
+
+### web/src/ui/titlebar.ts, web/index.html, styles/shell.css · one titlebar, one command list
+- refers-to: web/src/ui/titlebar.ts :: `menus`, `entries`, `mountTitlebar`, `useDesktopTitlebar`; web/index.html :: `.titlebar`, the inline script setting `data-titlebar`; web/src/styles/shell.css :: `.titlebar*`; web/src/ui/theme/z-layers.css :: `--z-window-edge`
+- kind: feature
+- logged: v0.68.0 · 2026-12-15
+
+Contract C4 and discussion #43. The titlebar markup is static in index.html and hidden until an inline script, which runs before the first paint, sets `data-titlebar` from the shell's `window.__FORMMD_TITLEBAR` (`own` or `desktop`, Linux and Windows only) or from `window.__FORM_PLATFORM__` on Android (`menus`, with `data-form`). The row has a fixed height, and `.app` takes the rest of the window, so nothing moves when the menus are filled in. macOS never gets the attribute, so no menu row exists there. Each menu names command ids; `entries` takes the label and shortcut from the registry when it opens and leaves out what is missing, hidden or disabled, so a menu can never run something the palette would not. Window buttons and edge resizing call Tauri's window plugin through `__TAURI_INTERNALS__` (no `@tauri-apps/api` dependency); the edges sit on their own z-index step above tooltips. Turning Use the desktop's titlebar on or off updates `data-titlebar` from the shell's answer.
+
+### web/src/dock (shared module), dock-adapter.ts, dock-tabs.ts, android.ts · seven programs, Providers, Termux
+- refers-to: web/src/dock/{agents,dock,icons,strings}.ts, dock.css, MANIFEST.json; web/src/dock-adapter.ts :: `PROGRAMS`, `ownTabs`; web/src/dock-tabs.ts; web/src/android.ts
+- kind: feature
+- logged: v0.68.0 · 2026-12-15
+
+The dock folder takes the family's revision byte for byte as FormPDF carries it (OpenCode, Grok Build, Ollama, the Not found group); MANIFEST.json records the new hashes so `TestDockFolder` keeps checking every file. The Providers tab is always present (desktop and Android). On Android the server runs with the terminal off, so the adapter offers no built-in tabs and adds Termux agents; its rows exist from the start and only their visibility changes, so a check never rebuilds the list. `android.ts` turns each bridge call into a promise keyed by a token the shell answers through `__formmdAndroidDone`, and `__formmdIncoming` turns files handed over by other apps into File objects for Import.
+

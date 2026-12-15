@@ -219,3 +219,11 @@ When form.md runs as an AppImage, `desktop_entry::sync` (first in `setup`, so af
 - logged: v0.65.0 · 2026-12-11
 
 The interface size (50 to 200 %) is kept in `ui-scale.json` in the app's config folder and applied to the main window's web view from `on_page_load`, so the page is drawn at that size from its first frame and a reload keeps it; text stays sharp and each monitor's own scaling still applies on top. `ui_scale_get` and `ui_scale_set` are app commands the main window may call, with `core:webview:allow-set-webview-zoom`. The splash keeps 100 %.
+
+## v0.68.0 · the window's own titlebar on Linux and Windows {#titlebar-0-68}
+
+- refers-to: src-tauri/src/titlebar.rs :: `decorated`, `script`, `titlebar_get`, `titlebar_set`; src-tauri/src/main.rs :: `open_main`; src-tauri/build.rs; src-tauri/capabilities/main.json
+- kind: feature
+- logged: v0.68.0 · 2026-12-15
+
+Contract C4. The main window is built with `decorations(false)` on Linux and Windows and an initialization script that sets `window.__FORMMD_TITLEBAR`, which the page reads before its first paint to draw its own titlebar. On Linux, `titlebar.json` in the config folder (`{"desktop": true}`) keeps the desktop's frame; it is read before the window is built, and `titlebar_set` also flips the frame at once. macOS is unchanged: decorated, no script, menus only from `menu.rs` in the global menu bar. The capability adds the two commands and the window calls the titlebar needs (minimise, toggle maximise, is maximised, close, start dragging, start resize dragging), nothing else.
