@@ -77,6 +77,14 @@
         "memory-hygiene",
         "relevance-ranking"
       ]
+    },
+    {
+      "name": "formmd-app",
+      "sub_skills": [
+        "android",
+        "menus",
+        "providers"
+      ]
     }
   ],
   "dock": {
