@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="formmd_background">#08080A</color>
+
+    <style name="Theme.Formmd" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/formmd_background</item>
+        <item name="android:statusBarColor">@color/formmd_background</item>
+        <item name="android:navigationBarColor">@color/formmd_background</item>
+        <item name="colorPrimary">@color/formmd_background</item>
+        <item name="colorAccent">#FF7A59</item>
+    </style>
+</resources>

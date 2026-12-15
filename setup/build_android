@@ -1,0 +1,100 @@
+#!/bin/bash
+# Builds form.md for Android, from the repository root:
+#
+#   setup/build_android [VERSION]    ->  release-dist/form.md-VERSION-android-arm64.apk
+#
+# The app is the same server and the same window as the desktop app: the Go server, cross-compiled for Android
+# (GOOS=android GOARCH=arm64 CGO_ENABLED=0), ships inside the APK as lib/arm64-v8a/libformmd_server.so and runs as its own
+# process on 127.0.0.1, and an Android WebView shows its window. FormSlot (GPL-3.0) is built for aarch64-linux-android from
+# its own checkout and carried as its own program, lib/arm64-v8a/libformslot.so, which the server talks to over MCP on
+# stdio. VERSION defaults to the one in the Makefile.
+#
+# The caller provides: Java 17, the Android SDK (ANDROID_SDK_ROOT or ANDROID_HOME, with sdkmanager on PATH or under
+# cmdline-tools/latest/bin), Go (go.mod's version, fetched by the go command when older), Node 22 with npm, Rust with the
+# aarch64-linux-android target, and a FormSlot checkout (FORMSLOT_SRC, default ../formslot; cloned from
+# nodemode-dev/formslot when missing). The NDK is installed here unless NDK_HOME already names one.
+#
+# The APK is signed with the family's release key when FORMAI_ANDROID_KEYSTORE (a path), FORMAI_ANDROID_KEYSTORE_PASSWORD,
+# FORMAI_ANDROID_KEY_ALIAS and FORMAI_ANDROID_KEY_PASSWORD are set (FormPDF's FORMPDF_ANDROID_* names still work when a
+# FORMAI_ one is unset), and with Android's debug key otherwise. It installs on Android 14 (API 34) and newer.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+VERSION="${1:-$(sed -n 's/^VERSION := v//p' Makefile)}"
+NDK_VERSION="28.2.13676358"
+API=34
+STAGE="$ROOT/android/staged"
+LIBS="$STAGE/jniLibs/arm64-v8a"
+SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+FORMSLOT_SRC="${FORMSLOT_SRC:-$ROOT/../formslot}"
+
+say() { printf '== %s\n' "$*"; }
+fail() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
+
+[ -n "$SDK" ] && [ -d "$SDK" ] || fail "set ANDROID_SDK_ROOT (or ANDROID_HOME) to the Android SDK"
+command -v go >/dev/null || fail "go is not on PATH"
+command -v npm >/dev/null || fail "npm is not on PATH"
+command -v cargo >/dev/null || fail "cargo is not on PATH"
+rustup target list --installed 2>/dev/null | grep -qx aarch64-linux-android || rustup target add aarch64-linux-android
+
+if [ -z "${NDK_HOME:-}" ]; then
+  manager="$(command -v sdkmanager || echo "$SDK/cmdline-tools/latest/bin/sdkmanager")"
+  [ -x "$manager" ] || fail "no sdkmanager to install the NDK with; set NDK_HOME to an NDK instead"
+  if [ ! -d "$SDK/ndk/$NDK_VERSION" ]; then
+    (yes || true) | "$manager" --sdk_root="$SDK" --install "ndk;$NDK_VERSION" | grep -v '^\[' || true
+  fi
+  NDK_HOME="$SDK/ndk/$NDK_VERSION"
+  [ -d "$NDK_HOME/toolchains/llvm/prebuilt" ] || fail "NDK $NDK_VERSION did not install into $NDK_HOME (sdkmanager's lines above say why)"
+fi
+TOOLS="$(echo "$NDK_HOME"/toolchains/llvm/prebuilt/*/bin)"
+
+rm -rf "$STAGE/jniLibs" "$STAGE/assets"
+mkdir -p "$LIBS" "$STAGE/assets"
+
+say "1 of 5: the window (web) and the server's notices"
+( cd web && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run build )
+go run ./tools/notices
+
+say "2 of 5: the server, for android/arm64"
+GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath \
+  -ldflags "-s -w -X github.com/nodemode-ai/form.md/internal/app.Version=v$VERSION" \
+  -o "$LIBS/libformmd_server.so" ./cmd/form-md
+
+say "3 of 5: FormSlot (GPL-3.0, its own program)"
+if [ ! -f "$FORMSLOT_SRC/Cargo.toml" ]; then
+  [ -d "$STAGE/formslot" ] || git clone --depth 1 https://github.com/nodemode-dev/formslot "$STAGE/formslot"
+  FORMSLOT_SRC="$STAGE/formslot"
+fi
+FORMSLOT_VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$FORMSLOT_SRC/Cargo.toml" | head -1)"
+CC_aarch64_linux_android="$TOOLS/aarch64-linux-android$API-clang" \
+AR_aarch64_linux_android="$TOOLS/llvm-ar" \
+CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLS/aarch64-linux-android$API-clang" \
+CARGO_TARGET_DIR="$STAGE/formslot-target" \
+  cargo build --locked --release --manifest-path "$FORMSLOT_SRC/Cargo.toml" -p formslot-cli --target aarch64-linux-android
+cp "$STAGE/formslot-target/aarch64-linux-android/release/formslot-cli" "$LIBS/libformslot.so"
+
+say "4 of 5: the notices for what the APK carries"
+{
+  printf 'form.md for Android %s\n\n' "$VERSION"
+  printf 'form.md is licensed under Apache-2.0 (LICENSE). The server and the window carry the notices in NOTICES.md, which the app also shows at /notices.\n\n'
+  printf 'The FormSlot code in Android builds of this app is licensed under GPL-3.0. Source: https://github.com/nodemode-dev/formslot\n'
+  printf 'FormSlot %s ships as lib/arm64-v8a/libformslot.so, its own program that form.md starts and talks to over MCP on stdio; it is never linked into form.md.\n\n' "$FORMSLOT_VERSION"
+  printf 'The app shell uses AndroidX (appcompat, activity, webkit) and the Kotlin standard library, Apache-2.0.\n\n'
+  printf '==== FormSlot licence ====\n\n'
+  cat "$FORMSLOT_SRC/LICENSE"
+  if [ -f "$FORMSLOT_SRC/THIRD-PARTY-NOTICES.txt" ]; then
+    printf '\n==== FormSlot third-party notices ====\n\n'
+    cat "$FORMSLOT_SRC/THIRD-PARTY-NOTICES.txt"
+  fi
+} > "$STAGE/assets/THIRD-PARTY-NOTICES-ANDROID.txt"
+cp LICENSE NOTICES.md "$STAGE/assets/"
+
+say "5 of 5: the APK"
+export ANDROID_SDK_ROOT="$SDK" ANDROID_HOME="$SDK"
+( cd android && ./gradlew --no-daemon -q -PformmdVersion="$VERSION" assembleRelease )
+apk="android/app/build/outputs/apk/release/app-release.apk"
+[ -f "$apk" ] || fail "no APK was built"
+mkdir -p release-dist
+cp "$apk" "release-dist/form.md-$VERSION-android-arm64.apk"
+say "release-dist/form.md-$VERSION-android-arm64.apk ($(du -h "$apk" | cut -f1))"

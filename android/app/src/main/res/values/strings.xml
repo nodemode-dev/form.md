@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">form.md</string>
+    <string name="engine_failed">form.md could not start its server: %1$s</string>
+    <string name="engine_stopped">The form.md server stopped unexpectedly. Open form.md again to continue; your work is saved.</string>
+    <string name="webview_old">form.md needs a newer Android System WebView. Update it from the Play Store, then open form.md again.</string>
+    <string name="open_failed">form.md could not read that file.</string>
+    <string name="save_failed">form.md could not save that file.</string>
+</resources>
