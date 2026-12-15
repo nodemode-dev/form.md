@@ -79,6 +79,15 @@ func (module) ID() string { return "ai" }
 
 func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 	s, a := m.s, m.auth
+	s.Sync(context.Background())
+	s.set.OnChange(func(keys []string) {
+		for _, k := range keys {
+			if k == "ai.default_model" {
+				s.Sync(context.Background())
+				return
+			}
+		}
+	})
 	r.HandleFunc("GET /api/admin/ai", a.RequireAdmin(func(w http.ResponseWriter, r *http.Request, _ *policy.Principal) error {
 		list, err := s.Providers(r.Context())
 		if err != nil {
@@ -89,7 +98,7 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 			return err
 		}
 		httpx.JSON(w, http.StatusOK, map[string]any{"enabled": s.set.Bool("ai.enabled"), "default_model": s.set.Get("ai.default_model"), "transcribe_model": s.set.Get("ai.transcribe_model"),
-			"limit_per_hour": s.set.Int("ai.user_limit_per_hour"), "providers": list, "usage": usage, "kinds": Kinds})
+			"limit_per_hour": s.set.Int("ai.user_limit_per_hour"), "providers": list, "usage": usage, "kinds": Kinds, "presets": Presets})
 		return nil
 	}))
 	r.HandleFunc("PUT /api/admin/ai", a.RequireAdmin(func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
