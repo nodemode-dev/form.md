@@ -11,7 +11,7 @@ form.md on Android tablets, Samsung DeX, Chromebooks and other large-screen Andr
 | FormSlot | `lib/arm64-v8a/libformslot.so`, GPL-3.0, its own program that the server talks to over MCP on stdio. |
 | Shell | `app/src/main/java/ai/nodemode/formmd/`: `MainActivity` (the WebView, files in and out, the Termux bridge), `Engine`, `Files`, and the family's shared `Termux.kt` and `EngineProvider.kt`. |
 
-The workspace lives in the app's private storage (`files/form.md`).
+The workspace lives in the app's private storage (`files/form.md`) and is encrypted at rest with the server's own encryption (`encryption.json`). Its 32-byte key is made once on first start, kept in `no_backup/form.md.key.wrapped` wrapped with AES-GCM by a key that never leaves the Android Keystore, unwrapped by `DataKey` at each start and written to the server's standard input, never to a file or an environment. If it cannot be unwrapped, form.md does not start and says why; it never makes a new key over existing data.
 
 ## What Android adds
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -78,9 +79,16 @@ func serve() int {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	stdin := bufio.NewReader(os.Stdin)
+	if cfg.KeyPipe {
+		if err := crypt.TakePiped(stdin); err != nil {
+			log.Error("encryption", "err", err)
+			return 2
+		}
+	}
 	if cfg.Desktop() {
 		go func() {
-			_, _ = io.Copy(io.Discard, os.Stdin)
+			_, _ = io.Copy(io.Discard, stdin)
 			log.Info("the desktop app closed its pipe; stopping")
 			stop()
 		}()

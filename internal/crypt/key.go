@@ -1,6 +1,7 @@
 package crypt
 
 import (
+	"bufio"
 	"crypto/hkdf"
 	"crypto/hmac"
 	"crypto/rand"
@@ -10,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -57,9 +59,32 @@ func Parse(raw []byte) (*Key, error) {
 	return nil, errors.New("the key file must hold 32 bytes as 64 hex characters or base64 (form-md keygen makes one)")
 }
 
+const Piped = "pipe:stdin"
+
+var piped *Key
+
+func TakePiped(r *bufio.Reader) error {
+	line, err := r.ReadString('\n')
+	if strings.TrimSpace(line) == "" {
+		if err == nil {
+			err = io.ErrUnexpectedEOF
+		}
+		return fmt.Errorf("the app gave no key on standard input: %w", err)
+	}
+	k, err := Parse([]byte(line))
+	if err != nil {
+		return errors.New("the key the app gave on standard input is not 32 bytes")
+	}
+	piped = k
+	return nil
+}
+
 func KeyPath(configured string) string {
 	if configured != "" {
 		return configured
+	}
+	if piped != nil {
+		return Piped
 	}
 	if dir := os.Getenv("CREDENTIALS_DIRECTORY"); dir != "" {
 		p := filepath.Join(dir, CredentialName)
@@ -71,6 +96,12 @@ func KeyPath(configured string) string {
 }
 
 func ReadKey(path string) (*Key, error) {
+	if path == Piped {
+		if piped == nil {
+			return nil, errors.New("no key was given on standard input")
+		}
+		return &Key{master: piped.master}, nil
+	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("key file: %w", err)

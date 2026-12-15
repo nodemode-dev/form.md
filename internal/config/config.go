@@ -20,6 +20,7 @@ type Config struct {
 	TLSKey  string
 
 	KeyFile   string
+	KeyPipe   bool
 	UpdateURL string
 
 	ACMEDomains   []string
@@ -66,6 +67,7 @@ var Vars = []Var{
 	{"UPDATE_URL", "", "where the daily update check reads the latest release (GitHub's API when unset); point it at a mirror on a closed network"},
 	{"FAMILY", "", "where the other form family apps run on this computer, as product=url pairs separated by commas (formlit=http://127.0.0.1:8390,formvis=http://127.0.0.1:8190 are assumed); loopback addresses only; off stops the lookups"},
 	{"FETCH_PRIVATE", "", "set to 1 to let link previews and media imports reach private network addresses such as intranet sites; off by default"},
+	{"KEY_PIPE", "", "set to 1 by the Android app for the server it starts: the at-rest key arrives as the first line on standard input, unwrapped by the app from the Android Keystore, never in a file or the environment. Needs FORMMD_DESKTOP and no FORMMD_KEY_FILE. Leave unset"},
 	{"DESKTOP", "", "set to 1 by the desktop app for the server it starts: the server makes a key at start and gives it once to the app's window, and stays on this computer. Leave unset"},
 }
 
@@ -77,6 +79,7 @@ func Load() (Config, error) {
 		TLSKey:  get("TLS_KEY"),
 
 		KeyFile:   get("KEY_FILE"),
+		KeyPipe:   get("KEY_PIPE") == "1",
 		UpdateURL: get("UPDATE_URL"),
 
 		ACMEEmail:     get("ACME_EMAIL"),
@@ -106,6 +109,9 @@ func Load() (Config, error) {
 		if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() || c.TLS() {
 			return c, errors.New(EnvPrefix + "DESKTOP needs a loopback " + EnvPrefix + "ADDR without TLS")
 		}
+	}
+	if c.KeyPipe && (c.KeyFile != "" || c.DesktopKey == "") {
+		return c, errors.New(EnvPrefix + "KEY_PIPE needs " + EnvPrefix + "DESKTOP and no " + EnvPrefix + "KEY_FILE")
 	}
 	if (c.TLSCert == "") != (c.TLSKey == "") {
 		return c, errors.New(EnvPrefix + "TLS_CERT and " + EnvPrefix + "TLS_KEY must be set together")

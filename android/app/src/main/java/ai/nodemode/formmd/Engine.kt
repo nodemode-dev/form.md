@@ -32,9 +32,13 @@ class Engine(private val context: Context) {
 
     private fun launch(): Address {
         if (!program.canExecute()) throw IllegalStateException("its server program is missing from this build")
+        val raw = DataKey.unwrapped(context, data)
+        val secret = DataKey.line(raw)
+        raw.fill(0)
         val builder = ProcessBuilder(program.absolutePath, "serve")
         builder.environment().apply {
             put("FORMMD_DESKTOP", "1")
+            put("FORMMD_KEY_PIPE", "1")
             put("FORMMD_DATA", data.absolutePath)
             put("FORMMD_ADDR", "127.0.0.1:0")
             put("FORMMD_TERMINAL", "off")
@@ -46,9 +50,23 @@ class Engine(private val context: Context) {
         }
         builder.directory(context.filesDir)
         builder.redirectErrorStream(true)
-        val started = builder.start()
+        val started = try {
+            builder.start()
+        } catch (e: Exception) {
+            secret.fill(0)
+            throw e
+        }
         process = started
         pipe = started.outputStream
+        try {
+            started.outputStream.write(secret)
+            started.outputStream.flush()
+        } catch (e: java.io.IOException) {
+            started.destroy()
+            throw IllegalStateException("its server closed before it took its data key")
+        } finally {
+            secret.fill(0)
+        }
         val lines = started.inputStream.bufferedReader()
         var key = ""
         var origin = ""
