@@ -21,6 +21,7 @@ import { revealApp } from "./ui/dom";
 import { errorMessage } from "./ui/errors";
 import { prefetchPageDialogs } from "./ui/page-actions";
 import { mountPageView } from "./ui/page-view";
+import { mountTitlebar } from "./ui/titlebar";
 import { mountHome, mountRoutes } from "./ui/routes";
 import { mountSession } from "./ui/session";
 import { toast } from "./ui/toast";
@@ -138,6 +139,7 @@ async function start(): Promise<void> {
   (window as unknown as { __formmdRun?: (id: string) => boolean }).__formmdRun = (id: string) => commands.run(id);
   if (auth === "form" || boot.collection || boot.row || document.querySelector("[data-ref='doc-body'] .dbblock")) await loadDatabase().catch(() => undefined);
   mountUI(engine);
+  mountTitlebar(engine);
   if (auth === "form") {
     document.documentElement.dataset.auth = "form";
     void loadDatabase().then((m) => m.mountPublicForm(engine as Engine), (e: unknown) => toast({ id: "error", tone: "danger", message: errorMessage(e) }));

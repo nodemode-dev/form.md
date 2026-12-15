@@ -9,6 +9,131 @@
   grid-template-columns: 0 minmax(0, 1fr);
 }
 
+.titlebar,
+.titlebar-edges {
+  display: none;
+}
+
+:root[data-titlebar] .titlebar {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  block-size: var(--titlebar-h);
+  padding-inline-start: var(--space-2);
+  border-block-end: 1px solid var(--border);
+  background-color: var(--ground);
+  user-select: none;
+}
+
+:root[data-titlebar] .app {
+  block-size: calc(100dvh - var(--titlebar-h));
+}
+
+:root[data-titlebar="menus"] {
+  --titlebar-h: var(--hit-touch);
+}
+
+:root[data-titlebar="menus"][data-form="desktop"] {
+  --titlebar-h: 32px;
+}
+
+.titlebar__icon {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.titlebar__menus {
+  display: flex;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.titlebar__menu {
+  flex: none;
+  block-size: calc(var(--titlebar-h) - 6px);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.titlebar__menu:hover,
+.titlebar__menu[aria-expanded="true"] {
+  background-color: var(--hover);
+}
+
+.titlebar__title {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titlebar__controls {
+  display: flex;
+  align-self: stretch;
+}
+
+.titlebar__button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.titlebar__button svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.titlebar__button:hover {
+  background-color: var(--hover);
+  color: var(--text);
+}
+
+.titlebar__close:hover {
+  background-color: var(--danger);
+  color: #ffffff;
+}
+
+:root[data-titlebar="desktop"] :is(.titlebar__icon, .titlebar__title, .titlebar__controls),
+:root[data-titlebar="menus"] :is(.titlebar__icon, .titlebar__title, .titlebar__controls) {
+  display: none;
+}
+
+:root[data-titlebar="desktop"] .titlebar,
+:root[data-titlebar="menus"] .titlebar {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root[data-titlebar="own"] .titlebar-edges {
+  display: block;
+}
+
+.titlebar-edge {
+  position: fixed;
+  z-index: var(--z-window-edge);
+}
+
+.titlebar-edge[data-dir="North"] { inset-block-start: 0; inset-inline: 8px; block-size: 4px; cursor: ns-resize; }
+.titlebar-edge[data-dir="South"] { inset-block-end: 0; inset-inline: 8px; block-size: 4px; cursor: ns-resize; }
+.titlebar-edge[data-dir="East"] { inset-block: 8px; inset-inline-end: 0; inline-size: 4px; cursor: ew-resize; }
+.titlebar-edge[data-dir="West"] { inset-block: 8px; inset-inline-start: 0; inline-size: 4px; cursor: ew-resize; }
+.titlebar-edge[data-dir="NorthEast"] { inset-block-start: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px; cursor: nesw-resize; }
+.titlebar-edge[data-dir="SouthWest"] { inset-block-end: 0; inset-inline-start: 0; inline-size: 8px; block-size: 8px; cursor: nesw-resize; }
+.titlebar-edge[data-dir="NorthWest"] { inset-block-start: 0; inset-inline-start: 0; inline-size: 8px; block-size: 8px; cursor: nwse-resize; }
+.titlebar-edge[data-dir="SouthEast"] { inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px; cursor: nwse-resize; }
+
 :root[data-resizing] .app {
   transition: none;
 }
