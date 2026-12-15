@@ -30,8 +30,12 @@ pub fn script<R: Runtime>(app: &AppHandle<R>) -> String {
         return String::new();
     }
     let mode = if desktop_titlebar(app) { "desktop" } else { "own" };
-    format!("window.__FORMMD_TITLEBAR = {mode:?};")
+    format!(
+        "window.__FORMMD_TITLEBAR = (function () {{ try {{ var m = sessionStorage.getItem({KEY:?}); if (m === \"own\" || m === \"desktop\") return m; }} catch (e) {{}} return {mode:?}; }})();"
+    )
 }
+
+const KEY: &str = "formmd.titlebar";
 
 #[tauri::command]
 pub fn titlebar_get<R: Runtime>(app: AppHandle<R>) -> serde_json::Value {
@@ -51,6 +55,10 @@ pub fn titlebar_set<R: Runtime>(app: AppHandle<R>, desktop: bool) -> Result<serd
     }
     if let Some(window) = app.get_webview_window("main") {
         window.set_decorations(desktop).map_err(|e| e.to_string())?;
+        let mode = if desktop { "desktop" } else { "own" };
+        window
+            .eval(format!("try {{ sessionStorage.setItem({KEY:?}, {mode:?}); }} catch (e) {{}} window.__FORMMD_TITLEBAR = {mode:?};"))
+            .map_err(|e| e.to_string())?;
     }
     Ok(titlebar_get(app))
 }
