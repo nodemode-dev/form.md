@@ -6,7 +6,7 @@ import type { AgentDock } from "../../dock-adapter";
 import type { Extension } from "../registry";
 
 const GROUP = () => t("Agents");
-const PROGRAMS = [["claude", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"], ["antigravity", "Antigravity"], ["grok", "Grok"]] as const;
+const PROGRAMS = [["claude", "Claude Code"], ["codex", "Codex"], ["opencode", "OpenCode"], ["grok", "Grok Build"], ["cursor", "Cursor"], ["antigravity", "Antigravity"], ["ollama", "Ollama"]] as const;
 let teardown: Unsubscribe[] = [];
 
 function setup(engine: Engine): void {

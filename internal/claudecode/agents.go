@@ -25,7 +25,7 @@ type Program struct {
 	Install string
 }
 
-var Tabs = []string{"codex", "cursor", "antigravity", "grok"}
+var Tabs = []string{"codex", "opencode", "grok", "cursor", "antigravity", "ollama"}
 
 func ClaudeInstall() string { return agentlookup.Install("claude", "") }
 

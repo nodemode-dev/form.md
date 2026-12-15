@@ -34,7 +34,7 @@ func TestWhereNamesTheFourProgramsForAnythingElse(t *testing.T) {
 		if code := whereTo(&out, &errs, args); code != 2 {
 			t.Fatalf("%v: exit %d, want 2", args, code)
 		}
-		if out.Len() != 0 || !strings.Contains(errs.String(), "claude|codex|cursor|antigravity") {
+		if out.Len() != 0 || !strings.Contains(errs.String(), "claude|codex|opencode|grok|cursor|antigravity|ollama") {
 			t.Fatalf("%v: out %q, errs %q", args, out.String(), errs.String())
 		}
 	}
