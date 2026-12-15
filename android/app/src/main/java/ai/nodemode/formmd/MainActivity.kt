@@ -2,6 +2,7 @@ package ai.nodemode.formmd
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ContentResolver
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -191,7 +192,7 @@ class MainActivity : AppCompatActivity() {
             Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
             Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
             else -> emptyList()
-        }
+        }.filter { it.scheme == ContentResolver.SCHEME_CONTENT }
         if (uris.isEmpty()) return
         intent.action = Intent.ACTION_MAIN
         io.execute {
