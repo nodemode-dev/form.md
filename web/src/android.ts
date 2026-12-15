@@ -58,18 +58,28 @@ export async function termuxCheck(names: string[]): Promise<{ ok: boolean; found
   }
 }
 
-interface Incoming { name: string; mime: string; data: string }
+interface Incoming { batch: string; end?: boolean; name?: string; mime?: string; data?: string }
 
 export function acceptIncoming(open: (files: File[]) => void): void {
-  (window as unknown as { __formmdIncoming?: (list: Incoming[]) => void }).__formmdIncoming = (list) => {
-    const files = list.map((f) => {
-      const raw = atob(f.data);
+  const w = window as unknown as { __formmdQ?: Incoming[]; __formmdDrain?: () => void };
+  const held = new Map<string, File[]>();
+  w.__formmdDrain = () => {
+    const queue = w.__formmdQ ?? [];
+    for (let f = queue.shift(); f; f = queue.shift()) {
+      const got = held.get(f.batch) ?? [];
+      if (f.end) {
+        held.delete(f.batch);
+        if (got.length) open(got);
+        continue;
+      }
+      const raw = atob(f.data ?? "");
       const bytes = new Uint8Array(raw.length);
       for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      return new File([bytes], f.name, { type: f.mime || "application/octet-stream" });
-    });
-    if (files.length) open(files);
+      got.push(new File([bytes], f.name ?? "Imported file", { type: f.mime || "application/octet-stream" }));
+      held.set(f.batch, got);
+    }
   };
+  w.__formmdDrain();
 }
 
 export const termuxRun =(program: string): Promise<boolean> => call((b, token) => b.termuxRun(token, program)).then((said) => said === "ok");

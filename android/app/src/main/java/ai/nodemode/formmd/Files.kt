@@ -12,6 +12,8 @@ import java.net.URL
 
 object Files {
     private const val MAX_BYTES = 50L * 1024 * 1024
+    const val MAX_TOTAL = 100L * 1024 * 1024
+    const val MAX_FILES = 20
 
     fun displayName(context: Context, uri: Uri): String? = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -19,7 +21,9 @@ object Files {
         }
     }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/')
 
-    fun incoming(context: Context, uri: Uri): JSONObject? = runCatching {
+    fun incoming(context: Context, uri: Uri, room: Long): JSONObject? = runCatching {
+        val cap = minOf(MAX_BYTES, room)
+        if (cap <= 0) return null
         val out = ByteArrayOutputStream()
         context.contentResolver.openInputStream(uri)?.use { input ->
             val buffer = ByteArray(64 * 1024)
@@ -28,13 +32,13 @@ object Files {
                 val n = input.read(buffer)
                 if (n < 0) break
                 total += n
-                if (total > MAX_BYTES) return null
+                if (total > cap) return null
                 out.write(buffer, 0, n)
             }
         } ?: return null
         val name = displayName(context, uri)?.replace(Regex("[\\\\/:*?\"<>|]"), "_")?.take(120)?.ifBlank { null } ?: "Imported file"
         val mime = context.contentResolver.getType(uri).orEmpty()
-        JSONObject().put("name", name).put("mime", mime).put("data", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
+        JSONObject().put("name", name).put("mime", mime).put("size", out.size()).put("data", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
     }.getOrNull()
 
     fun download(context: Context, from: String, to: Uri): Boolean = runCatching {

@@ -28,7 +28,7 @@ Contract C9, revised: the provider has no permission and answers only callers si
 
 ## 4. Files in and out · v0.68.0 (Files.incoming, Files.download)
 
-Incoming files are read through the content resolver (50 MB each at most) and handed to the window as base64, which opens Import with them; nothing is written to shared storage. Only `content:` addresses are taken (contract C5): the View filters name no `file` scheme and `MainActivity.take` drops anything else. Downloads from the server's own address are fetched with the WebView's cookie into the place the save sheet returns.
+Incoming files are read through the content resolver (50 MB each, at most 20 files and 100 MB per hand-over, the rest left out with a toast that says so) and handed to the window one at a time as base64 onto `window.__formmdQ`, then an end marker, so no message carries the whole batch; the window opens Import with them; nothing is written to shared storage. Only `content:` addresses are taken (contract C5): the View filters name no `file` scheme and `MainActivity.take` drops anything else. Downloads from the server's own address are fetched with the WebView's cookie into the place the save sheet returns.
 
 ## 5. The data key is wrapped by the Android Keystore · v0.68.0 (DataKey; Engine.launch; crypt.TakePiped)
 

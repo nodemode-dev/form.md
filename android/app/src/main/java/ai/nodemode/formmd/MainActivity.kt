@@ -196,20 +196,32 @@ class MainActivity : AppCompatActivity() {
         if (uris.isEmpty()) return
         intent.action = Intent.ACTION_MAIN
         io.execute {
-            val files = uris.mapNotNull { Files.incoming(this, it) }
+            val batch = "b${System.nanoTime()}"
+            var used = 0L
+            var taken = 0
+            for (uri in uris.take(Files.MAX_FILES)) {
+                val file = Files.incoming(this, uri, Files.MAX_TOTAL - used) ?: continue
+                used += file.getLong("size")
+                taken++
+                file.put("batch", batch)
+                runOnUiThread { deliver(file) }
+            }
             runOnUiThread {
+                deliver(JSONObject().put("batch", batch).put("end", true))
                 when {
-                    files.isEmpty() -> Toast.makeText(this, R.string.open_failed, Toast.LENGTH_LONG).show()
-                    loaded -> hand(files)
-                    else -> incoming.addAll(files)
+                    taken == 0 -> Toast.makeText(this, R.string.open_failed, Toast.LENGTH_LONG).show()
+                    taken < uris.size -> Toast.makeText(this, getString(R.string.open_some, taken, uris.size), Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
 
-    private fun hand(files: List<JSONObject>) {
-        val list = JSONArray(files).toString()
-        web?.evaluateJavascript("(function f(n){if(window.__formmdIncoming)window.__formmdIncoming($list);else if(n<120)setTimeout(function(){f(n+1)},250)})(0)", null)
+    private fun deliver(item: JSONObject) {
+        if (loaded) hand(item) else incoming.add(item)
+    }
+
+    private fun hand(item: JSONObject) {
+        web?.evaluateJavascript("(window.__formmdQ=window.__formmdQ||[]).push($item);window.__formmdDrain&&window.__formmdDrain()", null)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -263,7 +275,7 @@ class MainActivity : AppCompatActivity() {
                     view.visibility = View.VISIBLE
                 }
                 if (incoming.isNotEmpty()) {
-                    hand(incoming.toList())
+                    incoming.forEach { hand(it) }
                     incoming.clear()
                 }
             }

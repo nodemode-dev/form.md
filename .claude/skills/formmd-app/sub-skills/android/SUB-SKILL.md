@@ -16,7 +16,7 @@ description: "form.md on Android 14 and newer: the Kotlin WebView shell, the Go 
 | Engine provider | `EngineProvider.kt` (the family's shared file, only the package line changed) answers `content://ai.nodemode.formmd.engine/engine` with the address, key and `/mcp` for apps signed with the same key. `Engine.kt` publishes on start and clears on failure and exit. |
 | Termux | `Termux.kt` (shared file). The window's Termux agents tab lists only the agents Termux reports among `claude`, `codex`, `opencode` and `grok`, and otherwise shows the two setup steps. |
 | Ollama | `ollamaTab` in `web/src/dock-tabs.ts`, Android only: a server address field, then that server's models through the instance's Ollama provider (`/api/admin/ai`), and Use sets the default model. |
-| Files | `content:` addresses only (never `file:`), 50 MB each. View, Send and Send multiple for Markdown, text, HTML, CSV, TSV, OPML, ENEX, JSON, ZIP, PDF, Word and Excel. `MainActivity` passes them to `window.__formmdIncoming`, which opens Import with them chosen. Downloads go through Android's save sheet. |
+| Files | `content:` addresses only (never `file:`), 50 MB each, at most 20 files and 100 MB in one hand-over. View, Send and Send multiple for Markdown, text, HTML, CSV, TSV, OPML, ENEX, JSON, ZIP, PDF, Word and Excel. `MainActivity` pushes them one at a time onto `window.__formmdQ` with an end marker, and `__formmdDrain` opens Import with the batch chosen. Downloads go through Android's save sheet. |
 
 ## Form factors
 
