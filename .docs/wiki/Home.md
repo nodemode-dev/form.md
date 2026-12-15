@@ -6,7 +6,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## At a glance
 
-**Current version:** v0.67.1 · every version is on [[Releases]]
+**Current version:** v0.68.0 · every version is on [[Releases]]
 
 | | |
 |---|---|
@@ -54,6 +54,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## What's new
 
+- **v0.68.0** brings form.md to Android 14 and newer (the same server and window, Termux agents, files from other apps into Import), the family's AI providers (OpenCode, OpenCode Go, xAI, OpenRouter, Ollama and LM Studio beside Anthropic, OpenAI, Google and your own), OpenCode, Grok Build and Ollama in the terminal panel, and the window's own titlebar with its menus on Linux and Windows.
 - **v0.67.1** fixes page covers: a picked gradient now shows (it stayed grey on every platform), Upload image and every other file picker work in the Linux app, and gradient covers show on board, gallery and published cards (issue #40).
 - **v0.67.0** adds cloud sync: one workspace on several computers through a folder Google Drive or iCloud Drive already syncs, with encrypted snapshots, no account, and a choice when two computers both changed it (see [[Cloud-sync]]).
 - **v0.66.0** opens the terminal panel's tabs on Windows: the shell, Claude Code, Codex, Cursor, Antigravity and Grok tabs and the Install buttons now work in the Windows app, in a Windows pseudo console (ConPTY, Windows 10 version 1809 or newer).

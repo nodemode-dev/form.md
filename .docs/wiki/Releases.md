@@ -2,7 +2,7 @@
 
 What each version of form.md brought, newest first. One row per version; the wording is the project's own record of that release.
 
-- **Current version:** v0.67.1
+- **Current version:** v0.68.0
 - **Where releases come from:** Releases built by formcompiler and the update check and installer reading its form.md-updates release.
 - **Downloads:** the README's Download section, and [[Install]] for servers.
 - **How a release is cut:** `BRANCHING.md` at the repo root.
@@ -11,6 +11,7 @@ What each version of form.md brought, newest first. One row per version; the wor
 
 | Version | What it brought |
 |---|---|
+| v0.68.0 | Added: form.md for Android 14 and newer (tablets, DeX, Chromebooks and phones), the same Go server and window with a menu row on every form factor, files from other apps opening in Import, Claude Code, Codex, OpenCode and Grok Build through Termux, and FormSlot carried as its own program; AI providers OpenCode, OpenCode Go, xAI, OpenRouter, Ollama and LM Studio beside Anthropic, OpenAI, Google and your own, OpenCode choosing Responses, Messages or chat completions per model; OpenCode, Grok Build and Ollama in the terminal panel, with missing programs under Not found and a Providers tab; the window's own titlebar with File, Edit, View, Extensions, Window and Help on Linux and Windows, and Use the desktop's titlebar on Linux; FormPortal's chosen apps folder read the way FormPortal reads it |
 | v0.67.1 | Fixed (issue #40): a picked gradient cover shows instead of a grey band, on every platform; Upload image and the other file pickers (icon, board picture, CSV and Home import, image, video, audio and file blocks, fonts, extensions) work in the Linux app; gradient covers show on board and gallery cards and on published galleries. Also fixed: a page that starts with a table of contents or picture opens without it outlined; Copy link and Copy page as Markdown work on a server reached over plain http and say when they could not copy; the sidebar's note cards show a page's picture |
 | v0.67.0 | Added: cloud sync (issue #38). Admin settings, Cloud sync, and `form-md sync` keep one workspace on several computers through a Google Drive, iCloud Drive or other synced folder: encrypted snapshots and a head file per computer in the folder, no account, the newest snapshot applied at the next start, a choice of which copy to keep when two computers both changed, and a warning when the data directory itself is inside a synced folder |
 | v0.66.0 | Added: the terminal panel on Windows, through a Windows pseudo console (ConPTY, Windows 10 version 1809 or newer): the shell, Claude Code, Codex, Cursor, Antigravity and Grok tabs and the Install buttons open in the Windows app, and they start each program by the Windows routes 0.65.0 added; macOS and Linux keep the terminal they had |
