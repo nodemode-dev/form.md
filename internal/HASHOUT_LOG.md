@@ -2930,3 +2930,10 @@ Contract C3. OpenCode reads MCP servers from `opencode.json` in its working fold
 - logged: v0.68.0 · 2026-12-15
 
 Contract C8. FormSlot is GPL-3.0 and ships only in the Android app as its own program; form.md starts it with `mcp`, speaks newline-delimited JSON-RPC on its pipes and never links it. One process per server, initialized on first use, stopped with the server (`Stopper`). Calls through it are owner-only. `dns_android.go`: Go without cgo on Android reads `/etc/resolv.conf`, which Android does not have, so lookups would go to 127.0.0.1:53 and fail; the app passes the active network's DNS servers in `FORMMD_DNS` and the resolver dials them in turn.
+
+### internal/crypt/key.go · the at-rest key over standard input
+- refers-to: internal/crypt/key.go :: `TakePiped`, `KeyPath`, `ReadKey`, `Piped`; internal/config/config.go :: `KeyPipe`; cmd/form-md/main.go :: `serve`
+- kind: security
+- logged: v0.68.0 · 2026-12-15
+
+Contract C5, key storage (c) and (f). On Android the at-rest key is held wrapped by the Android Keystore and unwrapped by the app (android/HASHOUT_LOG.md section 5). `FORMMD_KEY_PIPE=1` (a flag, no secret) makes `serve` read one line from standard input before it starts reading the pipe to its end for the app's exit, so the key is in no file the server reads, no environment and no command line. It is accepted only with `FORMMD_DESKTOP` and without `FORMMD_KEY_FILE`. A missing or malformed line stops the server with a plain error. `KeyPath` then returns the marker `pipe:stdin`, which `ReadKey` answers from memory, so every path that already resolves the key (start, cloud sync's pull and restore, the backup module) uses it unchanged; `crypt.Load` makes `encryption.json` on an empty folder, refuses a plain folder with data, and refuses a key that does not match, as on a server with a key file.

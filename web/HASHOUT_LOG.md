@@ -2645,3 +2645,16 @@ Contract C4 and discussion #43. The titlebar markup is static in index.html and 
 
 The dock folder takes the family's revision byte for byte as FormPDF carries it (OpenCode, Grok Build, Ollama, the Not found group); MANIFEST.json records the new hashes so `TestDockFolder` keeps checking every file. The Providers tab is always present (desktop and Android). On Android the server runs with the terminal off, so the adapter offers no built-in tabs and adds Termux agents; its rows exist from the start and only their visibility changes, so a check never rebuilds the list. `android.ts` turns each bridge call into a promise keyed by a token the shell answers through `__formmdAndroidDone`, and `__formmdIncoming` turns files handed over by other apps into File objects for Import.
 
+### web/src/dock-tabs.ts · Ollama by its address on Android
+- refers-to: web/src/dock-tabs.ts :: `ollamaTab`, `toBase`, `shown`; web/src/dock-adapter.ts :: `ownTabs`; web/src/styles/dock-tokens.css :: `.dock-own__address`
+- kind: feature
+- logged: v0.68.0 · 2026-12-15
+
+Contract C3: on Android Ollama is a server reached by address, as the other Form apps offer it. The tab is a server address field, then that server's models. It goes through the instance's own Ollama provider row (`/api/admin/ai`): the first address makes the row, a new address updates it, and the server fetches `/v1/models` itself, because the WebView may only reach loopback over plain HTTP and the server already keeps the row's models. `toBase` accepts `host:port` or a full address and stores it with `/v1`; the field shows it without. Use enables the model and makes it the default for the AI tools. Model rows are keyed by name: a refresh adds and removes rows and changes only the button's text and state.
+
+### web/src/i18n/*/33.json · the 0.68.0 window strings in 25 languages
+- kind: i18n
+- logged: v0.68.0 · 2026-12-15
+
+Every string the 0.68.0 window passes to `t` or `plural` (the titlebar's menus and window buttons, the desktop titlebar setting, the Providers, Termux agents and Ollama tabs, FormSlot status), 38 keys, in each of the 25 languages besides English.
+

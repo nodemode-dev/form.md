@@ -131,10 +131,10 @@ The desktop app signs you in as the owner by itself, with no password. To open t
 
 form.md runs on Android 14 (API 34) and newer, on 64-bit Arm tablets, phones, Samsung DeX and Arm Chromebooks: `form.md-<version>-android-arm64.apk`, built by `setup/build_android` and released from FormCompiler.
 
-- The same server and window as the desktop app. The Go server is built for `android/arm64` and runs inside the app on 127.0.0.1; your workspace lives in the app's private storage.
+- The same server and window as the desktop app. The Go server is built for `android/arm64` and runs inside the app on 127.0.0.1; your workspace lives in the app's private storage, encrypted at rest with a key that the Android Keystore wraps. If that key cannot be unwrapped, form.md does not start and says why; it never makes a new key over your data.
 - A wide window with a mouse gets the desktop layout, tablets a touch-sized one, phones one column. The menu row (File, Edit, View, Extensions, Window, Help) shows on every form factor.
 - Markdown, text, HTML, CSV, OPML, ENEX, JSON, ZIP, PDF, Word and Excel files open in form.md from Files, Drive, mail or Share, straight into Import. Downloads go through Android's save sheet.
-- The terminal panel opens with Providers (the instance's AI provider) and Termux agents: Claude Code, Codex, OpenCode and Grok Build run inside [Termux](https://termux.dev) once form.md may run commands there and `allow-external-apps=true` is set in `~/.termux/termux.properties`; only the agents Termux has are listed. Cursor and Antigravity have no Android build. Ollama is reached by its address as a provider.
+- The terminal panel opens with Providers (the instance's AI provider) and Termux agents: Claude Code, Codex, OpenCode and Grok Build run inside [Termux](https://termux.dev) once form.md may run commands there and `allow-external-apps=true` is set in `~/.termux/termux.properties`; only the agents Termux has are listed. Cursor and Antigravity have no Android build. An Ollama tab takes the address of an Ollama server on your network (or in Termux), shows its models and sets the one the AI tools use.
 - FormSlot, the family's codebase memory for agents, ships inside the APK as its own program (GPL-3.0, see `NOTICES.md`).
 - Other Form apps signed with the same key find the running server through the family's engine provider.
 
