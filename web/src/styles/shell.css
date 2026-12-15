@@ -114,7 +114,7 @@
 
 .titlebar__close:hover {
   background-color: var(--danger);
-  color: #ffffff;
+  color: var(--surface);
 }
 
 :root[data-titlebar="desktop"] :is(.titlebar__icon, .titlebar__title, .titlebar__controls),
