@@ -1,7 +1,7 @@
 export interface FormPlatform { os: string; form: "desktop" | "tablet" | "phone" }
 
 interface Bridge {
-  termuxState(): string;
+  termuxState(token: string): void;
   termuxAllow(token: string): void;
   termuxCheck(token: string, names: string): void;
   termuxRun(token: string, program: string): void;
@@ -37,9 +37,10 @@ function call(start: (b: Bridge, token: string) => void): Promise<string> {
   });
 }
 
-export function termuxState(): { installed: boolean; permission: boolean } {
+export async function termuxState(): Promise<{ installed: boolean; permission: boolean }> {
+  const said = await call((b, token) => b.termuxState(token));
   try {
-    const raw = JSON.parse(bridge()?.termuxState() ?? "{}") as { installed?: boolean; permission?: boolean };
+    const raw = JSON.parse(said || "{}") as { installed?: boolean; permission?: boolean };
     return { installed: raw.installed === true, permission: raw.permission === true };
   } catch {
     return { installed: false, permission: false };

@@ -177,7 +177,7 @@ export function termuxTab(): DockAppTab {
       const again = h("button", { class: "btn btn--sm", attrs: { type: "button" }, text: t("Check again") });
       host.append(h("div", { class: "dock-own" }, say, steps, list, h("div", { class: "dock-own__buttons" }, again)));
       const check = async (): Promise<void> => {
-        const st = termuxState();
+        const st = await termuxState();
         if (!st.installed) {
           steps.hidden = true;
           setText(say, t("Claude Code, Codex, OpenCode and Grok Build run on this device inside Termux. Install Termux from F-Droid or GitHub, then check again."));

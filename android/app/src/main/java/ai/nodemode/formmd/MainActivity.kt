@@ -337,9 +337,9 @@ class MainActivity : AppCompatActivity() {
 
     inner class Bridge {
         @JavascriptInterface
-        fun termuxState(): String {
+        fun termuxState(token: String) = onOurs(token) {
             val installed = Termux.installed(this@MainActivity)
-            return JSONObject().put("installed", installed).put("permission", installed && Termux.permitted(this@MainActivity)).toString()
+            done(token, JSONObject().put("installed", installed).put("permission", installed && Termux.permitted(this@MainActivity)).toString())
         }
 
         @JavascriptInterface
