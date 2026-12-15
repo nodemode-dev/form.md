@@ -104,7 +104,7 @@ func (s *Service) read(out io.Reader, done chan struct{}) {
 }
 
 func (s *Service) start() error {
-	if s.cmd != nil && s.cmd.ProcessState == nil {
+	if s.cmd != nil {
 		return nil
 	}
 	path := Program()
@@ -128,12 +128,18 @@ func (s *Service) start() error {
 	go s.read(out, done)
 	go func() {
 		<-done
-		_ = cmd.Wait()
+		gone, _ := json.Marshal(map[string]string{"__error": "FormSlot stopped"})
 		s.mu.Lock()
 		if s.cmd == cmd {
-			s.cmd = nil
+			for id, ch := range s.answers {
+				ch <- gone
+				delete(s.answers, id)
+			}
+			s.cmd, s.in, s.answers, s.server = nil, nil, nil, nil
 		}
 		s.mu.Unlock()
+		_ = in.Close()
+		_ = cmd.Wait()
 	}()
 	return nil
 }
@@ -156,6 +162,10 @@ func (s *Service) ask(method string, params any) (json.RawMessage, error) {
 		}
 		_ = json.Unmarshal(got, &init)
 		s.mu.Lock()
+		if s.in == nil {
+			s.mu.Unlock()
+			return nil, errors.New("FormSlot stopped")
+		}
 		s.server = init.Server
 		_ = s.send(map[string]any{"jsonrpc": "2.0", "method": "notifications/initialized"})
 		s.mu.Unlock()
@@ -165,6 +175,10 @@ func (s *Service) ask(method string, params any) (json.RawMessage, error) {
 
 func (s *Service) call(method string, params any) (json.RawMessage, error) {
 	s.mu.Lock()
+	if s.in == nil {
+		s.mu.Unlock()
+		return nil, errors.New("FormSlot stopped")
+	}
 	id := s.next
 	s.next++
 	ch := make(chan json.RawMessage, 1)
@@ -223,10 +237,8 @@ func (s *Service) Stop() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.cmd != nil && s.cmd.Process != nil {
-		_ = s.in.Close()
 		_ = s.cmd.Process.Kill()
 	}
-	s.cmd, s.server = nil, nil
 }
 
 func (s *Service) Module() app.Module { return module{s} }
