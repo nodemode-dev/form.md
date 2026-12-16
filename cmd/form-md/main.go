@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -78,9 +79,16 @@ func serve() int {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	stdin := bufio.NewReader(os.Stdin)
+	if cfg.KeyPipe {
+		if err := crypt.TakePiped(stdin); err != nil {
+			log.Error("encryption", "err", err)
+			return 2
+		}
+	}
 	if cfg.Desktop() {
 		go func() {
-			_, _ = io.Copy(io.Discard, os.Stdin)
+			_, _ = io.Copy(io.Discard, stdin)
 			log.Info("the desktop app closed its pipe; stopping")
 			stop()
 		}()
@@ -188,7 +196,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  encrypt               encrypt a plain data directory with FORMMD_KEY_FILE (server stopped)")
 	fmt.Fprintln(w, "  mcp                   bridge MCP between standard input and output and a form.md server, for Codex and other clients that start a command; a server on this computer that is not running is started")
 	fmt.Fprintln(w, "  cli list|describe|run  the command catalogue of the open window: list [text], describe ID, run ID key=value ...")
-	fmt.Fprintln(w, "  where PROGRAM         print where Claude Code, Codex, Cursor, Antigravity or Grok is (claude, codex, cursor, antigravity, grok), found the way the server finds it")
+	fmt.Fprintln(w, "  where PROGRAM         print where Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity or Ollama is (claude, codex, opencode, grok, cursor, antigravity, ollama), found the way the server finds it")
 	fmt.Fprintln(w, "  version               print the version")
 	fmt.Fprintln(w, "  help                  show this help")
 	fmt.Fprintln(w, "\nEnvironment:")

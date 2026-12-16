@@ -7,6 +7,7 @@ mod menu;
 mod reveal;
 #[cfg(target_os = "linux")]
 mod system_wayland;
+mod titlebar;
 mod ui_scale;
 #[cfg(windows)]
 mod win_job;
@@ -182,6 +183,8 @@ fn open_main(handle: &AppHandle, port: u16, key: &str) -> tauri::Result<()> {
         .center()
         .visible(reveal::BUILD_VISIBLE)
         .background_color(reveal::BACKGROUND)
+        .decorations(titlebar::decorated(handle))
+        .initialization_script(titlebar::script(handle))
         .disable_drag_drop_handler()
         .on_navigation(move |url| {
             if is_local(url, port) || url.scheme() == "about" || url.scheme() == "blob" || url.scheme() == "data" {
@@ -403,7 +406,9 @@ fn main() {
             desktop_entry_status,
             desktop_entry_set,
             ui_scale::ui_scale_get,
-            ui_scale::ui_scale_set
+            ui_scale::ui_scale_set,
+            titlebar::titlebar_get,
+            titlebar::titlebar_set
         ])
         .setup(|app| {
             #[cfg(target_os = "linux")]

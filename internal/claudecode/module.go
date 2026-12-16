@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -180,6 +181,16 @@ func (s *Service) openAgent(ctx context.Context, p *policy.Principal, prog Progr
 	}
 	if prog.Kind == "cursor" {
 		_, _ = CursorConfig(cwd)
+		if name := agentlookup.PlainName(found.Path); strings.TrimSuffix(name, filepath.Ext(name)) == "cursor" {
+			argv = append(argv, "agent")
+		}
+	}
+	if prog.Kind == "ollama" {
+		if model := ollamaModel(); model != "" {
+			argv = append(argv, "run", model)
+		} else {
+			argv = append(argv, "list")
+		}
 	}
 	token, id, revoke, err := s.tabToken(ctx, p, prog.Title)
 	if err != nil {
@@ -216,6 +227,22 @@ func (s *Service) openAgent(ctx context.Context, p *policy.Principal, prog Progr
 		end = func() {
 			revoke()
 			GrokForget(own, token)
+		}
+	}
+	if prog.Kind == "opencode" {
+		own, err := OpencodeFolder(s.dataDir, id)
+		if err == nil {
+			_, err = OpencodeConfig(own, EngineURL(s.addr), token)
+		}
+		if err != nil {
+			revoke()
+			_ = os.Remove(own)
+			return nil, httpx.Fail(http.StatusBadRequest, "terminal_failed", err.Error())
+		}
+		cwd = own
+		end = func() {
+			revoke()
+			OpencodeForget(own)
 		}
 	}
 	launch, err := Launch(argv)
@@ -270,7 +297,7 @@ func (s *Service) kinds(r *http.Request, p *policy.Principal) ([]string, string,
 		}
 		return []string{}, "refused", err.Error()
 	}
-	return []string{"shell", "claude", "codex", "cursor", "antigravity", "grok", "chat"}, "", ""
+	return []string{"shell", "claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama", "chat"}, "", ""
 }
 
 func (s *Service) terminalOf(p *policy.Principal, id string) (*Session, error) {

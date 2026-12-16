@@ -11,7 +11,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/agentlookup"
 )
 
-const DockContract = "2.3.1"
+const DockContract = "2.4.0"
 
 const TabServer = "formmd_tab"
 
@@ -25,7 +25,7 @@ type Program struct {
 	Install string
 }
 
-var Tabs = []string{"codex", "cursor", "antigravity", "grok"}
+var Tabs = []string{"codex", "opencode", "grok", "cursor", "antigravity", "ollama"}
 
 func ClaudeInstall() string { return agentlookup.Install("claude", "") }
 

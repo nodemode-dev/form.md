@@ -77,6 +77,14 @@
         "memory-hygiene",
         "relevance-ranking"
       ]
+    },
+    {
+      "name": "formmd-app",
+      "sub_skills": [
+        "android",
+        "menus",
+        "providers"
+      ]
     }
   ],
   "dock": {
@@ -90,9 +98,11 @@
       "terminal",
       "claude",
       "codex",
+      "opencode",
+      "grok",
       "cursor",
       "antigravity",
-      "grok"
+      "ollama"
     ]
   },
   "extensions": {

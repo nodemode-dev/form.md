@@ -133,3 +133,67 @@
 .ft-dock .fm-chat-md > :last-child {
   margin-block-end: 0;
 }
+
+.ft-dock .dock-own {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  max-inline-size: 640px;
+  padding: var(--space-4);
+}
+
+.ft-dock .dock-own p {
+  margin: 0;
+}
+
+.ft-dock .dock-own__steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.ft-dock .dock-own__steps code {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.ft-dock .dock-own__list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ft-dock .dock-own__agent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: var(--row);
+}
+
+.ft-dock .dock-own__agent[hidden] {
+  display: none;
+}
+
+.ft-dock .dock-own__buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ft-dock .dock-own__address {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ft-dock .dock-own__address label {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
+}
+
+:root[data-titlebar="menus"]:not([data-form="desktop"]) .ft-dock .dock-own .btn,
+:root[data-titlebar="menus"]:not([data-form="desktop"]) .ft-dock .dock-own .input {
+  min-block-size: var(--hit-touch);
+}

@@ -10,6 +10,7 @@ import { h, setAttr, setText } from "./dom";
 import { actions, button, select, status, toggle } from "./form";
 import { iconNode } from "./icons";
 import { currentLook, setLook, watchLook } from "./theme";
+import { titlebar, useDesktopTitlebar } from "./titlebar";
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "./ui-scale";
 
 const DARK_LABEL: Record<string, () => string> = {
@@ -437,7 +438,20 @@ function desktopGroup(engine: Engine): { el: HTMLElement; refresh(): void } {
       entryState.say(t("form.md could not change its applications menu entry. Try again in Settings."), "error");
     }
   });
-  const el = group(t("Desktop app"), row(t("On startup"), startup.el, t("What the window shows when the app opens.")), entry.el, entryState.el);
+  const bar = toggle(t("Use the desktop's titlebar"), titlebar.desktop, t("On, the desktop draws the window's titlebar and form.md's menus sit in a row of their own under it. Off, form.md draws one titlebar with its menus, the window's title and the window buttons."));
+  const paintBar = (): void => {
+    bar.el.hidden = !titlebar.setting;
+    bar.input.checked = titlebar.desktop;
+  };
+  paintBar();
+  bar.input.addEventListener("change", () => {
+    entryState.clear();
+    void useDesktopTitlebar(bar.input.checked).then(paintBar, () => {
+      paintBar();
+      entryState.say(t("form.md could not change its titlebar. Try again in Settings."), "error");
+    });
+  });
+  const el = group(t("Desktop app"), row(t("On startup"), startup.el, t("What the window shows when the app opens.")), entry.el, bar.el, entryState.el);
   el.hidden = !desktop(engine);
   return {
     el,
@@ -445,6 +459,7 @@ function desktopGroup(engine: Engine): { el: HTMLElement; refresh(): void } {
       el.hidden = !desktop(engine);
       startup.set(readStartup(store));
       paintEntry();
+      paintBar();
     },
   };
 }

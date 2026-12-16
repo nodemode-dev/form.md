@@ -20,7 +20,9 @@ import (
 	"github.com/nodemode-ai/form.md/internal/store"
 )
 
-var Kinds = map[string]string{"anthropic": "https://api.anthropic.com", "openai": "https://api.openai.com/v1", "gemini": "https://generativelanguage.googleapis.com/v1beta/openai", "compatible": ""}
+var Kinds = map[string]string{"anthropic": "https://api.anthropic.com", "openai": "https://api.openai.com/v1", "gemini": "https://generativelanguage.googleapis.com/v1beta/openai", "compatible": "",
+	"opencode-zen": "https://opencode.ai/inference/openai/v1", "opencode-go": "https://opencode.ai/zen/go/v1", "xai": "https://api.x.ai/v1",
+	"openrouter": "https://openrouter.ai/api/v1", "ollama": "http://127.0.0.1:11434/v1", "lmstudio": "http://127.0.0.1:1234/v1"}
 
 type Service struct {
 	st     *store.Store
@@ -101,7 +103,9 @@ func (s *Service) build(r *providerRow) (Provider, error) {
 		return &anthropic{base: base, key: key, client: s.client}, nil
 	case "openai":
 		return &openai{base: base, key: key, client: s.client, maxField: "max_completion_tokens"}, nil
-	case "gemini", "compatible":
+	case "opencode-zen":
+		return &zen{base: base, key: key, client: s.client}, nil
+	case "gemini", "compatible", "opencode-go", "xai", "openrouter", "ollama", "lmstudio":
 		if base == "" {
 			return nil, httpx.Fail(http.StatusBadRequest, "no_base_url", "this provider needs a base URL")
 		}
@@ -163,9 +167,14 @@ func validBase(raw string) bool {
 
 func (s *Service) CreateProvider(ctx context.Context, p *policy.Principal, in ProviderInput) (string, error) {
 	if _, ok := Kinds[in.Kind]; !ok {
-		return "", httpx.Fail(http.StatusBadRequest, "bad_kind", "kind is anthropic, openai, gemini or compatible")
+		return "", httpx.Fail(http.StatusBadRequest, "bad_kind", "kind is opencode-zen, opencode-go, anthropic, openai, xai, gemini, openrouter, ollama, lmstudio or compatible")
 	}
 	name := in.Kind
+	for _, pre := range Presets {
+		if pre.Kind == in.Kind {
+			name = pre.Name
+		}
+	}
 	if in.Name != nil && strings.TrimSpace(*in.Name) != "" {
 		name = strings.TrimSpace(*in.Name)
 	}
@@ -188,6 +197,9 @@ func (s *Service) CreateProvider(ctx context.Context, p *policy.Principal, in Pr
 		}
 		return s.audit.Record(ctx, tx, p, audit.Entry{Action: "ai.provider_add", Detail: name})
 	})
+	if err == nil {
+		s.Sync(ctx)
+	}
 	return id, err
 }
 
@@ -218,12 +230,16 @@ func (s *Service) UpdateProvider(ctx context.Context, p *policy.Principal, id st
 	if in.Enabled != nil {
 		r.enabled = *in.Enabled
 	}
-	return s.st.Tx(ctx, func(tx *sql.Tx) error {
+	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, "UPDATE ai_providers SET name = ?, base_url = ?, api_key = ?, enabled = ?, updated_at = ? WHERE id = ?", r.name, r.base, r.key, store.Bool(r.enabled), store.NowMS(), id); err != nil {
 			return err
 		}
 		return s.audit.Record(ctx, tx, p, audit.Entry{Action: "ai.provider_change", Detail: r.name})
 	})
+	if err == nil {
+		s.Sync(ctx)
+	}
+	return err
 }
 
 func (s *Service) DeleteProvider(ctx context.Context, p *policy.Principal, id string) error {
@@ -231,12 +247,16 @@ func (s *Service) DeleteProvider(ctx context.Context, p *policy.Principal, id st
 	if err != nil {
 		return err
 	}
-	return s.st.Tx(ctx, func(tx *sql.Tx) error {
+	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM ai_providers WHERE id = ?", id); err != nil {
 			return err
 		}
 		return s.audit.Record(ctx, tx, p, audit.Entry{Action: "ai.provider_remove", Detail: r.name})
 	})
+	if err == nil {
+		s.Sync(ctx)
+	}
+	return err
 }
 
 func (s *Service) RefreshModels(ctx context.Context, id string) (int, error) {
@@ -266,6 +286,9 @@ func (s *Service) RefreshModels(ctx context.Context, id string) (int, error) {
 		}
 		return nil
 	})
+	if err == nil {
+		s.Sync(ctx)
+	}
 	return len(list), err
 }
 
@@ -306,6 +329,7 @@ func (s *Service) SetModel(ctx context.Context, p *policy.Principal, providerID 
 			return err
 		}
 	}
+	s.Sync(ctx)
 	return s.audit.Record(ctx, nil, p, audit.Entry{Action: "ai.model_change", Detail: model})
 }
 

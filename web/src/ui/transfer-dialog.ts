@@ -22,6 +22,7 @@ interface ImportJob {
 export interface ImportTarget {
   workspaceId: string;
   parentId?: string;
+  files?: File[];
 }
 
 const FORMATS: readonly (readonly [string, string])[] = [
@@ -219,6 +220,7 @@ export function openImport(engine: Engine, target: ImportTarget): void {
         if (running && job) void engine.api.http.del(`/api/imports/${encodeURIComponent(job.id)}`).catch(() => undefined);
         close();
       });
+      if (target.files?.length) files = target.files.slice(0, 100);
       paintFiles();
       return go;
     },

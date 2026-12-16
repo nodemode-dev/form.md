@@ -12,6 +12,7 @@ type anthropic struct {
 	base   string
 	key    string
 	client *http.Client
+	bearer bool
 }
 
 func (a *anthropic) do(ctx context.Context, method, path string, body any) (*http.Response, error) {
@@ -30,6 +31,9 @@ func (a *anthropic) do(ctx context.Context, method, path string, body any) (*htt
 		return nil, err
 	}
 	req.Header.Set("x-api-key", a.key)
+	if a.bearer {
+		req.Header.Set("Authorization", "Bearer "+a.key)
+	}
 	req.Header.Set("anthropic-version", "2023-06-01")
 	req.Header.Set("content-type", "application/json")
 	return a.client.Do(req)
