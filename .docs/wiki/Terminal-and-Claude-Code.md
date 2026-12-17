@@ -28,7 +28,9 @@ The More agents menu opens Codex, Cursor's agent, Antigravity (Google's `agy` pr
 
 Claude Code must be installed and signed in once (`claude` in any terminal).
 
-**How form.md finds the programs.** form.md looks for each of the five programs (Claude Code, Codex, Cursor, Antigravity and Grok) in the same order:
+**Since v0.68.0** the panel also has OpenCode, Grok Build (the new name for Grok) and Ollama tabs, lists programs that are not on the computer under Not found with their install line and an Install button, and adds a Providers tab with the AI provider and model in use; `form-md where` knows all seven programs. On Android it opens with Providers, an Ollama tab by address and the Termux agents ([[Android]]).
+
+**How form.md finds the programs.** form.md looks for each of the programs in the same order (the override variables below are the ones for the first five):
 
 1. at its override variable (`FORMMD_CLAUDE_BIN`, `FORMMD_CODEX_BIN`, `FORMMD_CURSOR_BIN`, `FORMMD_ANTIGRAVITY_BIN`, `FORMMD_GROK_BIN`),
 2. on the PATH form.md was started with,

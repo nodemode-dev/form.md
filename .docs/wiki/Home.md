@@ -13,13 +13,20 @@ This wiki is for the people who install and run an instance and for the people w
 | **What it is** | One static Go binary (`form-md`) with the TypeScript web client embedded |
 | **Where your data lives** | One data directory: a SQLite database (`form-md.db`), the uploaded files and a few small key files. There is no separate database server, cache or object store |
 | **People and agents together** | The server holds the collaborative document itself, so an agent writing through MCP or the REST API merges with what a person is typing |
-| **Stack** | Go 1.26, pure-Go SQLite, vanilla TypeScript and Vite, ProseMirror and Yjs |
+| **Stack** | Go 1.26, pure-Go SQLite, vanilla TypeScript and Vite, ProseMirror and Yjs; Rust and Tauri 2 for the desktop app, Kotlin for the Android app |
+| **Platforms** | macOS, Windows and Linux (desktop app, or the server), web (any browser against a server), Android 14 or later on arm64 (in testing) |
 | **Team** | one owner (nodemode-ai) |
 | **Releases** | Built by formcompiler; the update check and the installer read its form.md-updates release |
 
 ## Where to go
 
+### The user manual
+
+For the person using form.md: [[User-Manual]], then [[Manual-Workspace]] · [[Manual-Pages-and-Editor]] · [[Manual-Sharing-and-Publishing]] · [[Manual-Import-and-Export]] · [[Manual-Settings]] · [[Manual-Agents-and-AI]] · [[Manual-Desktop-and-Offline]] · [[Manual-Android-and-Touch]] · [[Manual-Keyboard-Shortcuts]].
+
 ### Get it running
+
+- The desktop app, the APK, the dev loop and the builds: [[Getting-Started]]
 
 - Put an instance on a server: [[Install]]
 - Your own copy on your own domain for a small team, start to finish: [[Self-hosting]]
@@ -48,9 +55,15 @@ This wiki is for the people who install and run an instance and for the people w
 
 ### Change it
 
+- How the parts fit: [[Architecture]]
 - Repo layout, dev loop and conventions: [[Development]]
-- Branches, commits and releases: `BRANCHING.md` at the repo root
+- Conventions, CI and pull requests: [[Development-Workflow]]
+- Agents, MCP, skills and the terminal panel on one page: [[Agents-and-MCP]]
+- The Android app: [[Android]]
+- Branches, commits and releases: `BRANCHING.md` at the repo root and `.docs/BRANCHING.md`
+- How a release is made: [[Releasing]]
 - What each version brought: [[Releases]]
+- Something broke: [[Troubleshooting]]
 
 ## What's new
 
@@ -85,7 +98,7 @@ How to read the State column:
 | Server, storage, accounts, workspaces, editor, databases, search, sharing | Stable, built through Phases 1 to 10 |
 | REST API with `/api/docs` and OAuth, MCP endpoint | Stable · see [[API-and-agents]] |
 | Interface and mail in 26 languages | Since v0.14.0; es-MX and fr-CA want a native read |
-| Automated tests | None in the tree by design; CI runs format, vet, type check, a build and a smoke run · see [[Development]] |
+| Automated tests | No self-written tests by design; the 37 Go test files and the Playwright window smoke the owner asked for run in CI beside format, vet, type check, a build and a smoke run · see [[Development-Workflow]] |
 
 ### Writing and pages
 
@@ -144,22 +157,15 @@ How to read the State column:
 | SAML and SCIM | Tested against a local identity provider only, not yet against Okta, Entra or Google Workspace |
 | Hosting on Google Cloud with `deploy/gcp`, Auth0 through OpenID Connect | The scripts are syntax-checked, **not yet run** on a new project; Auth0 **not yet tried** against a tenant · see [[Self-hosting]] and [[Auth0]] |
 | Windows scripts (`*.bat`) | Written, **not yet run** on a Windows host |
+| Android app (v0.68.0) | **In testing.** Built by `setup/build_android` in formcompiler's experimental job, not yet run on a device; page-made (`blob:`) downloads do not reach the save sheet · see [[Android]] |
+| Own titlebar with menus on Windows and Linux (v0.68.0) | **In testing**, not yet seen on a real Windows or Linux display; macOS keeps `src-tauri/src/menu.rs` · see [[Manual-Desktop-and-Offline]] |
 
 ## Editing this wiki
 
-The source of truth for this wiki is the `.docs/wiki/` folder in the main repository. Edit pages there on a `docs/*` branch, merge the pull request into `main`, then publish:
+The source of truth for this wiki is the `.docs/wiki/` folder in the main repository. Edit pages there on a `docs/*` branch and merge the pull request into `main`. The `wiki` workflow (`.github/workflows/wiki.yml`) publishes the folder to the GitHub wiki on every push to main that touches `.docs/wiki/`, and can be run by hand. The GitHub wiki must have one page created by hand once before the first publish; until then the workflow stops and says so.
 
-```sh
-git clone https://github.com/nodemode-dev/form.md.wiki.git
-cp form.md/.docs/wiki/*.md form.md.wiki/
-cd form.md.wiki
-git add -A
-git commit -m "docs: sync wiki from .docs/wiki"
-git push
-```
-
-Direct edits in the GitHub wiki interface are overwritten by the next sync, so keep every change in the repository.
+Direct edits in the GitHub wiki interface are overwritten at the next publish, so keep every change in the repository.
 
 Changing a subsystem's behaviour (a command, an environment variable, a route, a file in the data directory) means updating its page in the same pull request. A page that lags the code is worse than no page, because it is trusted.
 
-Formatting rules for all pages: no emojis anywhere, no em dashes (use an interpunct `·` or restructure the sentence), plain markdown, real paths and real commands rather than abstract descriptions.
+Formatting rules for all pages: no emojis anywhere, no em dashes (use an interpunct `·` or restructure the sentence), versions written `v1.2.3` with dots, times in US Eastern, plain markdown, real paths and real commands rather than abstract descriptions.

@@ -5,7 +5,7 @@ What each version of form.md brought, newest first. One row per version; the wor
 - **Current version:** v0.68.0
 - **Where releases come from:** Releases built by formcompiler and the update check and installer reading its form.md-updates release.
 - **Downloads:** the README's Download section, and [[Install]] for servers.
-- **How a release is cut:** `BRANCHING.md` at the repo root.
+- **How a release is cut:** [[Releasing]] (the version sites, the checks, formcompiler and `formai-build`), and `BRANCHING.md` at the repo root.
 
 ## v0.60 and later
 
