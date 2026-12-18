@@ -11,7 +11,7 @@ import { calcsFor, computed, computedText, formatCalc, TYPE_INFO } from "../prop
 import type { ViewHost, ViewRenderer } from "../surface";
 import { openFilterPanel, orderedProps, saveConfig } from "../toolbar";
 import { groupSig, optionGroups } from "./board";
-import { configKey, prefillFromFilter } from "./shared";
+import { configKey, folded, prefillFromFilter, toggleFold } from "./shared";
 
 const ROW_H = 34;
 const GUTTER = 44;
@@ -76,7 +76,7 @@ export function tableView(host: ViewHost): ViewRenderer {
   let cols: Col[] = [];
   let frozen = 0;
   const selected = new Set<string>();
-  const collapsed = new Set<string>();
+  const collapsed = folded(() => host.view(), "collapsed_groups");
   let active: { row: string; prop: string } | null = null;
   let destroyed = false;
   let frame = 0;
@@ -461,8 +461,7 @@ export function tableView(host: ViewHost): ViewRenderer {
     }
     const g = target.closest<HTMLElement>(".tbl__group");
     if (g?.dataset.group) {
-      if (collapsed.has(g.dataset.group)) collapsed.delete(g.dataset.group);
-      else collapsed.add(g.dataset.group);
+      toggleFold(ctx, host.viewId, "collapsed_groups", g.dataset.group);
       paint();
       return;
     }

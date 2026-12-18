@@ -1,5 +1,23 @@
 import type { CollectionView, Filter, ViewConfig } from "../../../engine/types";
 import type { DbCtx } from "../cells";
+import { saveConfig } from "../toolbar";
+
+export function folded(view: () => CollectionView, key: string): { has: (k: string) => boolean } {
+  return { has: (k) => (((view().config.layout ?? {})[key] ?? []) as string[]).includes(k) };
+}
+
+export function toggleFold(ctx: DbCtx, viewId: string, key: string, k: string): void {
+  saveConfig(
+    ctx,
+    viewId,
+    (cfg) => {
+      const cur = new Set(((cfg.layout ?? {})[key] ?? []) as string[]);
+      if (!cur.delete(k)) cur.add(k);
+      return { ...cfg, layout: { ...(cfg.layout ?? {}), [key]: [...cur] } };
+    },
+    0,
+  );
+}
 
 export function configKey(cfg: ViewConfig, extra: unknown = null): string {
   return JSON.stringify([cfg.filter ?? null, cfg.sorts ?? null, cfg.group ?? null, cfg.sub_group ?? null, cfg.calcs ?? null, extra]);
