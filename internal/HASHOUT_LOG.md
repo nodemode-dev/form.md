@@ -2946,3 +2946,40 @@ Contract C5, key storage (c) and (f). On Android the at-rest key is held wrapped
 - logged: v0.69.0 · 2026-12-17
 
 The start bundle was 270.7 KB at v0.68.0 and is 271.5 KB with the page editing fixes (web/HASHOUT_LOG.md #pages-editing-0-69). What must run at start grew: the block handle finding leaf blocks and its menu entries, the Viewing lock of the header and properties block, the breadcrumb ellipsis menu, the page and shared-space icon entries. Replace, Rename and Edit link for blocks, the link editor, tab dragging and both icon pickers were moved into lazy chunks first (272.7 KB before that). The budget is 272 KB, leaving 0.5 KB. No server change.
+
+## v0.69.0 · tags: colours that stay, rename, custom colours, the empty group {#tags-0-69}
+
+### internal/page/tree.go · the tag list counts database rows
+- refers-to: internal/page/tree.go :: `tagged`, `Tags`, `ValidTagColor`, `SetTagColor`
+- kind: fix (tester, Discord: "I can't seem to edit the tag's color", with a recording)
+- logged: v0.69.0 · 2026-12-18
+
+Cause. `Tags` built its list from `Tree`, which leaves out database rows (`!m.Row`), and gave a stored colour only to a tag found in that list. A tag carried only by rows (the tester's #Character-Design on a Task Database row) was stored by `SetTagColor` (`tag_colors`, 204) but never returned, so the `tags` event that every window answers by reloading the list wiped it: the chip turned for a moment and went back, the sidebar never changed, and a restart showed the old colour. `tagged` now lists every page the person can see at a given level, rows included and templates left out as before, and `Tags` counts from it. A colour is a palette name or `#rrggbb` (`ValidTagColor`, lower-cased); anything else is `bad_tag`. Old colours are untouched.
+
+### internal/page/tree.go, internal/page/module.go · rename a tag
+- refers-to: internal/page/tree.go :: `RenameResult`, `RenameTag`; internal/page/module.go :: `POST /api/workspaces/{id}/tags/{tag}/rename`
+- kind: feature
+- logged: v0.69.0 · 2026-12-18
+
+`RenameTag` cleans both names as a new tag is cleaned (`cleanTags`), needs write access to the workspace, and changes every page and row the person may edit (`LevelContent`, the level `Update` asks for tags) in one transaction, one audit `page.update` with the tags field per page, then emits each page and the workspace's `tags` event. Pages the person can see but not edit keep the old name and are counted in `skipped`; the old name's colour is then kept for them. When another visible page already has the new name the call is refused with 409 `tag_exists` (data `tag`) unless `merge` is true, so the window and agents ask first. A case-only rename is not a merge. The colour moves to the new name unless the new name already had one. The answer carries the changed page ids so the window updates without waiting for the events. `Prior` and `PriorColors` (not in the JSON) are for the MCP undo.
+
+### internal/mcp/tools_write.go · set_tag_color and rename_tag
+- refers-to: internal/mcp/tools_write.go :: `set_tag_color`, `rename_tag`, `oneWorkspace`, `tagColor`, `setTagColor`, `renameTag`, the `tag.color` undo; agents/manifest.json (written by `./form-md agents manifest`)
+- kind: feature
+- logged: v0.69.0 · 2026-12-18
+
+Agents get the window's two tag commands. Both record undo steps in the run: `set_tag_color` the colour before; `rename_tag` a `page.update` with the old tags for each page it changed and a `tag.color` step with both names' old colours, so `undo_run` puts the pages back first and the colours after. `tag.color` keeps the workspace id in the op's page column, which agentrun passes through as is. `rename_tag` refuses a merge without `merge: true` and says so in its description, so an agent asks the person. The manifest now lists 38 tools.
+
+### internal/collection/query.go, service.go, public.go, schema.go · the empty group and custom option colours
+- refers-to: internal/collection/query.go :: `Grouping.HideNone`, `Grouping.skip`; internal/collection/service.go :: `makeGroups`, the lanes loop; internal/collection/public.go :: the published board's groups; internal/collection/schema.go :: `hexColor`, `validColor`
+- kind: feature (tester: "completely hide the 'No tag' in views (like Board, Table...)")
+- logged: v0.69.0 · 2026-12-18
+
+A grouping saved with `hide_none` leaves out the group of rows with no value (key "", labelled "No" and the property) in the query, in sub-group lanes and on a published board, with or without rows; `HideEmpty` keeps its meaning (any group with no rows). Only the group is left out; the rows themselves and the view's filter are unchanged. An option colour may now be `#rrggbb` besides the ten names; a bad value still falls back to a palette name as before. Charts and the published site's board colour only by name, so a custom option colour shows there as the default colour.
+
+### tools/notices/main.go · FormVis credited
+- refers-to: tools/notices/main.go :: `listed`; NOTICES.md (written by `go run ./tools/notices`)
+- kind: notice
+- logged: v0.69.0 · 2026-12-18
+
+The colour picker in web/src/ui/colour is FormVis code by way of FormMorpheus 0.89.0, same author, Apache-2.0; it has a row in the listed components.

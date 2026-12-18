@@ -95,6 +95,8 @@ web/
     │   ├── tree.ts                  sidebar: favorites, tags, page tree, notes list, filter, trash link, drag
     │   ├── topbar.ts                breadcrumb, page actions, tab strip, update notice
     │   ├── page-view.ts             page header: cover, icon, title, description, tags, pages inside
+    │   ├── tag-menu.ts              lazy: the tag menu, custom tag colour, rename and merge, tags.* commands
+    │   ├── colour/                  lazy: the shared colour picker from FormVis (maths, views, store, picker, swatch)
     │   ├── page-actions.ts          the shared page menu and its actions
     │   ├── page-style.ts            page style menu, commands and the html attributes they set
     │   ├── share-dialog.ts          people, groups, guests, links and the publish entry
@@ -136,7 +138,7 @@ web/
     │   ├── list.ts                  keyed list reconcile
     │   ├── errors.ts                API error codes to sentences
     │   ├── avatar.ts                avatars, workspace tiles, palette, tile colour hash
-    │   ├── dom.ts                   ref, setText, setAttr, h, delayedIndicator
+    │   ├── dom.ts                   ref, setText, setAttr, h, delayedIndicator, paintTint (preset or #rrggbb)
     │   ├── icons.ts                 inline currentColor SVG icons (shared with vite.config.ts)
     │   ├── layers.ts                dismissable layer stack, inert, focus return
     │   ├── floating.ts              anchored placement with flip and clamp
@@ -165,6 +167,7 @@ web/
         ├── comments.css             comments, threads, suggestions, inbox
         ├── pages.css                sidebar sections and rows, tabs, views, page header, pickers, library, trash
         ├── editor.css               document typography, blocks, handle, format bar, menus, cursors, uploads, lightbox
+        ├── colour-picker.css        the colour picker card and swatch (loaded with the picker's chunk)
         └── auth.css                 sign-in card and the data-auth visibility rules
 ```
 
@@ -2815,4 +2818,47 @@ Rename or recolour, Add a group, and the read-only tooltip, by hand in each of t
 
 ### How it was checked
 A real database with every property type (text, number, select, multi-select, status, date, checkbox, URL, email, phone, person, relation, formula, rollup, created time, files, place, ID) and one view of each of the 13 types, driven in headless Chrome through Python Playwright with mouse and keyboard: cell edits of each type, Escape and Enter, renaming a view by clicking away, column rename and recolour, Add a group, column drag, card edit with an empty property, a card dragged between columns and read back in the table, list and gallery edit and drag with the order read back in the other view, calendar Enter, an undated timeline item placed, a map card edit, a table group renamed with the cells following. The option renames, colours, the new option and the column order were read back after a server restart. A sort change and the table group rename ran with the CPU throttled 4x while a mutation observer counted removed rows, cards, groups and columns (0, rows and columns are moved in place), with a layout shift of 0; the column drag was read right after the drop and again after the reload, and holds the new order without the old one coming back.
+
+## v0.69.0 · tags: colours that stay, rename, custom colours, the empty group {#tags-0-69}
+
+### src/engine/pages.ts, src/ui/tree.ts, src/ui/page-view.ts · a tag colour that stays
+- refers-to: src/engine/pages.ts :: `previewTagColor`, `setTagColor`, `cleanTag`; src/ui/tree.ts :: `tagColorFor`, `paintTag`, `tagChipMenu`, the `.tag-cloud` contextmenu branch; src/ui/page-view.ts :: `tagMenu`, `paintTags`
+- kind: fix (tester, Discord: "I can't seem to edit the tag's color")
+- logged: v0.69.0 · 2026-12-18
+
+The window was right and the server forgot. Picking a colour set it in the store at once (the chip turned), the PUT stored it, and the server's `tags` event made every window reload the colour list; that list was built from the page tree, which leaves out database rows, so a tag carried only by rows (the tester's #Character-Design on "Boxhead Artwork", a Task Database row) came back with no colour and the chip and the sidebar fell back to the automatic one. The fix is on the server (internal/HASHOUT_LOG.md #tags-0-69); the window keeps its optimistic paint. `setTagColor` now goes through `previewTagColor`, the one place that changes the colour map and emits `tags`, and takes the colour to restore on failure, so a picker drag that previewed colours restores the colour from before the drag, not the last preview. `cleanTag` is on the store too, so lazy chunks normalise names without importing page-view.
+
+### src/ui/tag-menu.ts · one tag menu, rename, merge, commands
+- refers-to: src/ui/tag-menu.ts :: `openTagMenu`, `tagColourEntries`, `customTagColour`, `renameTag`, `askRenameTag`, `registerTagCommands`; src/ui/shell-extras.ts :: `mountShellExtras`
+- kind: feature (tester: "edit the tag's name"; owner: everything that looks editable is editable)
+- logged: v0.69.0 · 2026-12-18
+
+The page chip's menu and the sidebar's Tags list (right-click, or the context-menu key) open the same menu, loaded on first use so it stays out of the start bundle: Show pages tagged (Clear filter when it is the sidebar's active filter), Colour (Automatic, the ten presets, Custom), Rename tag, and on a page Remove tag. Rename asks for the name with the same cleaning as a new tag (`cleanTag`; the hint shows the cleaned name), asks before merging into a tag that already exists (the server's `tag_exists` answer also leads to the question, for a tag only rows carry), then applies the server's answer to the pages it names and moves the colour before the call, so the live page events that follow already paint the new name in its colour. The sidebar's active filter follows the rename. A rename that skips pages the person cannot edit says how many. `tags.rename` and `tags.color` join the command catalogue from the lazy shell-extras chunk (as `nav.back` does), hidden from the palette, so `form-md cli run tags.rename tag=A to=B` and `window_command_run` reach them. There is no window undo for page header edits; agents get one undo step through `undo_run`. With the page part of this release, the chip menu offers Colour, Rename tag and Remove tag only while the page is writable, which Viewing and Suggesting now turn off (#pages-editing-0-69).
+
+### src/ui/colour/ (maths, views, store, picker, swatch, index), styles/colour-picker.css · the colour picker from FormVis
+- refers-to: src/ui/colour/picker.ts :: `Picker`, `openColourPicker`, `colourPickerOpen`, `closeColourPicker`, `PickerOptions.restore`, `PickerOptions.onCancel`; src/ui/colour/swatch.ts :: `colourSwatch`; src/ui/colour/store.ts :: `KEY` (`formmd.colourPicker`)
+- kind: feature (tester: "complete customization in colors")
+- logged: v0.69.0 · 2026-12-18
+
+Ported from FormMorpheus 0.89.0 (frontend/src/ui/colour, its HASHOUT `0.89.0 · the colour picker from FormVis`), which took it from FormVis; same author, Apache-2.0, credited in NOTICES.md through tools/notices. Kept: the wheel (hue ring and turning triangle), the field with its strip along any of nine components, the HSB, RGB, Lab and Gray slider sets, hex, alpha (off unless asked for), recent and saved colours, the header drag, the card built once and patched in place with canvases painted at most once a frame. Changed for form.md: the DOM helpers are local (`el`, `q`, `setVar`) with form.md's `setAttr`, `setText` and `byId`; every word goes through `t`; the tokens are form.md's (`--surface-2`, `--shadow-pop`, `--radius`, `--border`, `--accent-wash`, `--focus`), the checkerboard is mixed from `--text`, and the card sits at `--z-popover` in `#overlay-root`, opened as a non-modal layer (`openLayer`) so a press outside closes only the picker and a menu or panel under it stays; `data-own-keys=""` keeps the keymap out while focus is in the card, whose own Escape puts the opening colour back. Dropped: the canvas eyedropper fallback (form.md has no pictures to sample), so the eyedropper button shows only where the browser has `EyeDropper`. `restore` lets a host say which value Escape gives back when it is not a hex (a preset name); `onCancel` lets a host undo by itself. `colourSwatch` is there for the other areas to use; nothing uses it yet.
+
+### src/ui/dom.ts, styles/pages.css, styles/database.css · custom colours, readable in both themes
+- refers-to: src/ui/dom.ts :: `isCustomColour`, `paintTint`; styles/database.css :: `[data-color="custom"]`, `.opt[data-color="custom"]`, `.opt-swatch[data-color="custom"|"any"]`; styles/pages.css :: `.tag-chip[data-color="custom"]`, `.tag-dot[data-color="custom"|"any"]`
+- kind: feature
+- logged: v0.69.0 · 2026-12-18
+
+A colour is either a preset name, painted as before through `data-color`, or `#rrggbb`. `paintTint` sets `data-color="custom"` with `--custom` and `--custom-ink` on the node and changes nothing when the colour is the same, so a repaint never touches the DOM. The generic `[data-color="custom"]` rule feeds `--oc` and `--tint`, so every place that already mixed an option or tag colour (board columns, option chips, the form choices) takes a custom one with no change. A custom chip is the solid colour with ink picked by contrast: luminance through a 2.2 gamma against 0.179 (the point where black and white give the same contrast), dark ink above it, white below. Old files keep their preset names; nothing is migrated. paintTint lives in dom.ts because dom.ts is already in a chunk the start page shares with the lazy views; a module of its own became a 26th start file.
+
+### src/extensions/database/{cells,editors,propedit,formrender,toolbar}.ts, views/board.ts · options and the empty group
+- refers-to: cells.ts :: `optionChip`; editors.ts :: `editOption` (Custom); propedit.ts :: `optionsEditor` (Custom in the colour select, the swatch opens the picker); formrender.ts :: the choice labels; toolbar.ts :: `openGroupPanel` (the hide-the-empty-group switch); views/board.ts :: the column menu entry and `paintTint` on columns; engine/types.ts :: `Grouping.hide_none`
+- kind: feature (tester: "completely hide the 'No tag' in views")
+- logged: v0.69.0 · 2026-12-18
+
+Select, multi-select and status options take Custom under the presets where their colour is chosen (the option editor and the property's option list). The option editor is the one the views part opens from a board column and a table group header (#views-editing-0-69), so Custom is there too, and a custom colour picked after a rename in the same panel keeps the new name, because `editOption` keeps the panel's changes. The group panel of a table, board, list or gallery has a switch to leave out the group for rows with no value, saved in the view's grouping as `hide_none`; on a board, the empty column's menu has the same entry, after Hide group. Found while checking it: a view change saved its config and ran the query at the same moment, so the query could reach the server before the PATCH and come back with the old groups (Hide group only looked right because a later reload happened to query again). The views part fixed the same race: `QuerySession.load` waits on `viewSaved` until the view's last PATCH has answered. The tags branch had its own fix (a refresh of the view's sessions once the PATCH landed); in the 0.69.0 merge it was dropped in favour of the views one, so there is one mechanism and a config change queries once, not twice.
+
+### src/i18n/*/34.json · the 0.69.0 window strings in 25 languages
+- kind: i18n
+- logged: v0.69.0 · 2026-12-18
+
+37 keys, written by hand in each of the 25 languages besides English: the picker's words (views, components, slider names, hex, recent and saved colours, their hints), Rename tag and its dialog, the merge question, the message for pages that keep the old name, the hide-the-empty-group switch and Tag colour. The empty group's switch reads "the group without {name}" in each language, because the board's own label for that group ("No" and the property) comes from the server in English.
 

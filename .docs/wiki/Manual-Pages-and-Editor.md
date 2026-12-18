@@ -43,6 +43,16 @@ Every block has a handle on its left: drag it to move the block, click it for op
 
 **Find in page** (Mod+F, Edit menu) searches the open page and replaces.
 
+## Tags
+
+Type in **Add tag** under the title to tag a page or a database row. Click a tag (or right-click it in the sidebar's **Tags** list) for its menu:
+
+- **Show pages tagged** filters the sidebar to that tag.
+- **Colour** sets the tag's colour for the whole workspace: **Automatic**, one of ten presets, or **Custom**, which opens the colour picker (a wheel, a field with a strip along hue, saturation, brightness, red, green, blue or Lab, slider sets, hex, recent and saved colours). A custom colour is stored as `#rrggbb` and the chip picks dark or light text by contrast, so it stays readable in light and dark themes. Escape in the picker puts the old colour back.
+- **Rename tag** renames it on every page and database row that carries it, in one step, keeping its colour. Renaming to a tag that already exists asks before merging the two. Pages you cannot edit keep the old name, and a message says how many.
+
+Agents do the same with the MCP tools `set_tag_color` and `rename_tag` (undone with `undo_run`), and the window commands `tags.color` and `tags.rename` (`form-md cli run tags.rename tag=Draft to=Drafts`).
+
 ## Databases
 
 Databases are pages too: a table of rows with typed properties, and views over it (table, board, gallery, list, calendar, timeline, map, chart, heatmap, graph, dashboard, feed). See [[Data-views]].
