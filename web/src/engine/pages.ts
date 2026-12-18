@@ -35,6 +35,8 @@ export class PageStore {
   private loading = new Map<string, Promise<void>>();
   private favs: { id: string; key: string }[] = [];
   private colors = new Map<string, Map<string, string>>();
+  private tagList = new Map<string, TagCount[]>();
+  private tagTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private teams = new Map<string, Teamspace[]>();
   private edits = new Map<string, Edit>();
   private listeners = new Set<(c: StoreChange) => void>();
@@ -143,8 +145,18 @@ export class PageStore {
     return { ...p, ...e.inflight, ...e.values };
   }
 
+  private retag(workspaceId: string): void {
+    if (!this.tagList.has(workspaceId)) return;
+    clearTimeout(this.tagTimers.get(workspaceId));
+    this.tagTimers.set(
+      workspaceId,
+      setTimeout(() => void this.loadTags(workspaceId).catch(this.onError), 600),
+    );
+  }
+
   private put(next: Page): void {
     const prev = this.pages.get(next.id);
+    if (prev && prev.tags.join("\n") !== next.tags.join("\n")) this.retag(next.workspace_id);
     if (prev?.detached && next.detached === undefined && prev.parent_id === next.parent_id && prev.workspace_id === next.workspace_id) next = { ...next, detached: true };
     if (prev?.access && next.access === undefined) next = { ...next, access: prev.access };
     if (prev) {
@@ -173,6 +185,7 @@ export class PageStore {
       this.unindex(p);
       this.pages.delete(id);
       this.byParent.delete(slot(p.workspace_id, p.id));
+      if (p.tags.length) this.retag(p.workspace_id);
       gone.push(p);
     }
     if (gone.length) this.emit({ kind: "remove", pages: gone });
@@ -222,6 +235,7 @@ export class PageStore {
         if (e.page.trashed_at) this.drop([e.page.id]);
         else if (e.page.row) {
           if (this.pages.has(e.page.id)) this.upsert(e.page);
+          else this.retag(e.workspace_id);
         } else if (this.loadedWs.has(e.workspace_id) || this.pages.has(e.page.id) || this.isFavorite(e.page.id)) this.upsert(e.page);
         return;
       case "page_removed":
@@ -314,6 +328,10 @@ export class PageStore {
     const m = new Map<string, string>();
     for (const t of tags) if (t.color) m.set(t.tag.toLowerCase(), t.color);
     this.colors.set(workspaceId, m);
+    this.tagList.set(
+      workspaceId,
+      tags.map((t) => ({ tag: t.tag, count: t.count })),
+    );
     this.emit({ kind: "tags", workspaceId });
   }
 
@@ -406,6 +424,11 @@ export class PageStore {
         }
       }
       out.push({ tag: best, count: total });
+    }
+    const server = this.tagList.get(workspaceId);
+    if (server) {
+      const known = new Set(server.map((c) => c.tag.toLowerCase()));
+      out.splice(0, out.length, ...server, ...out.filter((c) => !known.has(c.tag.toLowerCase())));
     }
     return out.sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
   }
