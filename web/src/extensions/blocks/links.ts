@@ -128,6 +128,11 @@ export function unfurlBookmark(ctx: EditorCtx, view: EditorView, id: string): vo
     .catch(() => undefined);
 }
 
+export function refetchBookmark(ctx: EditorCtx, view: EditorView, id: string): void {
+  unfurled.delete(id);
+  unfurlBookmark(ctx, view, id);
+}
+
 function touches(tr: Transaction): boolean {
   for (const step of tr.steps) {
     const slice = (step as { slice?: Slice }).slice;

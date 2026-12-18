@@ -12,7 +12,7 @@ import { type UploadMeta, uploadKey, uploadPos } from "./plugins";
 
 const N = schema.nodes as Record<string, NodeType>;
 
-function upload(form: FormData, onProgress: (p: number) => void): Promise<FileInfo> {
+export function upload(form: FormData, onProgress: (p: number) => void): Promise<FileInfo> {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
     x.open("POST", "/api/files");
@@ -33,7 +33,7 @@ function upload(form: FormData, onProgress: (p: number) => void): Promise<FileIn
   });
 }
 
-async function dims(file: File): Promise<{ w: number; h: number } | null> {
+export async function dims(file: File): Promise<{ w: number; h: number } | null> {
   if (!file.type.startsWith("image/") || typeof createImageBitmap !== "function") return null;
   try {
     const bmp = await createImageBitmap(file);
@@ -58,7 +58,7 @@ function boundary(view: EditorView, at: number): number {
   return doc.content.size;
 }
 
-function nodeFor(file: FileInfo, size: { w: number; h: number } | null): PMNode {
+export function nodeFor(file: FileInfo, size: { w: number; h: number } | null): PMNode {
   const src = `f:${file.id}`;
   const id = newBlockId();
   if (file.mime.startsWith("image/") && file.mime !== "image/svg+xml") return (N.image as NodeType).create({ id, src, alt: file.name.replace(/\.[^.]+$/, ""), w: size?.w ?? null, h: size?.h ?? null });
