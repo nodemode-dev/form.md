@@ -654,7 +654,7 @@ func (s *Service) Query(ctx context.Context, p *policy.Principal, collectionID s
 		hidden := hiddenSet(g.Hidden)
 		var out []GroupOut
 		for _, b := range ev.bucketise(sn, rows, g) {
-			if g.HideEmpty && len(b.rows) == 0 {
+			if g.skip(b.key, len(b.rows)) {
 				continue
 			}
 			gout := GroupOut{Key: b.key, Label: b.label, Color: b.color, Count: len(b.rows), Rows: []string{}, Hidden: hidden[b.key]}
@@ -681,7 +681,7 @@ func (s *Service) Query(ctx context.Context, p *policy.Principal, collectionID s
 	case cfg.Group != nil && cfg.Group.Prop != "" && !in.NoGroups && cfg.SubGroup != nil && cfg.SubGroup.Prop != "":
 		hidden := hiddenSet(cfg.SubGroup.Hidden)
 		for _, lane := range ev.bucketise(sn, all, cfg.SubGroup) {
-			if cfg.SubGroup.HideEmpty && len(lane.rows) == 0 {
+			if cfg.SubGroup.skip(lane.key, len(lane.rows)) {
 				continue
 			}
 			if in.LaneKey != nil && *in.LaneKey != lane.key {

@@ -33,6 +33,11 @@ type Grouping struct {
 	Order     []string `json:"order,omitempty"`
 	Hidden    []string `json:"hidden,omitempty"`
 	HideEmpty bool     `json:"hide_empty,omitempty"`
+	HideNone  bool     `json:"hide_none,omitempty"`
+}
+
+func (g *Grouping) skip(key string, n int) bool {
+	return (g.HideEmpty && n == 0) || (g.HideNone && key == "")
 }
 
 type ViewProp struct {

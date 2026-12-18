@@ -2,6 +2,7 @@ package collection
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -56,7 +57,12 @@ func computed(t string) bool {
 
 var Colors = []string{"default", "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"}
 
+var hexColor = regexp.MustCompile(`^#[0-9a-f]{6}$`)
+
 func validColor(c string) bool {
+	if hexColor.MatchString(c) {
+		return true
+	}
 	for _, x := range Colors {
 		if x == c {
 			return true
