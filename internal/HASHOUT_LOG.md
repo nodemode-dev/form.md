@@ -2983,3 +2983,26 @@ A grouping saved with `hide_none` leaves out the group of rows with no value (ke
 - logged: v0.69.0 · 2026-12-18
 
 The colour picker in web/src/ui/colour is FormVis code by way of FormMorpheus 0.89.0, same author, Apache-2.0; it has a row in the listed components.
+
+## v0.70.0 · the 0.69.0 follow-ups {#editing-followups-0-70}
+
+### internal/collection/query.go, service.go, chart.go · label keys for the labels the server makes
+- refers-to: internal/collection/query.go :: `groupKey.lk`, `groupKey.la`, `GroupOut.LabelKey`, `GroupOut.LabelArg`, `LaneOut`, `groupKeys`, `bucketise`; internal/collection/chart.go :: `ChartPoint`, `ChartSeries`; internal/collection/service.go :: `makeGroups`, the lanes loop
+- kind: fix (BUILD_NOTES 0.69.0 follow-up)
+- logged: v0.70.0 · 2026-12-18
+
+The empty group ("No" and the property), the checkbox groups (Checked, Unchecked) and the status groups (To do, In progress, Complete) were English in every language. Each now carries `label_key` (`none`, `checked`, `unchecked`, `todo`, `doing`, `done`) and, for `none`, `label_arg` with the property name, on query groups, lanes, chart points and chart series; the window translates them (web/HASHOUT_LOG.md #editing-followups-0-70). `label` keeps the English text for agents, the published site (which is English throughout) and older windows. Date, number and true or false group labels are unchanged.
+
+### internal/collection/schemaops.go · restoring a deleted property under its id
+- refers-to: internal/collection/schemaops.go :: `SchemaOp.Restore`, `restoreID`, the `add` case
+- kind: feature
+- logged: v0.70.0 · 2026-12-18
+
+Deleting a property removes it from the schema but leaves its values in the rows, keyed by its id. An `add` with `restore: true` and the property's own id keeps that id when it has the shape of a property id (eight characters of the id alphabet) and no property of this database has it, so the window's undo brings the values back with the property. Without `restore`, or for an id in use, a new id is made as before. A two-way relation's pair is not rebuilt; the window does not offer undo for that.
+
+### internal/site/render.go, module.go · custom colours on a published board
+- refers-to: internal/site/render.go :: `scope.optionColour`, `tintCSS`, `csp`, `boardHTML`, `head`, `renderPage`, `writePage`; internal/site/module.go :: `serve`
+- kind: fix (BUILD_NOTES 0.69.0 follow-up)
+- logged: v0.70.0 · 2026-12-18
+
+A board column took its colour only from a preset name (`data-oc`), so a `#rrggbb` option showed the default colour. The site's CSP allows only `style-src 'self'`, so the colour cannot go in a style attribute. A custom colour is written as `data-oc="x<hex>"` and remembered on the request's scope; the head then carries one `<style>` with a `--oc` rule per colour, and the response's CSP adds that block's sha256 to `style-src`, so nothing else inline is allowed. For this the database page's table is rendered before the head, as a document's body already was. Responses without custom colours keep the fixed policy; an exported site has no CSP and keeps the block as is.

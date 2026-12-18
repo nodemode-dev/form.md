@@ -2878,3 +2878,69 @@ Found while checking the merged branch in headless Chrome. `editOption` put its 
 
 The views part and the tags part each fixed the race in which a view's query reached the server before its PATCH: views by making `QuerySession.load` wait on `viewSaved` (#views-editing-0-69), tags by refreshing the view's sessions once the PATCH answered (#tags-0-69). Kept: the views one, because it stops the stale query from being sent at all, covers every caller of `load`, and releases every waiter together. The tags refresh is not in the release; with both, every config change would have queried the server twice. Hiding the empty group goes through `saveConfig` and `updateView` like any other view change, so it is covered.
 
+## v0.70.0 · the 0.69.0 follow-ups {#editing-followups-0-70}
+
+The known follow-ups that BUILD_NOTES.md listed for 0.69.0, fixed in one release.
+
+### src/engine/collections.ts · undo and redo for database edits
+- refers-to: src/engine/collections.ts :: `CollectionStore.record`, `undo`, `canUndo`, `forget`, `recordSchema`, `position`, `restoreRows`, `refreshCol`; `setValue`, `updateView`, `schema`, `moveRow`, `createRow`, `deleteRows`; src/extensions/database/index.ts :: `db.undo`, `db.redo`; src/ui/titlebar.ts :: the Edit menu; src/extensions/database/views/board.ts :: the card drop passes `prior`
+- kind: feature (BUILD_NOTES 0.69.0 follow-up)
+- logged: v0.70.0 · 2026-12-18
+
+Nothing on the server could be reused. `undo_run` reverts an agent run from inverse records the MCP tools write as they go (internal/agentrun); the window's writes go through REST and record nothing, and a run is a task, not a gesture. The window already knows the state before each write, so the history lives in `CollectionStore`, where every database write passes: each write records a step with a function that puts the old state back and one that applies the new one again. A cell keeps its old value, a view setting the old name, type or config, a row create is undone by trashing the row and redone by restoring it (`POST /api/pages/{id}/restore`), a row delete the other way round, a row move by moving it back next to its old neighbour in its group (the board computes that position before it moves the card on screen and passes it in), and a schema change by its inverse operations in reverse order. A deleted property comes back under its own id with `restore: true` on the add (internal/HASHOUT_LOG.md #editing-followups-0-70), so its values, which stay in the rows, come back with it. Changes that lose data on the server cannot be put back that way: a type change converts values, removing an option clears it from cells, and a two-way relation's pair is dropped; those clear the history of that database instead of leaving a step that would restore only half.
+
+One step per gesture: a step with the same target (a cell, a view, the same properties) recorded within a second of the last one is merged into it, keeping the first undo and the last redo, so a date picked in several clicks or a column dragged wider is one step. A step that writes nothing new (the same value again) is not recorded. While a step is undone or redone nothing is recorded, steps run one after another, and a failed one reports its error and is dropped. 100 steps are kept; the history ends with the window.
+
+`db.undo` (Mod+Z) and `db.redo` (Shift+Mod+Z, Mod+Y) are bound in the view scope without `whileTyping`, so they act when the focus is in a database view or a row's properties and not in a text field, whose own undo works as before; in the page editor `editor.undo` ranks higher and wins, so undo follows the focus as page edits already do. They are enabled while a database is on screen and there is a step to undo, and the Edit menu lists them after the page's Undo and Redo, which it shows only while the editor can take them. Database edits made by agents still undo through their run.
+
+### src/engine/collections.ts, client.ts · group labels in the window's language
+- refers-to: src/engine/collections.ts :: `groupLabels`, `QuerySession.apply`; src/engine/client.ts :: `collections.chart`; src/engine/types.ts :: `GroupLabel`
+- kind: fix (BUILD_NOTES 0.69.0 follow-up)
+- logged: v0.70.0 · 2026-12-18
+
+The server's labels for the empty group, checkbox groups and status groups now come with `label_key` (and the property name in `label_arg` for the empty group). `groupLabels` replaces the label with the translated one wherever results arrive, a query (including lanes and their groups) and a chart, so every view, the board's hidden-group list, chart axes and legends follow without a change of their own. The English `label` is still sent for agents and older windows. Date, number and true or false group labels are still English (not in the follow-up list).
+
+### src/extensions/database/views/shared.ts, table.ts, list.ts, board.ts · collapsed groups saved with the view
+- refers-to: src/extensions/database/views/shared.ts :: `folded`, `toggleFold`; table.ts, list.ts :: `collapsed`; board.ts :: `collapsedLanes`
+- kind: fix (BUILD_NOTES 0.69.0 follow-up)
+- logged: v0.70.0 · 2026-12-18
+
+Collapsed table and list (and gallery) groups were a Set in the renderer and collapsed board lanes another, so both were gone when the view was opened again. They are read from the view's layout, `collapsed_groups` and `collapsed_lanes`, and toggled through `saveConfig`, as the board's folded columns already were (`layout.collapsed`). People who cannot change the view keep the collapse for the session only, as with every other view setting. Layout is not part of `configKey`, so a toggle repaints the group in place and queries nothing.
+
+### src/extensions/database/propedit.ts · a property name saves on click elsewhere
+- refers-to: src/extensions/database/propedit.ts :: `openPropertyEditor` (`onClose`, the name field's Escape)
+- kind: fix (BUILD_NOTES 0.69.0 follow-up)
+- logged: v0.70.0 · 2026-12-18
+
+Closing the property editor without Done dropped a new name. When it closes, a changed name or description is saved against the latest copy of the property. Only those two text fields: a changed type or option list can convert or clear values, so it still waits for Done. The name field carries `data-own-keys=""` so its Escape reaches it first: it puts the old name and description back, then closes. Done still saves everything and does not save twice.
+
+### src/engine/pages.ts · the sidebar's Tags list from the server
+- refers-to: src/engine/pages.ts :: `tagList`, `retag`, `seedTags`, `tagCounts`, `put`, `drop`, `apply`
+- kind: fix (BUILD_NOTES 0.69.0 follow-up)
+- logged: v0.70.0 · 2026-12-18
+
+`tagCounts` counted tags on the pages the window had loaded, which leaves out database rows, so a tag only rows carried was missing from the list. The server's tag list (boot and `GET /api/workspaces/{id}/tags`), which counts rows since 0.69.0, is kept with the colours and is the list; a tag on a loaded page that the server list does not have yet is added from the pages, so a new tag shows at once. The list is fetched again 600 ms after a loaded page's tags change, a tagged page leaves, or a row page that is not loaded changes. Show pages tagged still lists only loaded pages, so a tag carried only by rows lists no pages there.
+
+### src/extensions/database/views/chartdraw.ts, graph.ts, src/ui/dom.ts · custom colours in charts and the graph
+- refers-to: chartdraw.ts :: `paintSwatch`; graph.ts :: the node fill, `paintLegend`, `assignExt`; src/ui/dom.ts :: `paintTint` (takes SVG elements)
+- kind: fix (BUILD_NOTES 0.69.0 follow-up)
+- logged: v0.70.0 · 2026-12-18
+
+Charts set `data-color` to the option's colour and the graph looked it up among the preset names, so `#rrggbb` matched no rule and drew the default colour. Chart marks with a custom colour go through `paintTint` (`data-color="custom"` and `--custom`, the rule from 0.69.0) and drop the palette index; a mark that changes back to a preset clears it. Graph nodes fill with the hex itself, the legend dot uses `paintTint`, and a custom colour's hue counts as taken when linked databases are given their tones.
+
+### src/main.ts, src/ui/tree.ts · room in the start bundle
+- refers-to: src/main.ts :: `loadTrash`; src/ui/tree.ts :: `openTeamspaceDialog`
+- kind: perf
+- logged: v0.70.0 · 2026-12-18
+
+The start bundle was 271.9 KB of 272 KB. The Trash view now loads like the Library: on the trash route, or when the window is idle 4 s after start; the shared space dialog loads when it is opened. With everything in this release the start bundle is 271.5 KB in 25 files (format.ts is now its own small start file, shared with the Trash chunk), so the budget stays at 272 KB.
+
+### src/i18n/*/35.json · strings
+- kind: i18n
+- logged: v0.70.0 · 2026-12-18
+
+No {name}, Undo database edit and Redo database edit, and the six messages of the files cell editor that 0.62.0 added without catalog entries (uploading, skipped, added one, added some of, added with skipped, and the plural of added), by hand in each of the 25 languages. Checked, Unchecked, To do, In progress and Complete were already in every catalog.
+
+### How it was checked
+A server from this tree with a fresh data folder, driven in headless Chrome (Python Playwright, de-DE): the server's keys on checkbox and select groups; the table's German group labels; a collapsed table group and a collapsed board lane read back after a reload; Mod+Z and Shift+Mod+Z on a view setting, a cleared cell, a new row and its restore, a property rename and a deleted property with its values, each read back from the API; the rename saved by a click elsewhere and dropped by Escape; a chart bar, a graph legend dot and a published board column in a custom colour with the page's CSP intact; a tag carried only by a row in the sidebar; the Trash view from its lazy chunk. The cell undo ran with the CPU throttled 4x while a mutation observer counted removed rows and groups: 0.
+
