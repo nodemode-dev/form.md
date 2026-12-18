@@ -444,10 +444,16 @@ export interface ChartDot {
   value: number;
 }
 
+export interface GroupLabel {
+  label: string;
+  label_key?: string;
+  label_arg?: string;
+}
+
 export interface ChartResult {
   kind: ChartKind;
-  x: { key: string; label: string; color?: string }[];
-  series: { key: string; label: string; color?: string; values: number[] }[];
+  x: ({ key: string; color?: string } & GroupLabel)[];
+  series: ({ key: string; color?: string; values: number[] } & GroupLabel)[];
   value: number;
   rows: number;
   truncated?: boolean;
@@ -514,9 +520,8 @@ export interface RowData {
   children?: number;
 }
 
-export interface GroupResult {
+export interface GroupResult extends GroupLabel {
   key: string;
-  label: string;
   color?: string;
   count: number;
   rows: string[];
@@ -524,9 +529,8 @@ export interface GroupResult {
   hidden?: boolean;
 }
 
-export interface LaneResult {
+export interface LaneResult extends GroupLabel {
   key: string;
-  label: string;
   color?: string;
   count: number;
   groups: GroupResult[];
@@ -589,6 +593,7 @@ export interface SchemaOp {
   prop?: Partial<Property>;
   two_way?: boolean;
   pair_name?: string;
+  restore?: boolean;
 }
 
 export interface FormQuestionDef extends FormQuestion {

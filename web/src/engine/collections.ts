@@ -1,9 +1,11 @@
 import { ApiError } from "./api";
 import type { Client } from "./client";
+import { t } from "./i18n";
 import type {
   Collection,
   CollectionView,
   ComputedValue,
+  GroupLabel,
   GroupResult,
   LaneResult,
   LiveEvent,
@@ -50,11 +52,35 @@ function localRow(id: string, c: CreateEntry): RowData {
   return { id, title: c.body.title ?? "", icon: "", sort_key: "", values: (c.body.values ?? {}) as RowData["values"], number: 0, version: 0, created_at: c.at, created_by: "", updated_at: c.at, updated_by: "" };
 }
 
+type RowTarget = { before_id?: string; after_id?: string; values?: Record<string, unknown> };
+
+interface HistoryStep {
+  col: string;
+  key: string;
+  at: number;
+  undo: () => unknown;
+  redo: () => unknown;
+}
+
 interface OutboxEntry {
   col: string;
   values: Record<string, unknown>;
   title?: string;
   at: number;
+}
+
+export function groupLabels<T extends GroupLabel>(list: T[] | undefined): T[] | undefined {
+  for (const g of list ?? []) {
+    const k = g.label_key;
+    if (k === "none") g.label = t("No {name}", { name: g.label_arg ?? "" });
+    else if (k === "checked") g.label = t("Checked");
+    else if (k === "unchecked") g.label = t("Unchecked");
+    else if (k === "todo") g.label = t("To do");
+    else if (k === "doing") g.label = t("In progress");
+    else if (k === "done") g.label = t("Complete");
+    if ("groups" in g) groupLabels(g.groups as GroupLabel[]);
+  }
+  return list;
 }
 
 export type SessionChange = { kind: "rows"; ids: string[] } | { kind: "reset" } | { kind: "loading"; on: boolean };
@@ -152,8 +178,8 @@ export class QuerySession {
 
   private apply(r: QueryResult, offset: number): void {
     this.total = r.total;
-    this.groups = r.groups;
-    this.lanes = r.lanes;
+    this.groups = groupLabels(r.groups);
+    this.lanes = groupLabels(r.lanes);
     this.calcs = r.calcs;
     this.epoch = r.epoch;
     if (!r.groups && !r.lanes) {
@@ -512,10 +538,35 @@ export class CollectionStore {
   }
 
   async schema(colId: string, ops: SchemaOp[]): Promise<void> {
+    const before = this.cols.get(colId)?.schema ?? [];
     const r = await this.api.collections.schema(colId, ops);
     const c = this.cols.get(colId);
     if (c) this.set({ ...c, schema: r.schema });
     void this.load(colId, true).catch(this.onError);
+    if (!this.undoing) this.recordSchema(colId, ops, before, r.schema);
+  }
+
+  private recordSchema(colId: string, ops: SchemaOp[], before: Property[], after: Property[]): void {
+    const back: SchemaOp[] = [];
+    const again: SchemaOp[] = [];
+    const prev = (list: Property[], id: string) => list[list.findIndex((p) => p.id === id) - 1]?.id ?? "";
+    for (const op of ops) {
+      const old = before.find((p) => p.id === op.id);
+      if (op.op === "add") {
+        const made = after.find((p) => !before.some((b) => b.id === p.id) && !again.some((x) => x.prop?.id === p.id));
+        if (!made || (made.type === "relation" && op.two_way)) return this.forget(colId);
+        back.unshift({ op: "delete", id: made.id });
+        again.push({ op: "add", prop: made, after: prev(after, made.id), restore: true });
+        continue;
+      }
+      if (!old) continue;
+      const next = op.prop ?? {};
+      const lost = op.op === "update" && ((!!next.type && next.type !== old.type) || (!!next.options && (old.options ?? []).some((o) => !next.options?.some((n) => n.id === o.id))) || (op.two_way !== undefined && op.two_way !== !!old.pair));
+      if (lost || (op.op === "delete" && old.pair)) return this.forget(colId);
+      back.unshift(op.op === "delete" ? { op: "add", prop: old, after: prev(before, old.id), restore: true } : op.op === "move" ? { op: "move", id: old.id, after: prev(before, old.id) } : { op: "update", id: old.id, prop: old });
+      again.push(op);
+    }
+    if (back.length) this.record(colId, `schema:${again.map((o) => o.id ?? o.prop?.id).join()}`, () => this.schema(colId, back), () => this.schema(colId, again));
   }
 
   localView(colId: string, viewId: string, change: Partial<CollectionView>): void {
@@ -534,6 +585,14 @@ export class CollectionStore {
   }
 
   updateView(colId: string, viewId: string, change: { name?: string; type?: ViewType; config?: ViewConfig }, debounce = 0): Promise<void> {
+    const before = this.cols.get(colId)?.views.find((x) => x.id === viewId);
+    if (before) {
+      const back: { name?: string; type?: ViewType; config?: ViewConfig } = {};
+      if (change.name !== undefined) back.name = before.name;
+      if (change.type !== undefined) back.type = before.type;
+      if (change.config !== undefined) back.config = structuredClone(before.config ?? {});
+      if (JSON.stringify(back) !== JSON.stringify(change)) this.record(colId, `view:${viewId}`, () => this.updateView(colId, viewId, back), () => this.updateView(colId, viewId, change));
+    }
     const prior = this.viewEdits.get(viewId);
     const seq = (prior?.seq ?? 0) + 1;
     this.viewEdits.set(viewId, { change: { ...prior?.change, ...change }, seq });
@@ -631,6 +690,8 @@ export class CollectionStore {
   setValue(colId: string, rowId: string, propId: string, value: unknown, debounce = 0): void {
     const now = this.local(rowId);
     if (now) {
+      const was = propId === "title" ? now.title : (now.values[propId] ?? null);
+      if (JSON.stringify(was) !== JSON.stringify(value ?? null)) this.record(colId, `cell:${rowId}:${propId}`, () => this.setValue(colId, rowId, propId, was), () => this.setValue(colId, rowId, propId, value));
       const next: RowData = propId === "title" ? { ...now, title: String(value ?? "") } : { ...now, values: { ...now.values } };
       if (propId !== "title") {
         if (value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) delete next.values[propId];
@@ -817,14 +878,83 @@ export class CollectionStore {
     return this.replaying;
   }
 
-  async moveRow(_colId: string, rowId: string, target: { before_id?: string; after_id?: string; values?: Record<string, unknown> }): Promise<RowData> {
+  position(rowId: string, props: string[]): RowTarget | null {
+    for (const s of this.sessions) {
+      const row = s.rows.get(rowId);
+      if (!row) continue;
+      const lists = s.lanes ? s.lanes.flatMap((l) => l.groups.map((g) => g.rows)) : s.groups ? s.groups.map((g) => g.rows) : [s.ordered()];
+      const list = lists.find((l) => l.includes(rowId)) ?? [];
+      const i = list.indexOf(rowId);
+      const out: RowTarget = {};
+      if (i > 0) out.after_id = list[i - 1] as string;
+      else if (list[i + 1]) out.before_id = list[i + 1] as string;
+      if (props.length) out.values = Object.fromEntries(props.map((p) => [p, row.values[p] ?? null]));
+      return out;
+    }
+    return null;
+  }
+
+  async moveRow(colId: string, rowId: string, target: RowTarget, prior = this.position(rowId, Object.keys(target.values ?? {}))): Promise<RowData> {
     const body: { before_id?: string; after_id?: string; values?: Record<string, unknown>; move: boolean } = { move: true };
     if (target.before_id) body.before_id = target.before_id;
     if (target.after_id) body.after_id = target.after_id;
     if (target.values) body.values = target.values;
     const r = await this.api.collections.updateRow(rowId, body);
     this.patchSessions(r.row);
+    const moved = (to: RowTarget) => () => this.moveRow(colId, rowId, to).then(() => this.refreshCol(colId));
+    if (prior) this.record(colId, `move:${rowId}`, moved(prior), moved(target));
     return r.row;
+  }
+
+  private refreshCol(colId: string): void {
+    for (const s of this.sessions) if (s.collectionId === colId) s.scheduleRefresh([]);
+  }
+
+  private past: HistoryStep[] = [];
+  private future: HistoryStep[] = [];
+  private undoing = false;
+  private historyJob: Promise<void> = Promise.resolve();
+
+  private record(col: string, key: string, undo: () => unknown, redo: () => unknown): void {
+    if (this.undoing) return;
+    const at = Date.now();
+    const last = this.past[this.past.length - 1];
+    if (last && last.key === key && at - last.at < 1000) Object.assign(last, { at, redo });
+    else if (this.past.push({ col, key, at, undo, redo }) > 100) this.past.shift();
+    this.future = [];
+  }
+
+  private forget(col: string): void {
+    this.past = this.past.filter((s) => s.col !== col);
+    this.future = this.future.filter((s) => s.col !== col);
+  }
+
+  canUndo(redo = false): boolean {
+    return this.sessions.size > 0 && (redo ? this.future : this.past).length > 0;
+  }
+
+  undo(redo = false): Promise<void> {
+    const from = redo ? this.future : this.past;
+    const s = this.canUndo(redo) ? from.pop() : undefined;
+    if (!s) return this.historyJob;
+    this.historyJob = this.historyJob.then(async () => {
+      this.undoing = true;
+      try {
+        await (redo ? s.redo() : s.undo());
+        s.at = 0;
+        (redo ? this.past : this.future).push(s);
+      } catch (e) {
+        this.onError(e);
+      } finally {
+        this.undoing = false;
+      }
+    });
+    return this.historyJob;
+  }
+
+  private async restoreRows(colId: string, ids: string[]): Promise<void> {
+    for (const id of ids) await this.api.pages.restore(id);
+    this.refreshCol(colId);
   }
 
   async createRow(colId: string, body: { title?: string; values?: Record<string, unknown>; before_id?: string; after_id?: string; top?: boolean } = {}): Promise<RowData> {
@@ -845,6 +975,8 @@ export class CollectionStore {
       return row;
     }
     for (const s of this.sessions) if (s.collectionId === colId) s.scheduleRefresh([r.row.id]);
+    const id = r.row.id;
+    this.record(colId, `add:${id}`, () => this.deleteRows(colId, [id]), () => this.restoreRows(colId, [id]));
     return r.row;
   }
 
@@ -898,7 +1030,8 @@ export class CollectionStore {
       this.onQueued?.(this.queued());
       return;
     }
-    for (const s of this.sessions) if (s.collectionId === colId) s.scheduleRefresh([]);
+    this.refreshCol(colId);
+    this.record(colId, `del:${ids.join()}`, () => this.restoreRows(colId, ids), () => this.deleteRows(colId, ids));
   }
 
   private deletes(): Record<string, string> {
