@@ -2,6 +2,24 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.70.0
+
+The follow-ups 0.69.0 left open: database edits can be undone, the group names the server makes are in your language, and collapsed groups, renamed properties, row tags and custom colours stay where you put them.
+
+### New
+
+- Undo and redo for database edits: a cell, an option, a property (renamed, changed or deleted, with its values), a view setting, and rows added, moved or deleted. Mod+Z and Shift+Mod+Z (or Mod+Y) while a database view or a row's properties has the focus, and Undo database edit and Redo database edit in the Edit menu. Each gesture is one step. Changes that lose data on the server (changing a property's type, removing an option, a two-way relation) cannot be undone. In the page's text Mod+Z still undoes the page.
+
+### Fixed
+
+- Group names the server makes ("No" and the property, Checked, Unchecked, To do, In progress, Complete) show in your language in tables, boards, lists, galleries and charts. They were English in every language.
+- Collapsed groups in tables, lists and galleries, and collapsed board lanes, are saved with the view, so they stay collapsed when the view is opened again.
+- Renaming a property in the property editor saves when you click elsewhere; Escape in the name keeps the old one. Before, only Done saved it.
+- The sidebar's Tags list includes tags that only database rows carry, with their counts.
+- Custom option colours show in charts, in the graph view (nodes and legend) and on published boards, instead of the default colour.
+- The upload messages of the Files and media cell (uploading, added, skipped) are translated in all 25 languages.
+- The start bundle has room again (271.5 of 272 KB): the Trash view and the shared space dialog load when used.
+
 ## 0.69.0
 
 Everything in a page, a database view or the sidebar that looks editable now is: tags keep their colours and can be renamed, colours can be anything you like, boards and lists edit in place, and pictures, files, links and embeds can be changed without deleting them.
