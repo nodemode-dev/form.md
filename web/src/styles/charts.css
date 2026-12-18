@@ -524,6 +524,15 @@
   grid-template-columns: 84px minmax(0, 1fr);
   gap: var(--space-2);
   font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
+}
+
+.mapv__cardprop:not([data-readonly="true"]) {
+  cursor: pointer;
+}
+
+.mapv__cardprop:not([data-readonly="true"]):hover {
+  background: var(--hover);
 }
 
 .mapv__cardname {

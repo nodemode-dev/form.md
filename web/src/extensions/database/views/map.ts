@@ -4,6 +4,8 @@ import { h, setAttr, setText } from "../../../ui/dom";
 import { iconNode } from "../../../ui/icons";
 import { type MenuEntry, openMenu } from "../../../ui/menu";
 import { paintCell } from "../cells";
+import { editCell } from "../editors";
+import { computed } from "../props";
 import type { ViewHost, ViewRenderer } from "../surface";
 import { saveConfig } from "../toolbar";
 import { configKey } from "./shared";
@@ -215,6 +217,13 @@ export function mapView(host: ViewHost): ViewRenderer {
       card.append(h("div", { class: "mapv__cardhead" }, title, close), list);
       close.addEventListener("click", closeCard);
       title.addEventListener("click", (e) => host.openRow(cardRow, e));
+      list.addEventListener("click", (e) => {
+        const line = (e.target as Element).closest<HTMLElement>(".mapv__cardprop[data-prop]");
+        const p = line ? host.col().schema.find((x) => x.id === line.dataset.prop) : undefined;
+        const r = session.rows.get(cardRow);
+        if (!line || !p || !r || (e.target as Element).closest("a") || computed(p.type) || !host.canWrite()) return;
+        editCell(line, p, r, ctx);
+      });
     }
     setText(title, row.title || t("Untitled"));
     const list = card.querySelector(".mapv__cardprops") as HTMLElement;
@@ -225,6 +234,8 @@ export function mapView(host: ViewHost): ViewRenderer {
         line = h("div", { class: "mapv__cardprop" }, h("span", { class: "mapv__cardname" }), h("span", { class: "mapv__cardval" }));
         list.append(line);
       }
+      line.dataset.prop = p.id;
+      setAttr(line, "data-readonly", computed(p.type) || !host.canWrite() ? "true" : null);
       setText(line.firstElementChild as HTMLElement, p.name);
       paintCell(line.lastElementChild as HTMLElement, p, row, ctx, "list");
     });
