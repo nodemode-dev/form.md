@@ -162,7 +162,8 @@ export function mountPageView(engine: Engine): void {
     const slot: DbSlot = { id, box: h("div", { class: "page-db__box" }), handle: null, ready: Promise.resolve(), gone: false };
     const attach = (m: DatabaseViews): Promise<void> => {
       if (slot.gone) return Promise.resolve();
-      slot.handle = m.mountDatabase(engine, slot.box, id, { inline: false });
+      const asked = new URLSearchParams(location.search).get("v") ?? "";
+      slot.handle = m.mountDatabase(engine, slot.box, id, { inline: false, ...(asked ? { viewId: asked } : {}) });
       return slot.handle.ready;
     };
     const loaded = databaseViews();

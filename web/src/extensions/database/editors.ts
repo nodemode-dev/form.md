@@ -65,6 +65,7 @@ function textEditor(anchor: HTMLElement, p: Property, row: RowData, ctx: DbCtx, 
     ? h("textarea", { class: "cell-input", attrs: { rows: "1", "aria-label": p.name, spellcheck: "true" } })
     : h("input", { class: "cell-input", attrs: { type: p.type === "number" ? "text" : p.type === "email" ? "email" : "text", inputmode: p.type === "number" ? "decimal" : p.type === "phone" ? "tel" : "text", "aria-label": p.name } });
   field.value = initial;
+  field.setAttribute("data-own-keys", "");
   let cancelled = false;
   const r = anchor.getBoundingClientRect();
   const handle = openPanel(
@@ -126,7 +127,7 @@ function textEditor(anchor: HTMLElement, p: Property, row: RowData, ctx: DbCtx, 
   });
 }
 
-function editOption(anchor: HTMLElement, p: Property, opt: PropOption, ctx: DbCtx, after: () => void): void {
+export function editOption(anchor: HTMLElement, p: Property, opt: PropOption, ctx: DbCtx, after: () => void): void {
   openPanel(
     anchor,
     (panel, close) => {
@@ -143,14 +144,19 @@ function editOption(anchor: HTMLElement, p: Property, opt: PropOption, ctx: DbCt
         colors.append(b);
       }
       const del = h("button", { class: "menu__item", attrs: { type: "button", "data-danger": "true" } }, iconNode("trash"), h("span", { class: "menu__label", text: t("Delete option") }));
+      const latest = () => ctx.engine.collections.prop(ctx.colId, p.id) ?? p;
+      let changes: Partial<PropOption> = {};
       del.addEventListener("click", () => {
-        const options = (p.options ?? []).filter((x) => x.id !== opt.id);
-        void ctx.engine.collections.schema(ctx.colId, [{ op: "update", id: p.id, prop: { ...p, options } }]).then(after, ctx.engine.reportError);
+        const now = latest();
+        const options = (now.options ?? []).filter((x) => x.id !== opt.id);
+        void ctx.engine.collections.schema(ctx.colId, [{ op: "update", id: p.id, prop: { ...now, options } }]).then(after, ctx.engine.reportError);
         close();
       });
       const save = (change: Partial<PropOption>) => {
-        const options = (p.options ?? []).map((x) => (x.id === opt.id ? { ...x, ...change } : x));
-        void ctx.engine.collections.schema(ctx.colId, [{ op: "update", id: p.id, prop: { ...p, options } }]).then(after, ctx.engine.reportError);
+        changes = { ...changes, ...change };
+        const now = latest();
+        const options = (now.options ?? []).map((x) => (x.id === opt.id ? { ...x, ...changes } : x));
+        void ctx.engine.collections.schema(ctx.colId, [{ op: "update", id: p.id, prop: { ...now, options } }]).then(after, ctx.engine.reportError);
       };
       name.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {

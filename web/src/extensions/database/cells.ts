@@ -135,6 +135,10 @@ function sigOf(ctx: DbCtx, p: Property, row: RowData, mode: CellMode): string {
   if (p.type === "relation") extra = asList(v).map((id) => ctx.session.refs.get(id)?.title ?? "").join("\u0001");
   if (p.type === "person" || p.type === "created_by" || p.type === "last_edited_by") extra = asList(v).map((id) => ctx.engine.collections.person(ctx.workspaceId(), id)?.name ?? "").join("\u0001");
   if (p.type === "button") extra = p.name;
+  if (p.type === "select" || p.type === "status" || p.type === "multi_select") extra = asList(v).map((id) => {
+    const o = p.options?.find((x) => x.id === id);
+    return o ? `${o.name}\u0002${o.color}` : "";
+  }).join("\u0001");
   return JSON.stringify([p.type, p.format, p.display, p.max, p.color, p.precision, p.prefix, p.options?.length, mode, v, extra]);
 }
 
