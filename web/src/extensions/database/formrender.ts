@@ -1,6 +1,6 @@
 import { t } from "../../engine/i18n";
 import type { Filter, FormDef, FormQuestionDef, Member } from "../../engine/types";
-import { h, setText } from "../../ui/dom";
+import { h, paintTint, setText } from "../../ui/dom";
 import { iconNode } from "../../ui/icons";
 
 export interface FormRenderOptions {
@@ -113,7 +113,9 @@ export function renderForm(def: FormDef, o: FormRenderOptions): HTMLElement {
             if (multi) set(Array.from(box.querySelectorAll<HTMLInputElement>("input:checked")).map((x) => x.value));
             else set(inp.value);
           });
-          box.append(h("label", { class: "fform__choice", attrs: { "data-color": opt.color } }, inp, h("span", { text: opt.name })));
+          const choice = h("label", { class: "fform__choice" }, inp, h("span", { text: opt.name }));
+          paintTint(choice, opt.color);
+          box.append(choice);
         }
         return box;
       }

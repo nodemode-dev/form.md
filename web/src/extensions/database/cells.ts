@@ -4,7 +4,7 @@ import { formatDateTime } from "../../engine/format";
 import { t } from "../../engine/i18n";
 import type { Collection, ComputedValue, Property, PropOption, RowData } from "../../engine/types";
 import { avatar } from "../../ui/avatar";
-import { h, setAttr, setText } from "../../ui/dom";
+import { h, paintTint, setAttr, setText } from "../../ui/dom";
 import { iconNode } from "../../ui/icons";
 import { fileUrl, pageIcon } from "../../ui/pageicon";
 import { toast } from "../../ui/toast";
@@ -27,7 +27,7 @@ export function optionChip(o: PropOption | undefined, status = false): HTMLEleme
   const el = h("span", { class: status ? "opt opt--status" : "opt" });
   if (status) el.append(h("span", { class: "opt__dot" }));
   el.append(h("span", { class: "opt__name", text: o?.name ?? "" }));
-  setAttr(el, "data-color", o?.color ?? "default");
+  paintTint(el, o?.color, "default");
   return el;
 }
 

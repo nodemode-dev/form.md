@@ -62,6 +62,18 @@ export function revealApp(): void {
   requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => void tauri.invoke("app_ready").catch(() => undefined))));
 }
 
+export const isCustomColour = (c?: string | null): c is string => /^#[0-9a-f]{6}$/i.test(c ?? "");
+
+export function paintTint(el: HTMLElement, colour?: string | null, fallback: string | null = null): void {
+  const hex = isCustomColour(colour) ? colour.toLowerCase() : "";
+  setAttr(el, "data-color", hex ? "custom" : colour || fallback);
+  if (el.style.getPropertyValue("--custom") === hex) return;
+  const n = parseInt(hex.slice(1), 16);
+  const lum = 0.2126 * ((n >> 16) & 255) ** 2.2 + 0.7152 * ((n >> 8) & 255) ** 2.2 + 0.0722 * (n & 255) ** 2.2;
+  el.style.setProperty("--custom", hex);
+  el.style.setProperty("--custom-ink", hex && (lum > 35256 ?"#111114" : "#fff"));
+}
+
 export function delayedIndicator(show: () => void, hide: () => void, delay = 300, minVisible = 250): () => void {
   let shownAt = 0;
   const timer = setTimeout(() => {

@@ -2,12 +2,12 @@ import type { Engine, Page } from "../engine";
 import { t } from "../engine/i18n";
 import { byId, h, ref, setAttr, setText } from "./dom";
 import { anchorTo } from "./floating";
-import { parseIcon, TINTS } from "./glyphs";
+import { parseIcon } from "./glyphs";
 import { iconNode } from "./icons";
 import { openLayer } from "./layers";
 import { type MenuEntry, openMenu } from "./menu";
 import { fallbackGlyph, fileUrl, pageIcon, paintIcon } from "./pageicon";
-import { tagColorFor, focusTitleSoon } from "./tree";
+import { focusTitleSoon, paintTag } from "./tree";
 import { mountEditor } from "../extensions/blocks";
 import { mountDiscussion } from "./discussion";
 import { mountModeSwitch } from "./mode-switch";
@@ -18,6 +18,7 @@ import type { DatabaseHandle } from "../extensions/database/surface";
 import type { RowDetail } from "../engine/types";
 import { applyStyle, effectiveStyle, syncFonts } from "./page-style";
 
+const loadTagMenu = () => import("./tag-menu");
 const HOLD_MS = 450;
 const HOLD_DB_MS = 1600;
 const HOLD_LOCAL_MS = 6000;
@@ -270,7 +271,7 @@ export function mountPageView(engine: Engine): void {
       }
       chip.dataset.tag = tag;
       setText(chip, `#${tag}`);
-      setAttr(chip, "data-color", tagColorFor(engine, p.workspace_id, tag));
+      paintTag(engine, chip, p.workspace_id, tag);
       if (chip !== cursor) chips.insertBefore(chip, cursor);
       else cursor = cursor.nextElementSibling;
     }
@@ -529,19 +530,7 @@ export function mountPageView(engine: Engine): void {
     const p = current();
     const tag = chip.dataset.tag ?? "";
     if (!p || !tag) return;
-    const w = writable(p);
-    const now = engine.pages.tagColor(p.workspace_id, tag);
-    const entries: MenuEntry[] = [{ label: t("Show pages tagged #{tag}", { tag }), icon: "filter", run: () => state.set("tagFilter", tag) }];
-    if (w) {
-      entries.push({ kind: "heading", label: t("Colour") });
-      entries.push({ label: t("Automatic"), checked: !now, run: () => void pages.setTagColor(p.workspace_id, tag, "").catch(engine.reportError) });
-      for (const c of TINTS) {
-        const dot = h("span", { class: "tag-dot", attrs: { "data-color": c } });
-        entries.push({ label: c.charAt(0).toUpperCase() + c.slice(1), lead: dot, checked: now === c, run: () => void pages.setTagColor(p.workspace_id, tag, c).catch(engine.reportError) });
-      }
-      entries.push({ kind: "separator" }, { label: t("Remove tag"), icon: "close", danger: true, run: () => setTags(p.tags.filter((x) => x !== tag)) });
-    }
-    openMenu(chip, entries, { side: "bottom", align: "start", label: `#${tag}` });
+    void loadTagMenu().then((m) => chip.isConnected && m.openTagMenu(engine, chip, p.workspace_id, tag, { writable: writable(p), remove: () => setTags(p.tags.filter((x) => x !== tag)) }), engine.reportError);
   };
 
   let suggest: { panel: HTMLElement; close: () => void; items: { tag: string }[]; sel: number } | null = null;
@@ -604,7 +593,7 @@ export function mountPageView(engine: Engine): void {
       b.dataset.tag = x.tag;
       const chip = b.firstElementChild as HTMLElement;
       setText(chip, `#${x.tag}`);
-      setAttr(chip, "data-color", tagColorFor(engine, p.workspace_id, x.tag));
+      paintTag(engine, chip, p.workspace_id, x.tag);
       setText(b.children[1] as HTMLElement, String(x.count));
       setText(b.children[2] as HTMLElement, x.similar ? t("similar") : "");
       setAttr(b, "aria-selected", i === suggest.sel ? "true" : "false");

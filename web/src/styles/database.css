@@ -28,6 +28,10 @@
 [data-color="red"] {
   --oc: var(--c-rose);
 }
+[data-color="custom"] {
+  --oc: var(--custom);
+  --tint: var(--custom);
+}
 
 .view--page {
   container-type: inline-size;
@@ -760,6 +764,29 @@
   color: color-mix(in srgb, var(--oc, var(--text-faint)) 65%, var(--text));
   background: color-mix(in srgb, var(--oc, var(--text-faint)) 20%, transparent);
   border-radius: var(--radius-xs);
+}
+
+.opt[data-color="custom"] {
+  color: var(--custom-ink);
+  background: var(--custom);
+}
+
+.opt[data-color="custom"] .opt__dot {
+  background: var(--custom-ink);
+}
+
+.opt-swatch[data-color="custom"] {
+  background: var(--custom);
+}
+
+.opt-swatch[data-color="any"] {
+  background: conic-gradient(var(--c-rose), var(--c-amber), var(--c-lime), var(--c-cyan), var(--c-blue), var(--c-violet), var(--c-pink), var(--c-rose));
+}
+
+button.opt-swatch {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
 }
 
 .opt__name {

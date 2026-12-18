@@ -1,6 +1,6 @@
 import { t } from "../../../engine/i18n";
 import type { CollectionView, GroupResult, LaneResult, Property, RowData } from "../../../engine/types";
-import { byId, h, setAttr, setText } from "../../../ui/dom";
+import { byId, h, paintTint, setAttr, setText } from "../../../ui/dom";
 import { iconNode } from "../../../ui/icons";
 import { reconcile } from "../../../ui/list";
 import { type MenuEntry, openMenu } from "../../../ui/menu";
@@ -234,7 +234,7 @@ export function boardView(host: ViewHost): ViewRenderer {
     const limit = limits()[g.key || "#none"] ?? 0;
     setText(col.querySelector(".board__count") as HTMLElement, limit ? `${g.count} / ${limit}` : String(g.count));
     setAttr(col, "data-over", limit && g.count > limit ? "true" : null);
-    setAttr(col, "data-color", g.color ?? null);
+    paintTint(col, g.color);
     const isFolded = folded().has(g.key || "#none");
     setAttr(col, "data-folded", isFolded ? "true" : null);
     const fold = col.querySelector<HTMLElement>(".board__fold");
@@ -470,6 +470,15 @@ export function boardView(host: ViewHost): ViewRenderer {
       entries.push(
         { label: t("Collapse group"), icon: "chevron-left", run: () => saveConfig(ctx, host.viewId, (cfg) => ({ ...cfg, layout: { ...(cfg.layout ?? {}), collapsed: [...new Set([...(((cfg.layout ?? {}).collapsed ?? []) as string[]), foldKey])] } }), 0) },
         { label: t("Hide group"), icon: "eye-off", run: () => saveConfig(ctx, host.viewId, (cfg) => (cfg.group ? { ...cfg, group: { ...cfg.group, hidden: [...(cfg.group.hidden ?? []), key] } } : cfg), 0) },
+        ...(!key
+          ? [
+              {
+                label: t("Hide the “No {name}” group", { name: groupProp()?.name ?? "" }),
+                icon: "eye-off" as const,
+                run: () => saveConfig(ctx, host.viewId, (cfg) => (cfg.group ? { ...cfg, group: { ...cfg.group, hide_none: true } } : cfg), 0),
+              },
+            ]
+          : []),
         {
           label: limits()[foldKey] ? t("Change the limit") : t("Set a limit"),
           icon: "hash",

@@ -1,6 +1,6 @@
 import { t } from "../../engine/i18n";
 import type { Collection, Property, PropOption, PropType, SchemaOp } from "../../engine/types";
-import { h, setText } from "../../ui/dom";
+import { h, isCustomColour, paintTint, setText } from "../../ui/dom";
 import { iconNode } from "../../ui/icons";
 import { type MenuEntry, openMenu } from "../../ui/menu";
 import { pageIcon } from "../../ui/pageicon";
@@ -111,12 +111,38 @@ export function openPropertyEditor(anchor: HTMLElement, p0: Property, ctx: DbCtx
             });
             const color = h("select", { class: "input input--sm opts__color", attrs: { "aria-label": t("Colour") } });
             for (const c of OPTION_COLORS) color.append(h("option", { attrs: { value: c }, text: t(c.charAt(0).toUpperCase() + c.slice(1)) }));
-            color.value = o.color;
+            color.append(h("option", { attrs: { value: "custom" }, text: t("Custom") }));
+            color.value = isCustomColour(o.color) ? "custom" : o.color;
+            const pickCustom = () => {
+              const was = o.color;
+              const start = isCustomColour(was) ? was : "#7c8cff";
+              void import("../../ui/colour/picker").then(({ openColourPicker }) =>
+                openColourPicker(swatch, start, {
+                  label: o.name,
+                  onInput: (v) => paintTint(swatch, v),
+                  onChange: (v) => {
+                    o.color = v;
+                    color.value = "custom";
+                    paintTint(swatch, v);
+                  },
+                  onCancel: () => {
+                    o.color = was;
+                    paintTint(swatch, o.color);
+                  },
+                  onClose: () => {
+                    color.value = isCustomColour(o.color) ? "custom" : o.color;
+                  },
+                }),
+              );
+            };
             color.addEventListener("change", () => {
+              if (color.value === "custom") return pickCustom();
               o.color = color.value;
-              swatch.dataset.color = o.color;
+              paintTint(swatch, o.color);
             });
-            const swatch = h("span", { class: "opt-swatch", attrs: { "data-color": o.color } });
+            const swatch = h("button", { class: "opt-swatch", attrs: { type: "button", "aria-label": t("Custom") } });
+            paintTint(swatch, o.color);
+            swatch.addEventListener("click", pickCustom);
             const up = h("button", { class: "icon-btn icon-btn--sm", attrs: { type: "button", "aria-label": t("Move up") } }, iconNode("arrow-up"));
             const del = h("button", { class: "icon-btn icon-btn--sm", attrs: { type: "button", "aria-label": t("Delete option") } }, iconNode("close"));
             up.disabled = i === 0;

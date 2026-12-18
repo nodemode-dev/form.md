@@ -1,7 +1,7 @@
 import type { Engine, Page, StoreChange, Teamspace } from "../engine";
 import { formatRelative } from "../engine/format";
 import { plural, t } from "../engine/i18n";
-import { byId, h, ref, setAttr, setText } from "./dom";
+import { byId, h, paintTint, ref, setAttr, setText } from "./dom";
 import { errorMessage } from "./errors";
 import { type IconName, iconNode } from "./icons";
 import { type MenuEntry, openMenu } from "./menu";
@@ -86,6 +86,12 @@ export function tagColorFor(engine: Engine, workspaceId: string, tag: string): s
   const palette = ["violet", "blue", "cyan", "teal", "green", "lime", "amber", "orange", "rose", "pink"];
   return palette[hash % palette.length] ?? "violet";
 }
+
+export function paintTag(engine: Engine, el: HTMLElement, workspaceId: string, tag: string): void {
+  paintTint(el, tagColorFor(engine, workspaceId, tag));
+}
+
+const tagMenu = () => import("./tag-menu");
 
 export function mountTree(engine: Engine): void {
   const { state, pages } = engine;
@@ -424,7 +430,7 @@ export function mountTree(engine: Engine): void {
       chip.dataset.tag = c.tag;
       setText(chip.firstElementChild as HTMLElement, `#${c.tag}`);
       setText(chip.lastElementChild as HTMLElement, String(c.count));
-      setAttr(chip, "data-color", tagColorFor(engine, ws, c.tag));
+      paintTag(engine, chip, ws, c.tag);
       setAttr(chip, "aria-pressed", k === active ? "true" : "false");
       setAttr(chip, "title", plural(c.count, "{count} page", "{count} pages"));
       if (chip !== cursor) cloud.insertBefore(chip, cursor);
@@ -751,7 +757,18 @@ export function mountTree(engine: Engine): void {
     engine.openPage(host.dataset.id, { newTab: true });
   });
 
+  const tagChipMenu = (chip: HTMLElement) => {
+    const tag = chip.dataset.tag ?? "";
+    if (tag) void tagMenu().then((m) => chip.isConnected && m.openTagMenu(engine, chip, ws, tag, { writable: writable(), sidebar: true }), engine.reportError);
+  };
+
   nav.addEventListener("contextmenu", (e) => {
+    const tagChip = (e.target as HTMLElement).closest<HTMLElement>(".tag-cloud .tag-chip");
+    if (tagChip) {
+      e.preventDefault();
+      tagChipMenu(tagChip);
+      return;
+    }
     const host = (e.target as HTMLElement).closest<HTMLElement>(".tree-row, .flat-row, .note-card");
     if (host?.dataset.team) {
       e.preventDefault();
