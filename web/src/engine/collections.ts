@@ -183,6 +183,8 @@ export class QuerySession {
     this.emit({ kind: "loading", on: true });
     try {
       const limit = this.options.limit ?? PAGE;
+      await this.store.viewSaved(this.viewId);
+      if (mine !== this.seq || this.closed) return;
       const r = await this.store.api.collections.query(this.collectionId, this.input(0, limit));
       if (mine !== this.seq || this.closed) return;
       this.absorb(r);
@@ -524,15 +526,25 @@ export class CollectionStore {
 
   private viewTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private viewEdits = new Map<string, { change: Partial<CollectionView>; seq: number }>();
+  private viewWaiters = new Map<string, (() => void)[]>();
+
+  viewSaved(viewId: string): Promise<void> {
+    if (!this.viewEdits.has(viewId)) return Promise.resolve();
+    return new Promise((resolve) => this.viewWaiters.set(viewId, [...(this.viewWaiters.get(viewId) ?? []), resolve]));
+  }
 
   updateView(colId: string, viewId: string, change: { name?: string; type?: ViewType; config?: ViewConfig }, debounce = 0): Promise<void> {
-    this.localView(colId, viewId, change);
     const prior = this.viewEdits.get(viewId);
     const seq = (prior?.seq ?? 0) + 1;
     this.viewEdits.set(viewId, { change: { ...prior?.change, ...change }, seq });
+    this.localView(colId, viewId, change);
     clearTimeout(this.viewTimers.get(viewId));
     const settle = () => {
-      if (this.viewEdits.get(viewId)?.seq === seq) this.viewEdits.delete(viewId);
+      if (this.viewEdits.get(viewId)?.seq !== seq) return;
+      this.viewEdits.delete(viewId);
+      const waiting = this.viewWaiters.get(viewId) ?? [];
+      this.viewWaiters.delete(viewId);
+      for (const fn of waiting) fn();
     };
     return new Promise((resolve) => {
       this.viewTimers.set(
@@ -604,6 +616,7 @@ export class CollectionStore {
   }
 
   private patchSessions(row: RowData): void {
+    this.firstPages.clear();
     for (const s of this.sessions) if (s.collectionId !== undefined) s.patch(row);
   }
 
@@ -917,6 +930,7 @@ export class CollectionStore {
 
   apply(e: LiveEvent): void {
     if (e.type !== "collection") return;
+    this.firstPages.clear();
     if (e.what === "schema" || e.what === "views") {
       if (this.cols.has(e.collection_id)) void this.load(e.collection_id, true).catch(() => undefined);
       if (e.what === "schema") for (const s of this.sessions) if (s.collectionId === e.collection_id) s.scheduleRefresh([]);
