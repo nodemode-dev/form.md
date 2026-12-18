@@ -25,7 +25,7 @@ In the sidebar, **Paste notes, an outline or Markdown** (**Paste text**) turns p
 ## Templates
 
 - **New from a template** (File menu) opens the templates: **All templates**, **Featured** and your workspace's own, with **Search templates**. Pick one to make a page from it.
-- **Save as template** (**...** menu) makes the page a template for the workspace.
+- **Save as template** (**...** menu) makes the page a template for the workspace. It then leaves the sidebar; in the templates, **From this workspace**, its **Edit template** opens it to change it and **Stop using as a template** makes it a normal page again.
 - A **Template button** in a page inserts a template's content when pressed.
 
 ## Backups

@@ -33,7 +33,7 @@ A page moved to the trash (**...** menu, **Move to trash**) stays in **Trash** u
 ## Tabs and history
 
 - **Go back** (Mod+[) and **Go forward** (Mod+]).
-- Pages open in tabs: next tab Alt+Mod+Right (or Alt+Shift+Right), previous Alt+Mod+Left (or Alt+Shift+Left), close Alt+W. **...** menu, **Open in new tab** opens a page in another tab.
+- Pages open in tabs: next tab Alt+Mod+Right (or Alt+Shift+Right), previous Alt+Mod+Left (or Alt+Shift+Left), close Alt+W. **...** menu, **Open in new tab** opens a page in another tab. Drag a tab to reorder the strip, or move the focused tab with Mod+Shift+Left and Mod+Shift+Right.
 - **Focus mode** (Shift+Mod+F) hides everything but the page; Esc leaves it.
 
 ## The command palette
