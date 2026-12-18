@@ -133,7 +133,7 @@ export function editOption(anchor: HTMLElement, p: Property, opt: PropOption, ct
     (panel, close) => {
       const name = h("input", { class: "input input--sm", attrs: { type: "text", "aria-label": t("Option name") } });
       name.value = opt.name;
-      const colors = h("div", { class: "menu", attrs: { role: "listbox", "aria-label": t("Colour") } });
+      const colors = h("div", { class: "menu__list", attrs: { role: "listbox", "aria-label": t("Colour") } });
       for (const c of OPTION_COLORS) {
         const b = h("button", { class: "menu__item", attrs: { type: "button", "data-color": c } }, h("span", { class: "opt-swatch", attrs: { "data-color": c } }), h("span", { class: "menu__label", text: t(c.charAt(0).toUpperCase() + c.slice(1)) }));
         if (opt.color === c) b.append(h("span", { class: "menu__check" }, iconNode("check")));

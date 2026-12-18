@@ -2862,3 +2862,19 @@ Select, multi-select and status options take Custom under the presets where thei
 
 37 keys, written by hand in each of the 25 languages besides English: the picker's words (views, components, slider names, hex, recent and saved colours, their hints), Rename tag and its dialog, the merge question, the message for pages that keep the old name, the hide-the-empty-group switch and Tag colour. The empty group's switch reads "the group without {name}" in each language, because the board's own label for that group ("No" and the property) comes from the server in English.
 
+## v0.69.0 · the three editing parts together {#editing-0-69-0}
+
+### src/extensions/database/editors.ts · the option editor shows its colours
+- refers-to: src/extensions/database/editors.ts :: `editOption` (the `colors` list); src/styles/panels.css :: `.menu`, `.menu__list`
+- kind: fix
+- logged: v0.69.0 · 2026-12-18
+
+Found while checking the merged branch in headless Chrome. `editOption` put its colour entries in a `div.menu`, and `.menu` is the floating menu: `position: fixed` and `opacity: 0` until a menu opens it with `is-visible`. Inside the option panel nothing does, so the list sat invisible at the panel's corner and the panel showed only the name, Delete option and an empty Colour heading. Scripted clicks still reached the entries (a browser driver counts an element with opacity 0 as visible), which is why the views and tags checks passed. This was already so in 0.68.0 for the Edit button on an option in a select cell; in 0.69.0 the same panel is Rename or recolour on a board column and a table group header, and holds Custom, so the list is now a `div.menu__list`, the in-flow list every menu already uses, and the ten colours and Custom show under Colour. The panel scrolls when the window is short, as before.
+
+### src/engine/collections.ts · one wait for a view's saved config
+- refers-to: src/engine/collections.ts :: `CollectionStore.updateView`, `viewSaved`; `QuerySession.load`
+- kind: decision
+- logged: v0.69.0 · 2026-12-18
+
+The views part and the tags part each fixed the race in which a view's query reached the server before its PATCH: views by making `QuerySession.load` wait on `viewSaved` (#views-editing-0-69), tags by refreshing the view's sessions once the PATCH answered (#tags-0-69). Kept: the views one, because it stops the stale query from being sent at all, covers every caller of `load`, and releases every waiter together. The tags refresh is not in the release; with both, every config change would have queried the server twice. Hiding the empty group goes through `saveConfig` and `updateView` like any other view change, so it is covered.
+
