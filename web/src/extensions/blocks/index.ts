@@ -1,5 +1,6 @@
 import { redo, undo } from "y-prosemirror";
 import type { Engine } from "../../engine";
+import { schema } from "../../engine/doc/schema";
 import { t } from "../../engine/i18n";
 import type { Unsubscribe } from "../../engine/state";
 import { copyText } from "../../ui/form";
@@ -102,9 +103,12 @@ function setup(engine: Engine): void {
       id: "editor.link",
       label: () => t("Link"),
       group: EDITING,
-      description: "Opens the link editor in the format bar for the selected text so a URL can be set. Needs a non-empty text selection in an editable page.",
+      description: "Opens the link editor for the selected text, or for the link the caret is in, so a URL can be set, changed or cleared. Needs a text selection or a caret inside a link in an editable page.",
       mutates: false,
-      enabled: () => editing() && !host?.view()?.state.selection.empty,
+      enabled: () => {
+        const s = host?.view()?.state.selection;
+        return editing() && !!s && (!s.empty || !!schema.marks.link?.isInSet(s.$from.marks()));
+      },
       run: () => {
         const v = host?.view();
         if (v) host?.formatBar().editLink(v);

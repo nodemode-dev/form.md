@@ -136,32 +136,8 @@ export class FormatBar {
   }
 
   editLink(view: EditorView): void {
-    const { from, to, empty } = view.state.selection;
-    if (empty) return;
     const type = schema.marks.link;
-    if (!type) return;
-    let current = "";
-    view.state.doc.nodesBetween(from, to, (n) => {
-      const m = type.isInSet(n.marks);
-      if (m && !current) current = String(m.attrs.href);
-    });
-    if (current) {
-      view.dispatch(view.state.tr.removeMark(from, to, type));
-      view.focus();
-      return;
-    }
-    openPrompt({
-      label: t("Link"),
-      placeholder: t("Paste a link or a page path"),
-      action: t("Link"),
-      rect: () => selectionRect(view),
-      onSubmit: (raw) => {
-        let href = raw.trim();
-        if (!/^(https?:\/\/|mailto:|\/|#)/i.test(href)) href = `https://${href}`;
-        view.dispatch(view.state.tr.addMark(from, to, type.create({ href })));
-      },
-      onClose: () => view.focus(),
-    });
+    if (type) void import("./linkedit").then((m) => m.editLink(view, type, openPrompt, selectionRect, t), this.ctx.engine.reportError);
   }
 
   attach(view: EditorView): void {
