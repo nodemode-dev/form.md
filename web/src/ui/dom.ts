@@ -64,7 +64,7 @@ export function revealApp(): void {
 
 export const isCustomColour = (c?: string | null): c is string => /^#[0-9a-f]{6}$/i.test(c ?? "");
 
-export function paintTint(el: HTMLElement, colour?: string | null, fallback: string | null = null): void {
+export function paintTint(el: HTMLElement | SVGElement, colour?: string | null, fallback: string | null = null): void {
   const hex = isCustomColour(colour) ? colour.toLowerCase() : "";
   setAttr(el, "data-color", hex ? "custom" : colour || fallback);
   if (el.style.getPropertyValue("--custom") === hex) return;
