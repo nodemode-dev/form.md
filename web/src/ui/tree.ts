@@ -7,8 +7,10 @@ import { type IconName, iconNode } from "./icons";
 import { type MenuEntry, openMenu } from "./menu";
 import { fallbackGlyph, fileUrl, pageIcon, paintIcon } from "./pageicon";
 import { choosePageIcon, pageMenu } from "./page-actions";
-import { openTeamspaceDialog } from "./teamspace-dialog";
 import { toast } from "./toast";
+
+const openTeamspaceDialog: typeof import("./teamspace-dialog").openTeamspaceDialog = (engine, ws, team) =>
+  void import("./teamspace-dialog").then((m) => m.openTeamspaceDialog(engine, ws, team), engine.reportError);
 
 type Zone = "before" | "after" | "inside";
 

@@ -25,7 +25,6 @@ import { mountHome, mountRoutes } from "./ui/routes";
 import { mountSession } from "./ui/session";
 import { toast } from "./ui/toast";
 import { mountTopbar } from "./ui/topbar";
-import { mountTrashView } from "./ui/trash-view";
 import { mountTree } from "./ui/tree";
 import { wipeLocalData } from "./engine/doc/docs";
 import { bootScale, syncScale } from "./ui/ui-scale";
@@ -174,7 +173,15 @@ async function start(): Promise<void> {
       setTimeout(() => (window.requestIdleCallback ?? ((f: () => void) => f()))(() => void loadLibrary()), 3000);
     }
     setTimeout(() => (window.requestIdleCallback ?? ((f: () => void) => f()))(() => void import("./ui/pickers")), 3000);
-    mountTrashView(engine);
+    let trash: Promise<void> | null = null;
+    const loadTrash = () => (trash ??= import("./ui/trash-view").then((m) => m.mountTrashView(live)));
+    if (engine.state.get("route").name === "trash") void loadTrash();
+    else {
+      engine.state.watch("route", (r) => {
+        if (r.name === "trash") void loadTrash();
+      });
+      setTimeout(() => (window.requestIdleCallback ?? ((f: () => void) => f()))(() => void loadTrash()), 4000);
+    }
     mountHome(engine);
     const app = engine;
     engine.collections.onQueued = (n) =>
