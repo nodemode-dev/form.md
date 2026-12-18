@@ -2,6 +2,42 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.69.0
+
+Everything in a page, a database view or the sidebar that looks editable now is: tags keep their colours and can be renamed, colours can be anything you like, boards and lists edit in place, and pictures, files, links and embeds can be changed without deleting them.
+
+### Fixed
+
+- Tags: a colour picked for a tag that only database rows carry stays, on the page, in the sidebar's Tags list and after a restart. It used to flip back at once, because the tag list the window reloads left database rows out.
+- Database views: Escape in a cell cancels what you typed instead of saving it. Renaming a view or setting a board column's limit saves when you click away, not only on Enter.
+- Database views: a sort, filter, group or column change no longer comes back in the old order; the view waits for the change to be saved before it asks for its rows again. A view opened right after an edit elsewhere no longer shows stale rows.
+- Database views: renaming an option and then picking its colour keeps both, cells show a renamed or recoloured option at once, and the colours in the option editor are shown (they were there but invisible).
+- Database views: Copy link to view opens that view; Enter opens a focused calendar or timeline item; a timeline item without a date stays in sight.
+- Pages: pictures, videos, audio, files, dividers, link cards, embeds, tables of contents and equations get their block handle and menu back (Caption, Duplicate, Move, Delete).
+- Pages: Mod+K or the link button on a link shows its address so it can be changed; clearing it removes the link. Before, the link was removed at once, and with the cursor inside a link Mod+K opened Search.
+- Pages: Link card, Embed and Media from a link in the slash list keep the cursor in their address box, so the address is no longer typed into the page.
+- Pages: Viewing and Suggesting really are read-only for the title, description, icon, cover, tags and a row's properties.
+- The breadcrumb's ... lists the pages it hides.
+
+### New
+
+- Rename tag, from a tag's menu on a page or a right-click in the sidebar's Tags list: every page and database row is renamed at once and keeps the colour. Renaming to a tag that exists asks before merging. Agents get `rename_tag` and `set_tag_color` (MCP, undone with `undo_run`), and the CLI `tags.rename` and `tags.color`.
+- Custom colours: under the presets for tags and for select, multi-select and status options, Custom opens a full colour picker (wheel, field, sliders, hex, recent and saved colours). The text on a custom chip turns dark or white to stay readable in both themes.
+- Grouped boards, tables, lists and galleries can hide the group for rows with no value (the "No tag" column), from the Group panel or the empty column's menu, saved with the view.
+- Boards: rename or recolour a column from its menu, add one with Add a group, and drag columns into an order that is saved. Grouped tables rename and recolour an option from the group header.
+- Lists and galleries: edit a row or card in place with its pencil, and drag to reorder or into another group. While a card is edited its empty properties show, so they can be filled from the card.
+- Map: the page card's properties can be edited, the place too. Dragging an undated timeline item gives it a date.
+- The block menu has Replace for pictures, videos, audio and files, Rename for files, and Edit link for link cards and embeds, each one undo step that keeps the caption and links to the block.
+- Page icons from the sidebar's menu, the page menu and the Library, which now has the page menu (right-click, Menu key or Shift+F10). Shared spaces can have an icon.
+- Tabs reorder by dragging or Mod+Shift+Left and Right.
+- Templates: a workspace template can be opened to edit, or made a normal page again.
+
+### Changed
+
+- Formula, rollup, created and edited, and ID columns look read-only: a lock in the header, muted text and a plain cursor.
+- The new strings are translated into all 26 languages.
+- The colour picker comes from FormVis by way of FormMorpheus 0.89.0 (Apache-2.0), credited in NOTICES.md.
+
 ## 0.68.0
 
 form.md comes to Android and joins the Form family's shared setup: more AI providers, a fuller terminal panel, and its own titlebar with the menus on Windows and Linux.
