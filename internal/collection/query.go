@@ -106,22 +106,26 @@ type RowOut struct {
 }
 
 type GroupOut struct {
-	Key    string         `json:"key"`
-	Label  string         `json:"label"`
-	Color  string         `json:"color,omitempty"`
-	Count  int            `json:"count"`
-	Rows   []string       `json:"rows"`
-	Calcs  map[string]any `json:"calcs,omitempty"`
-	Hidden bool           `json:"hidden,omitempty"`
+	Key      string         `json:"key"`
+	Label    string         `json:"label"`
+	LabelKey string         `json:"label_key,omitempty"`
+	LabelArg string         `json:"label_arg,omitempty"`
+	Color    string         `json:"color,omitempty"`
+	Count    int            `json:"count"`
+	Rows     []string       `json:"rows"`
+	Calcs    map[string]any `json:"calcs,omitempty"`
+	Hidden   bool           `json:"hidden,omitempty"`
 }
 
 type LaneOut struct {
-	Key    string     `json:"key"`
-	Label  string     `json:"label"`
-	Color  string     `json:"color,omitempty"`
-	Count  int        `json:"count"`
-	Groups []GroupOut `json:"groups"`
-	Hidden bool       `json:"hidden,omitempty"`
+	Key      string     `json:"key"`
+	Label    string     `json:"label"`
+	LabelKey string     `json:"label_key,omitempty"`
+	LabelArg string     `json:"label_arg,omitempty"`
+	Color    string     `json:"color,omitempty"`
+	Count    int        `json:"count"`
+	Groups   []GroupOut `json:"groups"`
+	Hidden   bool       `json:"hidden,omitempty"`
 }
 
 type Ref struct {
@@ -683,6 +687,7 @@ func (ev *evaluator) sortRows(sn *snap, rows []*Row, sorts []SortKey) {
 
 type groupKey struct {
 	key, label, color string
+	lk, la            string
 	rank              float64
 }
 
@@ -691,7 +696,7 @@ func (ev *evaluator) groupKeys(sn *snap, r *Row, g *Grouping) []groupKey {
 	if p == nil {
 		return []groupKey{{key: "", label: ""}}
 	}
-	none := groupKey{key: "", label: "No " + p.Name, rank: math.Inf(1)}
+	none := groupKey{key: "", label: "No " + p.Name, lk: "none", la: p.Name, rank: math.Inf(1)}
 	switch p.Type {
 	case TSelect, TStatus, TMulti:
 		ids := ev.rawOption(r, p)
@@ -705,7 +710,7 @@ func (ev *evaluator) groupKeys(sn *snap, r *Row, g *Grouping) []groupKey {
 			}
 			for i, gname := range StatusGroups {
 				if gname == o.Group {
-					return []groupKey{{key: gname, label: statusGroupLabel(gname), rank: float64(i)}}
+					return []groupKey{{key: gname, label: statusGroupLabel(gname), lk: gname, rank: float64(i)}}
 				}
 			}
 			return []groupKey{none}
@@ -747,9 +752,9 @@ func (ev *evaluator) groupKeys(sn *snap, r *Row, g *Grouping) []groupKey {
 		return out
 	case TCheckbox:
 		if ev.value(sn, r, p).Truthy() {
-			return []groupKey{{key: "true", label: "Checked", rank: 0}}
+			return []groupKey{{key: "true", label: "Checked", lk: "checked", rank: 0}}
 		}
-		return []groupKey{{key: "false", label: "Unchecked", rank: 1}}
+		return []groupKey{{key: "false", label: "Unchecked", lk: "unchecked", rank: 1}}
 	}
 	v := ev.value(sn, r, p)
 	if v.IsEmpty() {
@@ -848,18 +853,18 @@ func (ev *evaluator) bucketise(sn *snap, rows []*Row, g *Grouping) []*bucket {
 	}
 	if p != nil && p.Type == TStatus && g.By == "group" {
 		for i, gname := range StatusGroups {
-			b := &bucket{groupKey: groupKey{key: gname, label: statusGroupLabel(gname), rank: float64(i)}}
+			b := &bucket{groupKey: groupKey{key: gname, label: statusGroupLabel(gname), lk: gname, rank: float64(i)}}
 			byKey[gname] = b
 			list = append(list, b)
 		}
 	}
 	if p != nil && p.Type == TCheckbox {
 		for i, k := range []string{"true", "false"} {
-			label := "Checked"
+			label, lk := "Checked", "checked"
 			if k == "false" {
-				label = "Unchecked"
+				label, lk = "Unchecked", "unchecked"
 			}
-			b := &bucket{groupKey: groupKey{key: k, label: label, rank: float64(i)}}
+			b := &bucket{groupKey: groupKey{key: k, label: label, lk: lk, rank: float64(i)}}
 			byKey[k] = b
 			list = append(list, b)
 		}
@@ -876,7 +881,7 @@ func (ev *evaluator) bucketise(sn *snap, rows []*Row, g *Grouping) []*bucket {
 		}
 	}
 	if _, ok := byKey[""]; !ok && p != nil {
-		b := &bucket{groupKey: groupKey{key: "", label: "No " + p.Name, rank: math.Inf(1)}}
+		b := &bucket{groupKey: groupKey{key: "", label: "No " + p.Name, lk: "none", la: p.Name, rank: math.Inf(1)}}
 		list = append(list, b)
 	}
 	desc := g.Sort == "desc"

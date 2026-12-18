@@ -22,6 +22,19 @@ type SchemaOp struct {
 	Prop     *Property `json:"prop,omitempty"`
 	TwoWay   *bool     `json:"two_way,omitempty"`
 	PairName string    `json:"pair_name,omitempty"`
+	Restore  bool      `json:"restore,omitempty"`
+}
+
+func restoreID(id string) bool {
+	if len(id) != 8 {
+		return false
+	}
+	for _, c := range id {
+		if (c < 'a' || c > 'z') && (c < '2' || c > '7') {
+			return false
+		}
+	}
+	return true
 }
 
 func insertAfter(schema Schema, p *Property, after string) Schema {
@@ -151,7 +164,9 @@ func (s *Service) UpdateSchema(ctx context.Context, p *policy.Principal, collect
 					return badSchema("add needs a property")
 				}
 				np := *op.Prop
-				np.ID = shortID()
+				if !op.Restore || !restoreID(np.ID) || schema.ByID(np.ID) != nil {
+					np.ID = shortID()
+				}
 				if np.Type == TTitle {
 					return badSchema("a database has one title property")
 				}

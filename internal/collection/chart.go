@@ -54,16 +54,20 @@ type ChartDot struct {
 }
 
 type ChartPoint struct {
-	Key   string `json:"key"`
-	Label string `json:"label"`
-	Color string `json:"color,omitempty"`
+	Key      string `json:"key"`
+	Label    string `json:"label"`
+	LabelKey string `json:"label_key,omitempty"`
+	LabelArg string `json:"label_arg,omitempty"`
+	Color    string `json:"color,omitempty"`
 }
 
 type ChartSeries struct {
-	Key    string    `json:"key"`
-	Label  string    `json:"label"`
-	Color  string    `json:"color,omitempty"`
-	Values []float64 `json:"values"`
+	Key      string    `json:"key"`
+	Label    string    `json:"label"`
+	LabelKey string    `json:"label_key,omitempty"`
+	LabelArg string    `json:"label_arg,omitempty"`
+	Color    string    `json:"color,omitempty"`
+	Values   []float64 `json:"values"`
 }
 
 type ChartResult struct {
@@ -173,7 +177,7 @@ func (s *Service) Chart(ctx context.Context, p *policy.Principal, collectionID s
 			if sh[b.key] || len(b.rows) == 0 {
 				continue
 			}
-			l := &lane{ChartSeries: ChartSeries{Key: b.key, Label: b.label, Color: b.color}, member: map[*Row]bool{}}
+			l := &lane{ChartSeries: ChartSeries{Key: b.key, Label: b.label, LabelKey: b.lk, LabelArg: b.la, Color: b.color}, member: map[*Row]bool{}}
 			for _, r := range b.rows {
 				l.member[r] = true
 			}
@@ -258,7 +262,7 @@ func (s *Service) Chart(ctx context.Context, p *policy.Principal, collectionID s
 	}
 	for _, i := range order {
 		b := xs[i]
-		res.X = append(res.X, ChartPoint{Key: b.key, Label: b.label, Color: b.color})
+		res.X = append(res.X, ChartPoint{Key: b.key, Label: b.label, LabelKey: b.lk, LabelArg: b.la, Color: b.color})
 	}
 	for _, l := range lanes {
 		vals := make([]float64, len(order))
@@ -270,7 +274,7 @@ func (s *Service) Chart(ctx context.Context, p *policy.Principal, collectionID s
 				vals[j] = run
 			}
 		}
-		res.Series = append(res.Series, ChartSeries{Key: l.Key, Label: l.Label, Color: l.Color, Values: vals})
+		res.Series = append(res.Series, ChartSeries{Key: l.Key, Label: l.Label, LabelKey: l.LabelKey, LabelArg: l.LabelArg, Color: l.Color, Values: vals})
 	}
 	return res, nil
 }
@@ -287,7 +291,7 @@ func (s *Service) chartDots(ev *evaluator, sn *snap, all []*Row, spec ChartSpec,
 			if hidden[b.key] || len(b.rows) == 0 {
 				continue
 			}
-			res.X = append(res.X, ChartPoint{Key: b.key, Label: b.label, Color: b.color})
+			res.X = append(res.X, ChartPoint{Key: b.key, Label: b.label, LabelKey: b.lk, LabelArg: b.la, Color: b.color})
 			for _, r := range b.rows {
 				if _, ok := group[r]; !ok {
 					group[r] = b.key
