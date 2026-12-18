@@ -527,8 +527,10 @@
 }
 
 .card:hover .card__edit,
+.lrow:hover .card__edit,
 .card__edit:focus-visible,
-.card[data-editing="true"] .card__edit {
+.card[data-editing="true"] .card__edit,
+.lrow[data-editing="true"] .card__edit {
   opacity: 1;
 }
 
@@ -553,6 +555,19 @@
 .card[data-editing="true"] .card__prop:hover,
 .card[data-editing="true"] .card__title:hover {
   background: var(--hover);
+}
+
+.card[data-editing="true"] .card__prop[data-empty="true"]::before {
+  content: attr(data-label);
+  color: var(--text-faint);
+}
+
+.card[data-editing="true"] .card__prop[data-readonly="true"] {
+  cursor: default;
+}
+
+.card[data-editing="true"] .card__prop[data-readonly="true"]:hover {
+  background: transparent;
 }
 
 .picklist {
