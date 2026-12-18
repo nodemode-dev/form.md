@@ -1,0 +1,52 @@
+# Manual: Pages and the Editor
+
+A page is a title, an optional icon and cover, and a body of blocks: text, headings, lists, to-dos, toggles, callouts, code, diagrams, equations, pictures, files, embeds, buttons and databases. Everyone who opens a page edits the same document live; an agent writing through MCP merges with what you type.
+
+## Writing
+
+- **Title:** type it, then Enter moves into the body.
+- **The slash menu:** type a slash (/) to insert a block. It is grouped into **Basic blocks** (Text, Heading 1 to 3, Bulleted list, Numbered list, To-do list, Toggle, Quote, Callout, Code, Diagram), **Media** (Image, Video, Audio, File, embeds and **Media from a link**), **Layout** (Table of contents, Block equation, Inline equation, Breadcrumb, Columns), **Links** (Link to a page, Link card), data blocks (a database, **Linked view of a database**), **AI** and **Actions** (buttons). Type a word after the slash to filter. Account settings, Advanced decides whether the slash opens the menu only at the start of a line.
+- **Markdown as you type:** `#` for headings, `-` for a bullet, `1.` for a numbered list, a fence of three backticks for code.
+- **@ mentions:** `@` links a page or mentions a person (who then gets it in their Inbox) or sets a reminder.
+- **Paste:** a link pasted on its own can become an embed, a link card or a plain link.
+
+## Formatting
+
+Select text for the toolbar: **Bold** (Mod+B), **Italic** (Mod+I), Underline (Mod+U), **Strikethrough** (Shift+Mod+X), **Inline code** (Mod+E), **Link** (Mod+K), **Highlight** and colour, **Comment** (Shift+Mod+M), and **Ask AI** (Mod+J). Inline equation: Shift+Mod+E.
+
+## Blocks
+
+Every block has a handle on its left: drag it to move the block, click it for options: **Turn into** (another block type, or **a mirrored block** that shows the same content in several places), **Duplicate block** (Mod+D), **Move block up** and **Move block down** (Alt+Up and Alt+Down), **Copy link to block**, **Text alignment**, **Comment**, **Delete**. Mod+Enter ticks or unticks a to-do.
+
+- **Columns:** **Columns** from the slash menu; **Add a column**, **Remove the last column**, **Make columns equal**.
+- **Diagrams:** Mermaid code shown as a diagram; large ones open as a preview you can pan, zoom and view full screen.
+- **Images:** **Annotate** draws marks on a picture; marks can be picked, moved, recoloured and deleted.
+- **Buttons:** **New button** or **Template button** inserts content or runs an action when pressed.
+
+## Comments and discussions
+
+**Comment on the selection** (Shift+Mod+M) or on a block. **Comments** (Mod+Alt+M) opens the page's comment pane, with open and **Resolved** comments; reply, resolve and reopen there.
+
+## Page history
+
+**...** menu, **Page history** lists saved versions (**Saved while editing**, **Saved by hand**, **Before a restore**). **Save the current version** keeps one by hand. Choose a version to compare, then **Restore this version**.
+
+## Page style
+
+**...** menu, **Style**: the page's font, size and width, **Focus mode**, typewriter scrolling and the word count (**Show or hide the word count**). **Save this style...** keeps a style to reuse; **Reset this page to the workspace style** goes back to the workspace default. Fonts uploaded to the workspace can be renamed or removed here.
+
+## The page's ... menu
+
+**Open**, **Open in new tab**, **Rename**, **Add a page inside**, **Add to favorites** or **Remove from favorites**, **Duplicate**, **Move to** (another place or **Move to top level**), **Copy link**, **Copy Markdown link**, **Share**, **Publish to the web**, **Make private** or **Share with the workspace**, **Available offline**, **Style**, **Page history**, **Analytics**, **Import into this page**, **Export**, **Save as template**, **Move to trash**.
+
+## Find and replace
+
+**Find in page** (Mod+F, Edit menu) searches the open page and replaces.
+
+## Databases
+
+Databases are pages too: a table of rows with typed properties, and views over it (table, board, gallery, list, calendar, timeline, map, chart, heatmap, graph, dashboard, feed). See [[Data-views]].
+
+## Related
+
+[[User-Manual]] · [[Manual-Sharing-and-Publishing]] · [[Manual-Agents-and-AI]] · [[Data-views]]

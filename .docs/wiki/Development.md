@@ -52,7 +52,7 @@ make check               # gofmt, go vet, wiki check, skill check (policy.json),
 make build               # the same build CI runs
 ```
 
-CI (`.github/workflows/ci.yml`) runs `make check`, `make build`, cross-compiles for linux/arm64, darwin/arm64 and windows/amd64, then a smoke run: starts the binary, waits for `/healthz`, runs `form-md backup` against it and runs `form-md doctor`.
+CI (`.github/workflows/ci.yml`) runs `make check`, `make build`, cross-compiles for linux/arm64, darwin/arm64 and windows/amd64, then a smoke run: starts the binary, waits for `/healthz`, runs `form-md backup` against it and runs `form-md doctor`. Its `test` job runs `go test -count=1 ./...` and the notices check, and its `window` job the Playwright window smoke ([[Development-Workflow]]).
 
 ## Conventions
 
@@ -84,7 +84,7 @@ Each starts with an org-navi-map of every file. Read the relevant log before cha
 
 ### No self-written tests: TEST_PLAN.md
 
-The repository holds no unit or integration tests, on purpose. A test written in the same sitting as the code it checks encodes the author's own assumptions. When a change needs testing, the deliverable is a `TEST_PLAN.md`: what should be tested (behaviours, inputs, edge cases, failure modes, acceptance criteria), written for someone with no context of the change, with no test code in it. Test plans are kept with the planning documents outside the tree. Tests are written only when the owner asks for them. Verification that was done by hand or by probes is recorded in the commit body.
+The repository holds no self-written unit or integration tests, on purpose; the 37 Go `_test.go` files and the Playwright window smoke (`web/tests/window`) in the tree were asked for by the owner, and CI runs them ([[Development-Workflow]]). A test written in the same sitting as the code it checks encodes the author's own assumptions. When a change needs testing, the deliverable is a `TEST_PLAN.md`: what should be tested (behaviours, inputs, edge cases, failure modes, acceptance criteria), written for someone with no context of the change, with no test code in it. Test plans are kept with the planning documents outside the tree. Tests are written only when the owner asks for them. Verification that was done by hand or by probes is recorded in the commit body.
 
 ### Other rules
 
