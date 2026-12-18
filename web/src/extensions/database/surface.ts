@@ -336,22 +336,30 @@ export function mountDatabase(engine: Engine, host: HTMLElement, colId: string, 
       {
         label: t("Rename"),
         icon: "text",
-        run: () =>
+        run: () => {
+          const i = h("input", { class: "input input--sm", attrs: { type: "text", "aria-label": t("View name"), maxlength: "200", "data-own-keys": "" } });
           openPanel(
             anchor,
             (panel, close) => {
-              const i = h("input", { class: "input input--sm", attrs: { type: "text", "aria-label": t("View name") } });
               i.value = v.name;
               i.addEventListener("keydown", (ev) => {
-                if (ev.key === "Enter") {
-                  void store.updateView(colId, viewId, { name: i.value.trim() || v.name });
+                if (ev.key === "Enter") close();
+                else if (ev.key === "Escape") {
+                  i.value = v.name;
                   close();
                 }
               });
               panel.append(h("div", { class: "dbpanel__pad" }, i));
             },
-            { label: t("Rename view") },
-          ),
+            {
+              label: t("Rename view"),
+              onClose: () => {
+                const name = i.value.trim();
+                if (name && name !== v.name) void store.updateView(colId, viewId, { name }).catch(engine.reportError);
+              },
+            },
+          );
+        },
       },
       { kind: "heading", label: t("Layout") },
       ...PHASE5_VIEWS.map((type) => ({ label: t(VIEW_INFO[type].label), icon: VIEW_INFO[type].icon, checked: v.type === type, run: () => void store.updateView(colId, viewId, { type }) })),

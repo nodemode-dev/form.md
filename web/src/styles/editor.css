@@ -160,6 +160,14 @@
   margin-block: var(--space-3);
   border: 0;
   border-block-start: 1px solid var(--border-strong);
+  position: relative;
+  overflow: visible;
+}
+
+.doc-body hr::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-3)) 0;
 }
 
 .doc-body hr.ProseMirror-selectednode {
@@ -803,6 +811,12 @@
 
 .media__caption:empty {
   display: none;
+}
+
+.media[aria-busy],
+.file[aria-busy] {
+  opacity: 0.55;
+  transition: opacity var(--dur-fast) var(--ease);
 }
 
 .ProseMirror-selectednode.media .media__frame,

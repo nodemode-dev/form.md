@@ -226,6 +226,8 @@ export function createClient(f: FetchFn) {
       emptyTrash: (id: string) => request<{ deleted: number }>(f, "DELETE", `/api/workspaces/${enc(id)}/trash`),
       tags: (id: string) => get<{ tags: TagInfo[] }>(`/api/workspaces/${enc(id)}/tags`),
       setTagColor: (id: string, tag: string, color: string) => put<void>(`/api/workspaces/${enc(id)}/tags/${enc(tag)}`, { color }),
+      renameTag: (id: string, tag: string, to: string, merge: boolean) =>
+        post<{ tag: string; pages: number; skipped: number; merged: boolean; color: string; ids: string[] }>(`/api/workspaces/${enc(id)}/tags/${enc(tag)}/rename`, { to, merge }),
       files: (id: string) => get<{ files: FileInfo[] }>(`/api/workspaces/${enc(id)}/files`),
       teamspaces: (id: string) => get<{ teamspaces: Teamspace[] }>(`/api/workspaces/${enc(id)}/teamspaces`),
       createTeamspace: (id: string, body: TeamChanges) => post<{ teamspace: Teamspace }>(`/api/workspaces/${enc(id)}/teamspaces`, body),

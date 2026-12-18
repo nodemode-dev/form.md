@@ -312,6 +312,7 @@ export interface Grouping {
   order?: string[];
   hidden?: string[];
   hide_empty?: boolean;
+  hide_none?: boolean;
 }
 
 export interface ViewProp {

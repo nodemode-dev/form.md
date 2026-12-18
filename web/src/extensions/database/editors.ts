@@ -2,7 +2,7 @@ import { ApiError } from "../../engine/api";
 import { plural, t } from "../../engine/i18n";
 import type { Member, Property, PropOption, RowData } from "../../engine/types";
 import { avatar } from "../../ui/avatar";
-import { h, setAttr } from "../../ui/dom";
+import { h, isCustomColour, paintTint, setAttr } from "../../ui/dom";
 import { type DetailRow, detailsOpener, errorMessage } from "../../ui/errors";
 import { iconNode } from "../../ui/icons";
 import { pageIcon } from "../../ui/pageicon";
@@ -65,6 +65,7 @@ function textEditor(anchor: HTMLElement, p: Property, row: RowData, ctx: DbCtx, 
     ? h("textarea", { class: "cell-input", attrs: { rows: "1", "aria-label": p.name, spellcheck: "true" } })
     : h("input", { class: "cell-input", attrs: { type: p.type === "number" ? "text" : p.type === "email" ? "email" : "text", inputmode: p.type === "number" ? "decimal" : p.type === "phone" ? "tel" : "text", "aria-label": p.name } });
   field.value = initial;
+  field.setAttribute("data-own-keys", "");
   let cancelled = false;
   const r = anchor.getBoundingClientRect();
   const handle = openPanel(
@@ -126,13 +127,13 @@ function textEditor(anchor: HTMLElement, p: Property, row: RowData, ctx: DbCtx, 
   });
 }
 
-function editOption(anchor: HTMLElement, p: Property, opt: PropOption, ctx: DbCtx, after: () => void): void {
+export function editOption(anchor: HTMLElement, p: Property, opt: PropOption, ctx: DbCtx, after: () => void): void {
   openPanel(
     anchor,
     (panel, close) => {
       const name = h("input", { class: "input input--sm", attrs: { type: "text", "aria-label": t("Option name") } });
       name.value = opt.name;
-      const colors = h("div", { class: "menu", attrs: { role: "listbox", "aria-label": t("Colour") } });
+      const colors = h("div", { class: "menu__list", attrs: { role: "listbox", "aria-label": t("Colour") } });
       for (const c of OPTION_COLORS) {
         const b = h("button", { class: "menu__item", attrs: { type: "button", "data-color": c } }, h("span", { class: "opt-swatch", attrs: { "data-color": c } }), h("span", { class: "menu__label", text: t(c.charAt(0).toUpperCase() + c.slice(1)) }));
         if (opt.color === c) b.append(h("span", { class: "menu__check" }, iconNode("check")));
@@ -142,15 +143,31 @@ function editOption(anchor: HTMLElement, p: Property, opt: PropOption, ctx: DbCt
         });
         colors.append(b);
       }
+      const own = isCustomColour(opt.color);
+      const customSw = h("span", { class: "opt-swatch" });
+      paintTint(customSw, own ? opt.color : "any");
+      const custom = h("button", { class: "menu__item", attrs: { type: "button" } }, customSw, h("span", { class: "menu__label", text: t("Custom") }));
+      if (own) custom.append(h("span", { class: "menu__check" }, iconNode("check")));
+      custom.addEventListener("click", () => {
+        void import("../../ui/colour/picker").then(({ openColourPicker }) =>
+          openColourPicker(custom, own ? opt.color : "#7c8cff", { label: changes.name ?? opt.name, restore: opt.color, onInput: (v) => paintTint(customSw, v), onChange: (v) => save({ color: v }) }),
+        );
+      });
+      colors.append(custom);
       const del = h("button", { class: "menu__item", attrs: { type: "button", "data-danger": "true" } }, iconNode("trash"), h("span", { class: "menu__label", text: t("Delete option") }));
+      const latest = () => ctx.engine.collections.prop(ctx.colId, p.id) ?? p;
+      let changes: Partial<PropOption> = {};
       del.addEventListener("click", () => {
-        const options = (p.options ?? []).filter((x) => x.id !== opt.id);
-        void ctx.engine.collections.schema(ctx.colId, [{ op: "update", id: p.id, prop: { ...p, options } }]).then(after, ctx.engine.reportError);
+        const now = latest();
+        const options = (now.options ?? []).filter((x) => x.id !== opt.id);
+        void ctx.engine.collections.schema(ctx.colId, [{ op: "update", id: p.id, prop: { ...now, options } }]).then(after, ctx.engine.reportError);
         close();
       });
       const save = (change: Partial<PropOption>) => {
-        const options = (p.options ?? []).map((x) => (x.id === opt.id ? { ...x, ...change } : x));
-        void ctx.engine.collections.schema(ctx.colId, [{ op: "update", id: p.id, prop: { ...p, options } }]).then(after, ctx.engine.reportError);
+        changes = { ...changes, ...change };
+        const now = latest();
+        const options = (now.options ?? []).map((x) => (x.id === opt.id ? { ...x, ...changes } : x));
+        void ctx.engine.collections.schema(ctx.colId, [{ op: "update", id: p.id, prop: { ...now, options } }]).then(after, ctx.engine.reportError);
       };
       name.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {

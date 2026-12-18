@@ -289,8 +289,12 @@ export function timelineView(host: ViewHost): ViewRenderer {
   sized.observe(scroll);
 
   let windowFrame = 0;
+  const pinUndated = () => {
+    for (const n of Array.from(canvas.querySelectorAll<HTMLElement>(".tl__bar--nodate"))) n.style.transform = n.style.transform.replace(/translate\([^,]+,/, `translate(${scroll.scrollLeft + 12}px,`);
+  };
   scroll.addEventListener("scroll", () => {
     sideRows.style.transform = `translateY(${-scroll.scrollTop}px)`;
+    pinUndated();
     if (windowFrame) return;
     windowFrame = requestAnimationFrame(() => {
       windowFrame = 0;
@@ -317,11 +321,41 @@ export function timelineView(host: ViewHost): ViewRenderer {
     const n = (e.target as Element).closest<HTMLElement>("[data-row]");
     if (n?.dataset.row) host.openRow(n.dataset.row, e);
   });
+  el.addEventListener("keydown", (e) => {
+    const n = (e.target as Element).closest<HTMLElement>(".tl__bar[data-row], .tl__siderow[data-row]");
+    if (n?.dataset.row && e.key === "Enter") host.openRow(n.dataset.row, e);
+  });
   canvas.addEventListener("dblclick", (e) => {
     if ((e.target as Element).closest(".tl__bar") || !host.canWrite()) return;
     const r = canvas.getBoundingClientRect();
     create(dayAtX(e.clientX - r.left));
   });
+
+  const placeUndated = (e: PointerEvent, n: HTMLElement, row: RowData, p: Property) => {
+    const sx = e.clientX;
+    const grab = sx - n.getBoundingClientRect().left;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientX - sx) < 4) return;
+      moved = true;
+      const r = canvas.getBoundingClientRect();
+      const x = Math.round((ev.clientX - grab - r.left) / px()) * px();
+      n.style.transform = n.style.transform.replace(/translate\([^,]+,/, `translate(${x}px,`);
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!moved) return;
+      suppress = true;
+      setTimeout(() => (suppress = false), 0);
+      const r = canvas.getBoundingClientRect();
+      const day = dayAtX(ev.clientX - grab - r.left + px() / 2);
+      host.engine.collections.setValue(ctx.colId, row.id, p.id, { start: isoDay(day) });
+      paint();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
 
   canvas.addEventListener("pointerdown", (e) => {
     const n = (e.target as Element).closest<HTMLElement>(".tl__bar");
@@ -330,7 +364,10 @@ export function timelineView(host: ViewHost): ViewRenderer {
     const row = session.rows.get(n.dataset.row);
     if (!row) return;
     const cur = row.values[p.id] as DateValue | undefined;
-    if (!cur?.start) return;
+    if (!cur?.start) {
+      placeUndated(e, n, row, p);
+      return;
+    }
     const handle = (e.target as Element).closest(".tl__h");
     const which = handle?.classList.contains("tl__h--start") ? "start" : handle ? "end" : "move";
     const sx = e.clientX;

@@ -701,7 +701,7 @@
 }
 
 .crumbs__item[data-kind="gap"] {
-  cursor: default;
+  cursor: pointer;
 }
 
 .crumbs__sep {

@@ -4,7 +4,8 @@ import { plural, t } from "../engine/i18n";
 import { h, ref, setAttr, setText } from "./dom";
 import { copyText, select } from "./form";
 import { type IconName, iconNode } from "./icons";
-import { pageLink } from "./page-actions";
+import { openMenu } from "./menu";
+import { choosePageIcon, pageLink, pageMenu } from "./page-actions";
 import { fallbackGlyph, pageIcon, paintIcon } from "./pageicon";
 import { toast } from "./toast";
 
@@ -226,12 +227,39 @@ export function mountLibraryView(engine: Engine): void {
     }
   };
 
+  const rowMenu = (row: HTMLElement) => {
+    const id = row.dataset.id ?? "";
+    const p = pages.get(id);
+    if (!p) return;
+    const entries = pageMenu(engine, id, {
+      addInside: () => void pages.create(p.workspace_id, id).then((c) => engine.openPage(c.id), engine.reportError),
+      trash: () =>
+        void pages.trash(id).then(
+          () => toast({ message: t("Moved “{title}” to the trash", { title: p.title || t("Untitled") }), action: { label: t("Undo"), run: () => void pages.restore(id).catch(engine.reportError) } }),
+          engine.reportError,
+        ),
+      icon: () => choosePageIcon(engine, row.querySelector<HTMLElement>(".page-icon") ?? row, id),
+    });
+    if (entries.length) openMenu(row, entries, { side: "bottom", align: "start", label: t("Page actions") });
+  };
+  list.addEventListener("contextmenu", (e) => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>(".lib-row");
+    if (!row?.dataset.id) return;
+    e.preventDefault();
+    rowMenu(row);
+  });
+
   list.addEventListener("keydown", (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>(".lib-row");
     if (!row || e.target !== row) return;
     const all = [...list.querySelectorAll<HTMLElement>(".lib-row")];
     const i = all.indexOf(row);
     let next: HTMLElement | undefined;
+    if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      e.preventDefault();
+      rowMenu(row);
+      return;
+    }
     if (e.key === "ArrowDown") next = all[i + 1];
     else if (e.key === "ArrowUp") next = all[i - 1];
     else if (e.key === "Home") next = all[0];

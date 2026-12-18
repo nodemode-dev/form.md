@@ -12,11 +12,11 @@ A page is a title, an optional icon and cover, and a body of blocks: text, headi
 
 ## Formatting
 
-Select text for the toolbar: **Bold** (Mod+B), **Italic** (Mod+I), Underline (Mod+U), **Strikethrough** (Shift+Mod+X), **Inline code** (Mod+E), **Link** (Mod+K), **Highlight** and colour, **Comment** (Shift+Mod+M), and **Ask AI** (Mod+J). Inline equation: Shift+Mod+E.
+Select text for the toolbar: **Bold** (Mod+B), **Italic** (Mod+I), Underline (Mod+U), **Strikethrough** (Shift+Mod+X), **Inline code** (Mod+E), **Link** (Mod+K; on a link, or with the caret inside one, it shows the address to change, and an empty address removes the link), **Highlight** and colour, **Comment** (Shift+Mod+M), and **Ask AI** (Mod+J). Inline equation: Shift+Mod+E.
 
 ## Blocks
 
-Every block has a handle on its left: drag it to move the block, click it for options: **Turn into** (another block type, or **a mirrored block** that shows the same content in several places), **Duplicate block** (Mod+D), **Move block up** and **Move block down** (Alt+Up and Alt+Down), **Copy link to block**, **Text alignment**, **Comment**, **Delete**. Mod+Enter ticks or unticks a to-do.
+Every block has a handle on its left: drag it to move the block, click it for options: **Turn into** (another block type, or **a mirrored block** that shows the same content in several places), **Duplicate block** (Mod+D), **Move block up** and **Move block down** (Alt+Up and Alt+Down), **Copy link to block**, **Text alignment**, **Comment**, **Delete**. Pictures, videos and audio add **Caption** and **Replace**, files add **Replace** and **Rename**, and link cards and embeds add **Edit link**. Mod+Enter ticks or unticks a to-do.
 
 - **Columns:** **Columns** from the slash menu; **Add a column**, **Remove the last column**, **Make columns equal**.
 - **Diagrams:** Mermaid code shown as a diagram; large ones open as a preview you can pan, zoom and view full screen.
@@ -37,11 +37,21 @@ Every block has a handle on its left: drag it to move the block, click it for op
 
 ## The page's ... menu
 
-**Open**, **Open in new tab**, **Rename**, **Add a page inside**, **Add to favorites** or **Remove from favorites**, **Duplicate**, **Move to** (another place or **Move to top level**), **Copy link**, **Copy Markdown link**, **Share**, **Publish to the web**, **Make private** or **Share with the workspace**, **Available offline**, **Style**, **Page history**, **Analytics**, **Import into this page**, **Export**, **Save as template**, **Move to trash**.
+**Open**, **Open in new tab**, **Rename**, **Add icon** or **Change icon**, **Add a page inside**, **Add to favorites** or **Remove from favorites**, **Duplicate**, **Move to** (another place or **Move to top level**), **Copy link**, **Copy Markdown link**, **Share**, **Publish to the web**, **Make private** or **Share with the workspace**, **Available offline**, **Style**, **Page history**, **Analytics**, **Import into this page**, **Export**, **Save as template**, **Move to trash**.
 
 ## Find and replace
 
 **Find in page** (Mod+F, Edit menu) searches the open page and replaces.
+
+## Tags
+
+Type in **Add tag** under the title to tag a page or a database row. Click a tag (or right-click it in the sidebar's **Tags** list) for its menu:
+
+- **Show pages tagged** filters the sidebar to that tag.
+- **Colour** sets the tag's colour for the whole workspace: **Automatic**, one of ten presets, or **Custom**, which opens the colour picker (a wheel, a field with a strip along hue, saturation, brightness, red, green, blue or Lab, slider sets, hex, recent and saved colours). A custom colour is stored as `#rrggbb` and the chip picks dark or light text by contrast, so it stays readable in light and dark themes. Escape in the picker puts the old colour back.
+- **Rename tag** renames it on every page and database row that carries it, in one step, keeping its colour. Renaming to a tag that already exists asks before merging the two. Pages you cannot edit keep the old name, and a message says how many.
+
+Agents do the same with the MCP tools `set_tag_color` and `rename_tag` (undone with `undo_run`), and the window commands `tags.color` and `tags.rename` (`form-md cli run tags.rename tag=Draft to=Drafts`).
 
 ## Databases
 

@@ -8,6 +8,7 @@ import { anchorTo } from "./floating";
 import type { IconName } from "./icons";
 import { type MenuEntry, menuButton, menuCap, menuFloor, moreHint, showMore } from "./menu";
 import { fallbackGlyph, pageIcon } from "./pageicon";
+import { registerTagCommands } from "./tag-menu";
 import { focusTitleSoon } from "./tree";
 
 const WIDTH_KEY = "formmd.sidebarWidth";
@@ -333,4 +334,5 @@ export function mountShellExtras(engine: Engine): void {
   mountPageMeta(engine);
   mountDemos(engine);
   mountHelp(engine);
+  registerTagCommands(engine);
 }

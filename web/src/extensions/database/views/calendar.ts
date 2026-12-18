@@ -327,6 +327,10 @@ export function calendarView(host: ViewHost): ViewRenderer {
     const bar = target.closest<HTMLElement>(".cal__bar");
     if (bar?.dataset.row) host.openRow(bar.dataset.row, e);
   });
+  grid.addEventListener("keydown", (e) => {
+    const bar = (e.target as Element).closest<HTMLElement>(".cal__bar");
+    if (bar?.dataset.row && e.key === "Enter") host.openRow(bar.dataset.row, e);
+  });
   grid.addEventListener("dblclick", (e) => {
     const day = (e.target as Element).closest<HTMLElement>(".cal__day")?.dataset.day;
     if (day && host.canWrite()) createOn(day);

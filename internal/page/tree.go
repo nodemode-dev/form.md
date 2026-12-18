@@ -2,11 +2,16 @@ package page
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
+	"regexp"
 	"sort"
 	"strings"
 
+	"github.com/nodemode-ai/form.md/internal/audit"
 	"github.com/nodemode-ai/form.md/internal/httpx"
 	"github.com/nodemode-ai/form.md/internal/policy"
+	"github.com/nodemode-ai/form.md/internal/store"
 )
 
 func inTemplates(all []*Meta) map[string]bool {
@@ -314,8 +319,28 @@ type Tag struct {
 	Color string `json:"color"`
 }
 
+func (s *Service) tagged(ctx context.Context, p *policy.Principal, workspaceID string, need Level) ([]*Meta, error) {
+	v, err := s.viewer(ctx, s.st.R, p, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	all, err := s.workspacePages(ctx, workspaceID, false, true)
+	if err != nil {
+		return nil, err
+	}
+	levels := v.levels(all)
+	tpl := inTemplates(all)
+	out := make([]*Meta, 0, len(all))
+	for _, m := range all {
+		if len(m.Tags) > 0 && levels[m.ID] >= need && !tpl[m.ID] {
+			out = append(out, m)
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) Tags(ctx context.Context, p *policy.Principal, workspaceID string) ([]Tag, error) {
-	pages, err := s.Tree(ctx, p, workspaceID)
+	pages, err := s.tagged(ctx, p, workspaceID, LevelView)
 	if err != nil {
 		return nil, err
 	}
@@ -359,6 +384,148 @@ func (s *Service) Tags(ctx context.Context, p *policy.Principal, workspaceID str
 
 var tagColors = map[string]bool{"": true, "violet": true, "blue": true, "cyan": true, "teal": true, "green": true, "lime": true, "amber": true, "orange": true, "rose": true, "pink": true}
 
+var hexColor = regexp.MustCompile(`^#[0-9a-f]{6}$`)
+
+func ValidTagColor(c string) bool {
+	return tagColors[c] || hexColor.MatchString(c)
+}
+
+type RenameResult struct {
+	Tag     string   `json:"tag"`
+	Pages   int      `json:"pages"`
+	Skipped int      `json:"skipped"`
+	Merged  bool     `json:"merged"`
+	Color   string   `json:"color"`
+	IDs     []string `json:"ids"`
+
+	Prior       map[string][]string `json:"-"`
+	PriorColors map[string]string   `json:"-"`
+}
+
+func (s *Service) RenameTag(ctx context.Context, p *policy.Principal, workspaceID, from, to string, merge bool) (*RenameResult, error) {
+	a, err := s.gate.Workspace(ctx, p, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	if !a.CanWrite() {
+		return nil, httpx.ErrForbidden
+	}
+	src, dst := cleanTags([]string{from}), cleanTags([]string{to})
+	if len(src) == 0 || len(dst) == 0 {
+		return nil, httpx.Fail(400, "bad_tag", "a tag needs a name")
+	}
+	oldKey, newKey := strings.ToLower(src[0]), strings.ToLower(dst[0])
+	res := &RenameResult{Tag: dst[0], IDs: []string{}}
+	if src[0] == dst[0] {
+		return res, nil
+	}
+	visible, err := s.tagged(ctx, p, workspaceID, LevelView)
+	if err != nil {
+		return nil, err
+	}
+	editable, err := s.tagged(ctx, p, workspaceID, LevelContent)
+	if err != nil {
+		return nil, err
+	}
+	can := make(map[string]bool, len(editable))
+	for _, m := range editable {
+		can[m.ID] = true
+	}
+	var touch []*Meta
+	for _, m := range visible {
+		has, other := false, false
+		for _, t := range m.Tags {
+			k := strings.ToLower(t)
+			has = has || k == oldKey
+			other = other || (k == newKey && newKey != oldKey)
+		}
+		res.Merged = res.Merged || other
+		if !has {
+			continue
+		}
+		if !can[m.ID] {
+			res.Skipped++
+			continue
+		}
+		touch = append(touch, m)
+	}
+	if res.Merged && !merge {
+		return nil, httpx.Fail(409, "tag_exists", "a tag with that name already exists").With("tag", dst[0])
+	}
+	colors := map[string]string{}
+	rows, err := s.st.R.QueryContext(ctx, "SELECT tag, color FROM tag_colors WHERE workspace_id = ? AND (tag = ? OR tag = ?)", workspaceID, src[0], dst[0])
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var t, c string
+		if err := rows.Scan(&t, &c); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		colors[strings.ToLower(t)] = c
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	res.PriorColors = map[string]string{src[0]: colors[oldKey], dst[0]: colors[newKey]}
+	res.Prior = make(map[string][]string, len(touch))
+	res.IDs = make([]string, 0, len(touch))
+	for _, m := range touch {
+		res.Prior[m.ID] = m.Tags
+		res.IDs = append(res.IDs, m.ID)
+	}
+	res.Color = colors[newKey]
+	if res.Color == "" || newKey == oldKey {
+		res.Color = colors[oldKey]
+	}
+	now := store.NowMS()
+	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
+		for _, m := range touch {
+			next := make([]string, 0, len(m.Tags))
+			for _, t := range m.Tags {
+				if strings.ToLower(t) == oldKey {
+					t = dst[0]
+				}
+				next = append(next, t)
+			}
+			next = cleanTags(next)
+			b, _ := json.Marshal(next)
+			before, _ := json.Marshal(m.Tags)
+			if _, err := tx.ExecContext(ctx, "UPDATE pages SET tags = ?, updated_at = ?, updated_by = ? WHERE id = ?", string(b), now, p.UserID, m.ID); err != nil {
+				return err
+			}
+			if err := s.audit.Record(ctx, tx, p, audit.Entry{Action: "page.update", WorkspaceID: workspaceID, PageID: m.ID, Changes: []audit.Change{{Field: "tags", Before: string(before), After: string(b)}}}); err != nil {
+				return err
+			}
+		}
+		if res.Skipped == 0 || newKey == oldKey {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM tag_colors WHERE workspace_id = ? AND tag = ?", workspaceID, src[0]); err != nil {
+				return err
+			}
+		}
+		if res.Color != "" {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO tag_colors (workspace_id, tag, color) VALUES (?, ?, ?)
+				ON CONFLICT (workspace_id, tag) DO UPDATE SET tag = excluded.tag, color = excluded.color`, workspaceID, dst[0], res.Color); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	res.Pages = len(touch)
+	for _, m := range touch {
+		if out, err := s.load(ctx, s.st.R, m.ID); err == nil {
+			s.emit(ctx, out)
+		}
+	}
+	s.hub.Workspace(workspaceID, "tags")
+	return res, nil
+}
+
 func (s *Service) SetTagColor(ctx context.Context, p *policy.Principal, workspaceID, tag, color string) error {
 	a, err := s.gate.Workspace(ctx, p, workspaceID)
 	if err != nil {
@@ -368,8 +535,9 @@ func (s *Service) SetTagColor(ctx context.Context, p *policy.Principal, workspac
 		return httpx.ErrForbidden
 	}
 	tags := cleanTags([]string{tag})
-	if len(tags) == 0 || !tagColors[color] {
-		return httpx.Fail(400, "bad_tag", "a tag and one of the palette colours are needed")
+	color = strings.ToLower(strings.TrimSpace(color))
+	if len(tags) == 0 || !ValidTagColor(color) {
+		return httpx.Fail(400, "bad_tag", "a tag and one of the palette colours or a #rrggbb colour are needed")
 	}
 	if color == "" {
 		_, err = s.st.W.ExecContext(ctx, "DELETE FROM tag_colors WHERE workspace_id = ? AND tag = ?", workspaceID, tags[0])

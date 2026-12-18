@@ -451,13 +451,21 @@ export function openGroupPanel(anchor: HTMLElement, ctx: DbCtx, viewId: string, 
           if (g) g.hide_empty = hideIn.checked;
           changed();
         });
+        const none = h("label", { class: "dpick__toggle" }, h("span", { text: t("Hide the “No {name}” group", { name: p?.name ?? "" }) }), h("input", { attrs: { type: "checkbox", role: "switch" } }));
+        const noneIn = none.querySelector("input") as HTMLInputElement;
+        noneIn.checked = !!g.hide_none;
+        noneIn.addEventListener("change", () => {
+          if (g && noneIn.checked) g.hide_none = true;
+          else if (g) delete g.hide_none;
+          changed();
+        });
         const rm = h("button", { class: "link-btn", attrs: { type: "button" } }, iconNode("trash"), h("span", { text: t("Remove grouping") }));
         rm.addEventListener("click", () => {
           g = undefined;
           changed();
           paint();
         });
-        pad.append(h("label", { class: "field field--compact" }, h("span", { class: "field__label", text: t("Sort groups") }), sort), hide, rm);
+        pad.append(h("label", { class: "field field--compact" }, h("span", { class: "field__label", text: t("Sort groups") }), sort), hide, none, rm);
       };
       paint();
       panel.append(pad);

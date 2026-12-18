@@ -5,11 +5,12 @@ import { iconNode } from "../../../ui/icons";
 import { reconcile } from "../../../ui/list";
 import { type MenuEntry, openMenu } from "../../../ui/menu";
 import { optionChip, paintCell } from "../cells";
-import { editCell } from "../editors";
+import { editCell, editOption } from "../editors";
 import { openAddProperty, propertyMenu } from "../propedit";
-import { calcsFor, computedText, formatCalc, TYPE_INFO } from "../props";
+import { calcsFor, computed, computedText, formatCalc, TYPE_INFO } from "../props";
 import type { ViewHost, ViewRenderer } from "../surface";
 import { openFilterPanel, orderedProps, saveConfig } from "../toolbar";
+import { groupSig, optionGroups } from "./board";
 import { configKey, prefillFromFilter } from "./shared";
 
 const ROW_H = 34;
@@ -82,6 +83,7 @@ export function tableView(host: ViewHost): ViewRenderer {
   let pendingFocus = "";
 
   const view = (): CollectionView => host.view();
+  let lastGroupSig = groupSig(ctx, view());
 
   const computeCols = () => {
     const cfg = view().config;
@@ -123,7 +125,7 @@ export function tableView(host: ViewHost): ViewRenderer {
           b.querySelector("button")?.addEventListener("click", (e) => openAddProperty(e.currentTarget as HTMLElement, ctx, cols.at(-1)?.p.id ?? ""));
           return b;
         }
-        const cell = h("div", { class: "tbl__cell tbl__cell--head", attrs: { role: "columnheader", tabindex: "-1" } }, h("span", { class: "tbl__hicon" }), h("span", { class: "tbl__hname" }), h("span", { class: "tbl__resize", attrs: { "aria-hidden": "true" } }));
+        const cell = h("div", { class: "tbl__cell tbl__cell--head", attrs: { role: "columnheader", tabindex: "-1" } }, h("span", { class: "tbl__hicon" }), h("span", { class: "tbl__hname" }), h("span", { class: "tbl__resize", attrs: { "aria-hidden": "true" } }), h("span", { class: "tbl__hlock", attrs: { title: t("Calculated, so it cannot be edited") } }, iconNode("lock")));
         return cell;
       },
       (cell, x) => {
@@ -141,6 +143,7 @@ export function tableView(host: ViewHost): ViewRenderer {
           icon.dataset.icon = TYPE_INFO[c.p.type].icon;
         }
         setText(cell.children[1] as HTMLElement, c.p.name);
+        (cell.children[3] as HTMLElement).hidden = !computed(c.p.type) || c.p.type === "button";
         frozenStyle(cell, i);
       },
     );
@@ -179,6 +182,7 @@ export function tableView(host: ViewHost): ViewRenderer {
       const value = cell?.querySelector<HTMLElement>(":scope > .cell-value") ?? null;
       if (cell && value) {
         paintCell(value, c.p, row, ctx, "table");
+        setAttr(cell, "data-readonly", c.p.type !== "button" && computed(c.p.type) ? "true" : null);
         setAttr(cell, "data-active", active && active.row === row.id && active.prop === c.p.id ? "true" : null);
         if (c.p.type === "title") {
           const tree = !!session.options.tree;
@@ -271,7 +275,7 @@ export function tableView(host: ViewHost): ViewRenderer {
       (x) => {
         if (x.kind === "group") {
           const toggle = h("button", { class: "icon-btn icon-btn--sm tbl__gtoggle", attrs: { type: "button", "aria-label": t("Collapse group") } }, iconNode("chevron-down"));
-          return h("div", { class: "tbl__group" }, toggle, h("span", { class: "tbl__glabel" }), h("span", { class: "tbl__gcount" }), h("span", { class: "tbl__gcalc" }));
+          return h("div", { class: "tbl__group" }, toggle, h("span", { class: "tbl__glabel" }), h("span", { class: "tbl__gcount" }), h("span", { class: "tbl__gcalc" }), h("button", { class: "icon-btn icon-btn--sm tbl__gedit", attrs: { type: "button", "aria-label": t("Rename or recolour") } }, iconNode("more")));
         }
         if (x.kind === "more") return h("button", { class: "tbl__more", attrs: { type: "button" } });
         const r = makeRow(x.id ?? "");
@@ -292,6 +296,8 @@ export function tableView(host: ViewHost): ViewRenderer {
           }
           setText(node.children[2] as HTMLElement, String(x.g.count));
           setAttr(node, "data-collapsed", collapsed.has(gk) ? "true" : null);
+          node.dataset.okey = x.g.key;
+          (node.children[4] as HTMLElement).hidden = !(p && x.g.key && optionGroups(p) && view().config.group?.by !== "group" && host.canDesign());
           return;
         }
         if (x.kind === "more") {
@@ -444,6 +450,13 @@ export function tableView(host: ViewHost): ViewRenderer {
     const moreBtn = target.closest<HTMLElement>(".tbl__more");
     if (moreBtn?.dataset.key2) {
       void session.moreInGroup(moreBtn.dataset.key2, moreBtn.dataset.lane).catch(host.engine.reportError);
+      return;
+    }
+    const gedit = target.closest<HTMLElement>(".tbl__gedit");
+    if (gedit) {
+      const gp = ctx.col().schema.find((y) => y.id === view().config.group?.prop);
+      const opt = gp?.options?.find((o) => o.id === gedit.closest<HTMLElement>(".tbl__group")?.dataset.okey);
+      if (gp && opt) editOption(gedit, gp, opt, ctx, () => undefined);
       return;
     }
     const g = target.closest<HTMLElement>(".tbl__group");
@@ -785,6 +798,7 @@ export function tableView(host: ViewHost): ViewRenderer {
     ready,
     ctx,
     configChanged(prev, next) {
+      lastGroupSig = groupSig(ctx, next);
       computeCols();
       const treeMoved = String(prev.config.layout?.subitems ?? "") !== String(next.config.layout?.subitems ?? "");
       if (treeMoved) applyTree();
@@ -793,6 +807,13 @@ export function tableView(host: ViewHost): ViewRenderer {
     },
     schemaChanged() {
       computeCols();
+      const sig = groupSig(ctx, view());
+      if (sig !== lastGroupSig && view().config.group?.prop) {
+        lastGroupSig = sig;
+        void session.load().catch(host.engine.reportError);
+        return;
+      }
+      lastGroupSig = sig;
       paint();
     },
     setSearch(q) {

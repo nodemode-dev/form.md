@@ -357,25 +357,30 @@ export class PageStore {
     return this.children(workspaceId, "").filter((p) => p.detached);
   }
 
-  async setTagColor(workspaceId: string, tag: string, color: string): Promise<void> {
+  previewTagColor(workspaceId: string, tag: string, color: string): void {
     let m = this.colors.get(workspaceId);
-    if (!m) {
-      m = new Map();
-      this.colors.set(workspaceId, m);
-    }
-    const before = m.get(tag.toLowerCase());
-    if (color) m.set(tag.toLowerCase(), color);
-    else m.delete(tag.toLowerCase());
+    if (!m) this.colors.set(workspaceId, (m = new Map()));
+    const k = tag.toLowerCase();
+    if ((m.get(k) ?? "") === color) return;
+    if (color) m.set(k, color);
+    else m.delete(k);
     this.emit({ kind: "tags", workspaceId });
+  }
+
+  async setTagColor(workspaceId: string, tag: string, color: string, was = this.tagColor(workspaceId, tag)): Promise<void> {
+    this.previewTagColor(workspaceId, tag, color);
     try {
       await this.api.workspaces.setTagColor(workspaceId, tag, color);
     } catch (e) {
-      if (before) m.set(tag.toLowerCase(), before);
-      else m.delete(tag.toLowerCase());
-      this.emit({ kind: "tags", workspaceId });
+      this.previewTagColor(workspaceId, tag, was);
       throw e;
     }
   }
+
+  cleanTag(raw: string): string {
+    return raw.trim().replace(/^#+/, "").replace(/\s+/g, "-").replace(/,/g, "").slice(0, 40);
+  }
+
 
   tagCounts(workspaceId: string): TagCount[] {
     const byKey = new Map<string, Map<string, number>>();

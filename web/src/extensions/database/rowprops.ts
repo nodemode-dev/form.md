@@ -14,6 +14,7 @@ export interface RowPropsHandle {
   show(rowId: string, detail?: RowDetail | null): Promise<void>;
   hide(): void;
   ready(rowId: string): boolean;
+  lock(on: boolean): void;
 }
 
 export function mountRowProps(engine: Engine, host: HTMLElement): RowPropsHandle {
@@ -32,11 +33,12 @@ export function mountRowProps(engine: Engine, host: HTMLElement): RowPropsHandle
   let showAll = false;
   let offCol: (() => void) | null = null;
   let seq = 0;
+  let locked = false;
 
   const ctx = (): DbCtx | null => {
     const col = engine.collections.get(colId);
     if (!session || !col) return null;
-    return { engine, colId, col: () => engine.collections.get(colId) as Collection, session, canWrite: () => !!engine.collections.get(colId)?.can_write, canDesign: () => !!engine.collections.get(colId)?.can_design, workspaceId: () => col.workspace_id };
+    return { engine, colId, col: () => engine.collections.get(colId) as Collection, session, canWrite: () => !locked && !!engine.collections.get(colId)?.can_write, canDesign: () => !locked && !!engine.collections.get(colId)?.can_design, workspaceId: () => col.workspace_id };
   };
 
   const paint = () => {
@@ -122,6 +124,11 @@ export function mountRowProps(engine: Engine, host: HTMLElement): RowPropsHandle
   return {
     ready(id) {
       return id === rowId && !!session?.rows.get(id);
+    },
+    lock(on) {
+      if (locked === on) return;
+      locked = on;
+      paint();
     },
     async show(id, detail) {
       if (id === rowId && session) return;

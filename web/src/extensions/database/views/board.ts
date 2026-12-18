@@ -1,13 +1,13 @@
 import { t } from "../../../engine/i18n";
 import type { CollectionView, GroupResult, LaneResult, Property, RowData } from "../../../engine/types";
-import { byId, h, setAttr, setText } from "../../../ui/dom";
+import { byId, h, paintTint, setAttr, setText } from "../../../ui/dom";
 import { iconNode } from "../../../ui/icons";
 import { reconcile } from "../../../ui/list";
 import { type MenuEntry, openMenu } from "../../../ui/menu";
 import { cardCover, cardGradient, optionChip, paintCell } from "../cells";
-import { editCell } from "../editors";
+import { editCell, editOption } from "../editors";
 import { openPanel } from "../panel";
-import { asList, computed, formatCalc } from "../props";
+import { asList, computed, formatCalc, OPTION_COLORS } from "../props";
 import type { ViewHost, ViewRenderer } from "../surface";
 import { openGroupPanel, orderedProps, saveConfig } from "../toolbar";
 import { configKey, prefillFromFilter } from "./shared";
@@ -56,9 +56,10 @@ export function paintCard(card: HTMLElement, row: RowData, ctx: ReturnType<ViewH
   if (title && titleProp) paintCell(title, titleProp, row, ctx, "card");
   const list = card.querySelector<HTMLElement>(".card__props");
   if (!list) return;
+  const editing = card.dataset.editing === "true";
   const shown = props.filter((p) => {
     const v = row.values[p.id];
-    return !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) || p.type === "checkbox" || isMeter(p);
+    return editing || !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) || p.type === "checkbox" || isMeter(p);
   });
   reconcile(
     list,
@@ -68,9 +69,23 @@ export function paintCard(card: HTMLElement, row: RowData, ctx: ReturnType<ViewH
     (el, p) => {
       el.dataset.prop = p.id;
       setAttr(el, "data-meter", isMeter(p) ? "true" : null);
+      setAttr(el, "data-label", p.name);
+      setAttr(el, "data-readonly", computed(p.type) || !ctx.canWrite() ? "true" : null);
       paintCell(el, p, row, ctx, "card");
     },
   );
+}
+
+export function groupSig(ctx: ReturnType<ViewHost["ctx"]>, v: CollectionView): string {
+  const of = (id: string | undefined) => {
+    const p = id ? ctx.col().schema.find((x) => x.id === id) : undefined;
+    return p ? [p.id, p.type, p.name, p.options ?? null] : null;
+  };
+  return JSON.stringify([of(v.config.group?.prop), of(v.config.sub_group?.prop)]);
+}
+
+export function optionGroups(p: Property): boolean {
+  return p.type === "select" || p.type === "status" || p.type === "multi_select";
 }
 
 function isMeter(p: Property): boolean {
@@ -82,6 +97,35 @@ export function makeCard(withCover: boolean): HTMLElement {
   if (withCover) card.append(h("div", { class: "card__cover" }, h("img", { attrs: { alt: "", decoding: "async", loading: "lazy", draggable: "false" } })));
   card.append(h("div", { class: "card__title" }), h("div", { class: "card__props" }));
   return card;
+}
+
+export function editButton(): HTMLElement {
+  return h("button", { class: "icon-btn icon-btn--sm card__edit", attrs: { type: "button", "aria-label": t("Edit on the card") } }, iconNode("pencil"));
+}
+
+export function cardEditor(root: HTMLElement, host: ViewHost, ctx: ReturnType<ViewHost["ctx"]>, repaint: (card: HTMLElement, row: RowData) => void): { start: (card: HTMLElement, propEl: HTMLElement | null) => void; set: (card: HTMLElement, on: boolean) => void; dispose: () => void } {
+  const set = (card: HTMLElement, on: boolean) => {
+    if ((card.dataset.editing === "true") === on) return;
+    setAttr(card, "data-editing", on ? "true" : null);
+    const row = ctx.session.rows.get(card.dataset.row ?? "");
+    if (row) repaint(card, row);
+  };
+  const start = (card: HTMLElement, propEl: HTMLElement | null) => {
+    const row = ctx.session.rows.get(card.dataset.row ?? "");
+    if (!row || !host.canWrite()) return;
+    for (const other of Array.from(root.querySelectorAll<HTMLElement>('[data-editing="true"]'))) if (other !== card) set(other, false);
+    set(card, true);
+    const p = propEl ? ctx.col().schema.find((x) => x.id === propEl.dataset.prop) : ctx.col().schema.find((x) => x.type === "title");
+    const anchorEl = propEl ?? card.querySelector<HTMLElement>(".card__title, .lrow__title");
+    if (p && anchorEl && !computed(p.type)) editCell(anchorEl, p, ctx.session.rows.get(row.id) ?? row, ctx);
+  };
+  const leave = (e: PointerEvent) => {
+    const target = e.target as Element;
+    if (target.closest('[data-editing="true"]') || target.closest("#overlay-root")) return;
+    for (const c of Array.from(root.querySelectorAll<HTMLElement>('[data-editing="true"]'))) set(c, false);
+  };
+  document.addEventListener("pointerdown", leave, true);
+  return { start, set, dispose: () => document.removeEventListener("pointerdown", leave, true) };
 }
 
 export function boardView(host: ViewHost): ViewRenderer {
@@ -97,6 +141,8 @@ export function boardView(host: ViewHost): ViewRenderer {
 
   const view = (): CollectionView => host.view();
   const groupProp = () => ctx.col().schema.find((p) => p.id === view().config.group?.prop);
+  const groupedByStatusGroup = () => view().config.group?.by === "group";
+  let lastGroupSig = groupSig(ctx, host.view());
   const layout = () => view().config.layout ?? {};
 
   const paintEmpty = () => {
@@ -188,7 +234,7 @@ export function boardView(host: ViewHost): ViewRenderer {
     const limit = limits()[g.key || "#none"] ?? 0;
     setText(col.querySelector(".board__count") as HTMLElement, limit ? `${g.count} / ${limit}` : String(g.count));
     setAttr(col, "data-over", limit && g.count > limit ? "true" : null);
-    setAttr(col, "data-color", g.color ?? null);
+    paintTint(col, g.color);
     const isFolded = folded().has(g.key || "#none");
     setAttr(col, "data-folded", isFolded ? "true" : null);
     const fold = col.querySelector<HTMLElement>(".board__fold");
@@ -229,7 +275,7 @@ export function boardView(host: ViewHost): ViewRenderer {
       (id) => {
         const card = makeCard(true);
         card.dataset.row = id;
-        if (host.canWrite()) card.append(h("button", { class: "icon-btn icon-btn--sm card__edit", attrs: { type: "button", "aria-label": t("Edit on the card") } }, iconNode("pencil")));
+        if (host.canWrite()) card.append(editButton());
         return card;
       },
       (card, id) => {
@@ -249,6 +295,15 @@ export function boardView(host: ViewHost): ViewRenderer {
     const shown = groups.filter((g) => !g.hidden);
     const hidden = groups.filter((g) => g.hidden);
     reconcile(wrap, shown, (g) => g.key || "#none", column, (c, g) => paintColumn(c, g, laneKey));
+    if (laneKey === undefined) {
+      let addGroup = wrap.querySelector<HTMLElement>(":scope > .board__addgroup");
+      if (!addGroup) {
+        addGroup = h("button", { class: "board__addgroup", attrs: { type: "button" } }, iconNode("plus"), h("span", { text: t("Add a group") }));
+        wrap.append(addGroup);
+      }
+      const gp = groupProp();
+      addGroup.hidden = !(gp && optionGroups(gp) && !groupedByStatusGroup() && host.canDesign());
+    }
     if (hidden.length && laneKey === undefined) {
       const box = h("div", { class: "board__hidden" }, h("div", { class: "menu__heading", text: t("Hidden groups") }));
       for (const g of hidden) {
@@ -262,6 +317,7 @@ export function boardView(host: ViewHost): ViewRenderer {
   const paint = () => {
     if (destroyed) return;
     paintEmpty();
+    setAttr(el, "data-design", host.canDesign() ? "true" : null);
     if (!groupProp()) return;
     if (session.lanes) {
       reconcile(
@@ -352,6 +408,11 @@ export function boardView(host: ViewHost): ViewRenderer {
       saveConfig(ctx, host.viewId, (cfg) => (cfg.group ? { ...cfg, group: { ...cfg.group, hidden: (cfg.group.hidden ?? []).filter((x) => x !== key) } } : cfg), 0);
       return;
     }
+    const addGroup = target.closest<HTMLElement>(".board__addgroup");
+    if (addGroup) {
+      newGroup(addGroup);
+      return;
+    }
     const lanehead = target.closest<HTMLElement>(".board__lanehead");
     if (lanehead) {
       const k = lanehead.closest<HTMLElement>(".board__lane")?.dataset.lane ?? "";
@@ -402,30 +463,50 @@ export function boardView(host: ViewHost): ViewRenderer {
           else delete cur[foldKey];
           return { ...cfg, layout: { ...(cfg.layout ?? {}), limits: cur } };
         }, 0);
-      const entries: MenuEntry[] = [
+      const gp = groupProp();
+      const opt = gp && key && optionGroups(gp) && !groupedByStatusGroup() ? gp.options?.find((o) => o.id === key) : undefined;
+      const entries: MenuEntry[] = [];
+      if (gp && opt && host.canDesign()) entries.push({ label: t("Rename or recolour"), icon: "pencil", run: () => editOption(menuBtn, gp, opt, ctx, () => undefined) }, { kind: "separator" });
+      entries.push(
         { label: t("Collapse group"), icon: "chevron-left", run: () => saveConfig(ctx, host.viewId, (cfg) => ({ ...cfg, layout: { ...(cfg.layout ?? {}), collapsed: [...new Set([...(((cfg.layout ?? {}).collapsed ?? []) as string[]), foldKey])] } }), 0) },
         { label: t("Hide group"), icon: "eye-off", run: () => saveConfig(ctx, host.viewId, (cfg) => (cfg.group ? { ...cfg, group: { ...cfg.group, hidden: [...(cfg.group.hidden ?? []), key] } } : cfg), 0) },
+        ...(!key
+          ? [
+              {
+                label: t("Hide the “No {name}” group", { name: groupProp()?.name ?? "" }),
+                icon: "eye-off" as const,
+                run: () => saveConfig(ctx, host.viewId, (cfg) => (cfg.group ? { ...cfg, group: { ...cfg.group, hide_none: true } } : cfg), 0),
+              },
+            ]
+          : []),
         {
           label: limits()[foldKey] ? t("Change the limit") : t("Set a limit"),
           icon: "hash",
-          run: () =>
+          run: () => {
+            const before = limits()[foldKey] ? String(limits()[foldKey]) : "";
+            const i = h("input", { class: "input input--sm", attrs: { type: "number", min: "0", step: "1", "aria-label": t("Most cards in this group"), placeholder: t("No limit"), "data-own-keys": "" } });
             openPanel(
               menuBtn,
               (panel, close) => {
-                const i = h("input", { class: "input input--sm", attrs: { type: "number", min: "0", step: "1", "aria-label": t("Most cards in this group"), placeholder: t("No limit") } });
-                i.value = limits()[foldKey] ? String(limits()[foldKey]) : "";
+                i.value = before;
                 i.addEventListener("keydown", (ev) => {
-                  if (ev.key !== "Enter") return;
-                  setLimit(Math.max(0, Math.floor(Number(i.value) || 0)));
-                  close();
+                  if (ev.key === "Escape") i.value = before;
+                  if (ev.key === "Enter" || ev.key === "Escape") close();
                 });
                 panel.append(h("div", { class: "dbpanel__pad dbpanel__stack" }, h("label", { class: "field field--compact" }, h("span", { class: "field__label", text: t("Most cards in this group") }), i)));
               },
-              { label: t("Group limit"), align: "end" },
-            ),
+              {
+                label: t("Group limit"),
+                align: "end",
+                onClose: () => {
+                  if (i.value !== before) setLimit(Math.max(0, Math.floor(Number(i.value) || 0)));
+                },
+              },
+            );
+          },
         },
         ...(limits()[foldKey] ? [{ label: t("Remove the limit"), icon: "close" as const, run: () => setLimit(0) }] : []),
-      ];
+      );
       openMenu(menuBtn, entries, { side: "bottom", align: "end", label: t("Group") });
       return;
     }
@@ -442,27 +523,92 @@ export function boardView(host: ViewHost): ViewRenderer {
   el.addEventListener("keydown", (e) => {
     const card = (e.target as Element).closest<HTMLElement>(".card");
     if (card?.dataset.row && e.key === "Enter" && card.dataset.editing !== "true") host.openRow(card.dataset.row, e);
-    if (card && e.key === "Escape") setAttr(card, "data-editing", null);
+    if (card && e.key === "Escape") setEditing(card, false);
   });
 
-  const startEdit = (card: HTMLElement, propEl: HTMLElement | null) => {
-    const row = session.rows.get(card.dataset.row ?? "");
-    if (!row || !host.canWrite()) return;
-    for (const other of Array.from(el.querySelectorAll<HTMLElement>('.card[data-editing="true"]'))) if (other !== card) setAttr(other, "data-editing", null);
-    setAttr(card, "data-editing", "true");
-    const p = propEl ? ctx.col().schema.find((x) => x.id === propEl.dataset.prop) : ctx.col().schema.find((x) => x.type === "title");
-    const anchorEl = propEl ?? card.querySelector<HTMLElement>(".card__title");
-    if (p && anchorEl) editCell(anchorEl, p, row, ctx);
-  };
-  const leaveEdit = (e: PointerEvent) => {
-    const target = e.target as Element;
-    if (target.closest('.card[data-editing="true"]') || target.closest("#overlay-root")) return;
-    for (const c of Array.from(el.querySelectorAll<HTMLElement>('.card[data-editing="true"]'))) setAttr(c, "data-editing", null);
-  };
-  document.addEventListener("pointerdown", leaveEdit, true);
+  const { start: startEdit, set: setEditing, dispose: disposeEdit } = cardEditor(el, host, ctx, (card, row) => paintCard(card, row, ctx, cardProps(host, ctx), String(layout().cover ?? "content")));
 
+  const newGroup = (anchor: HTMLElement) => {
+    const gp = groupProp();
+    if (!gp) return;
+    const i = h("input", { class: "input input--sm", attrs: { type: "text", maxlength: "200", placeholder: t("Group name"), "aria-label": t("Group name"), "data-own-keys": "" } });
+    let cancelled = false;
+    openPanel(
+      anchor,
+      (panel, close) => {
+        i.addEventListener("keydown", (ev) => {
+          if (ev.key === "Escape") cancelled = true;
+          if (ev.key === "Enter" || ev.key === "Escape") close();
+        });
+        panel.append(h("div", { class: "dbpanel__pad" }, i));
+      },
+      {
+        label: t("Add a group"),
+        align: "start",
+        onClose: () => {
+          const name = i.value.trim();
+          const now = ctx.engine.collections.prop(ctx.colId, gp.id) ?? gp;
+          const list = now.options ?? [];
+          if (cancelled || !name || list.some((o) => o.name.toLowerCase() === name.toLowerCase())) return;
+          const options = [...list, { id: "", name, color: OPTION_COLORS[(list.length + 1) % OPTION_COLORS.length] ?? "default", ...(now.type === "status" ? { group: "todo" as const } : {}) }];
+          void ctx.engine.collections.schema(ctx.colId, [{ op: "update", id: now.id, prop: { ...now, options } }]).catch(host.engine.reportError);
+        },
+      },
+    );
+  };
   let suppressClick = false;
+  const dragColumn =(e: PointerEvent, col: HTMLElement) => {
+    const wrap = col.parentElement;
+    if (!wrap) return;
+    const startX = e.clientX;
+    let line: HTMLElement | null = null;
+    let before: HTMLElement | null = null;
+    const cols = () => Array.from(wrap.querySelectorAll<HTMLElement>(":scope > .board__col"));
+    const move = (ev: PointerEvent) => {
+      if (!line && Math.abs(ev.clientX - startX) < 6) return;
+      if (!line) {
+        line = h("div", { class: "board__coldrop" });
+        byId("overlay-root").append(line);
+        col.classList.add("is-dragging");
+      }
+      const list = cols();
+      before = list.find((c) => c !== col && ev.clientX < c.getBoundingClientRect().left + c.getBoundingClientRect().width / 2) ?? null;
+      const ref = before ?? list.at(-1);
+      if (!ref) return;
+      const r = ref.getBoundingClientRect();
+      const x = before ? r.left - 5 : r.right + 4;
+      line.style.transform = `translate(${Math.round(x)}px, ${Math.round(r.top)}px)`;
+      line.style.blockSize = `${Math.round(Math.min(r.height, window.innerHeight - r.top))}px`;
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!line) return;
+      line.remove();
+      col.classList.remove("is-dragging");
+      suppressClick = true;
+      setTimeout(() => (suppressClick = false), 0);
+      const keys = cols().map((c) => c.dataset.group ?? "");
+      const mine = col.dataset.group ?? "";
+      const rest = keys.filter((k) => k !== mine);
+      const at = before ? rest.indexOf(before.dataset.group ?? "") : rest.length;
+      rest.splice(at < 0 ? rest.length : at, 0, mine);
+      if (rest.join("\u0000") === keys.join("\u0000")) return;
+      const order = [...rest, ...(view().config.group?.order ?? []).filter((k) => !rest.includes(k))];
+      if (before) wrap.insertBefore(col, before);
+      else wrap.insertBefore(col, cols().at(-1)?.nextSibling ?? null);
+      saveConfig(ctx, host.viewId, (cfg) => (cfg.group ? { ...cfg, group: { ...cfg.group, sort: "manual", order } } : cfg), 0);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   el.addEventListener("pointerdown", (e) => {
+    const head = (e.target as Element).closest<HTMLElement>(".board__colhead");
+    if (head && e.button === 0 && !(e.target as Element).closest("button") && host.canDesign()) {
+      const col = head.closest<HTMLElement>(".board__col");
+      if (col) dragColumn(e, col);
+      return;
+    }
     const card = (e.target as Element).closest<HTMLElement>(".card");
     if (!card?.dataset.row || e.button !== 0 || !host.canWrite() || (e.target as Element).closest("a")) return;
     const p = groupProp();
@@ -557,6 +703,7 @@ export function boardView(host: ViewHost): ViewRenderer {
     ready,
     ctx,
     configChanged(prev, next) {
+      lastGroupSig = groupSig(ctx, next);
       loadSummary();
       if (configKey(prev.config) !== configKey(next.config)) {
         if (groupProp()) void session.load().catch(host.engine.reportError);
@@ -564,6 +711,13 @@ export function boardView(host: ViewHost): ViewRenderer {
       } else paint();
     },
     schemaChanged() {
+      const sig = groupSig(ctx, view());
+      if (sig !== lastGroupSig && groupProp()) {
+        lastGroupSig = sig;
+        void session.load().catch(host.engine.reportError);
+        return;
+      }
+      lastGroupSig = sig;
       paint();
     },
     setSearch(q) {
@@ -610,7 +764,7 @@ export function boardView(host: ViewHost): ViewRenderer {
     destroy() {
       destroyed = true;
       clearTimeout(summaryTimer);
-      document.removeEventListener("pointerdown", leaveEdit, true);
+      disposeEdit();
       session.close();
       el.remove();
     },

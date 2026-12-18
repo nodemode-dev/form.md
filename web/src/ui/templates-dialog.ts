@@ -7,6 +7,7 @@ import { simpleDialog } from "./dialog";
 import { h, setAttr, setText } from "./dom";
 import { button, field, input, status } from "./form";
 import { type IconName, iconNode } from "./icons";
+import { setTemplate } from "./page-actions";
 import { pageIcon, paintIcon } from "./pageicon";
 
 export interface StarterSummary {
@@ -272,11 +273,13 @@ export function openTemplates(engine: Engine, target: TemplateTarget = {}, opts:
       useBtn.classList.add("tplgal__use");
       const useLabel = useBtn.lastElementChild as HTMLElement;
       const backBtn = button(t("Back to templates"), "ghost");
+      const editBtn = button(t("Edit template"), "ghost", "pencil");
+      const stopBtn = button(t("Stop using as a template"), "ghost", "close");
       const info = h(
         "div",
         { class: "tplgal__info" },
         h("div", { class: "tplgal__about" }, h("div", { class: "tplgal__dhead" }, dIcon, dName), dMeta, dDesc, inside),
-        h("div", { class: "tplgal__act" }, field(t("Title"), titleInput), h("div", { class: "tplgal__btns" }, useBtn, backBtn), st.el),
+        h("div", { class: "tplgal__act" }, field(t("Title"), titleInput), h("div", { class: "tplgal__btns" }, useBtn, editBtn, stopBtn, backBtn), st.el),
       );
       const detail = h("div", { class: "tplgal__detail" }, h("div", { class: "tplgal__stage" }, big, bigWs), info);
       detail.hidden = true;
@@ -424,6 +427,9 @@ export function openTemplates(engine: Engine, target: TemplateTarget = {}, opts:
         setText(dDesc, s?.description ?? "");
         dDesc.hidden = !s;
         titleInput.value = name;
+        const own = !!w?.can_edit;
+        editBtn.hidden = !own;
+        stopBtn.hidden = !own;
         if (big.hidden !== !s) big.hidden = !s;
         if (bigWs.hidden !== !!s) bigWs.hidden = !!s;
         browse.hidden = true;
@@ -562,6 +568,22 @@ export function openTemplates(engine: Engine, target: TemplateTarget = {}, opts:
       });
       useBtn.addEventListener("click", run);
       backBtn.addEventListener("click", () => showGrid(true));
+      editBtn.addEventListener("click", () => {
+        const id = current?.ws?.id;
+        if (!id) return;
+        close();
+        engine.openPage(id);
+      });
+      stopBtn.addEventListener("click", () => {
+        const id = current?.ws?.id;
+        if (!id) return;
+        void setTemplate(engine, id, false).then((done) => {
+          if (!done) return;
+          catalogs.delete(ws);
+          showGrid(false);
+          patchWs(items.flatMap((it) => (it.ws && it.ws.id !== id ? [it.ws] : [])));
+        });
+      });
       titleInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();

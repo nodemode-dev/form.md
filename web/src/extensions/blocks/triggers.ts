@@ -305,8 +305,10 @@ class TriggerView {
     };
     if (st.kind === "slash") {
       const entry = CATALOG.find((e) => e.id === item.key);
+      const before = document.activeElement;
       entry?.run(view, this.ctx);
-      view.focus();
+      const now = document.activeElement;
+      if (now === before || !now || now === document.body) view.focus();
       return;
     }
     if (item.key.startsWith("p:")) {

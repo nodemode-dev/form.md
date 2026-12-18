@@ -1,7 +1,7 @@
 import { Fragment, type NodeType } from "prosemirror-model";
 import { NodeSelection, TextSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
-import { newBlockId, schema, TONES } from "../../engine/doc/schema";
+import { embedProvider, newBlockId, schema, TONES } from "../../engine/doc/schema";
 import { t } from "../../engine/i18n";
 import { h, setAttr } from "../../ui/dom";
 import { iconNode } from "../../ui/icons";
@@ -11,7 +11,10 @@ import { CATALOG } from "./catalog";
 import { addColumn, removeLastColumn, resetWidths } from "./columns";
 import { commentUI } from "./comments";
 import { type BlockRef, blockAt, blockFromPos, deleteBlock, duplicateBlock, moveBlock, tableAddColumn, tableAddRow, tableRemoveColumn, tableRemoveRow, turnInto } from "./commands";
+import type { BlockEditDeps } from "./blockedit";
 import { blockRect, type EditorCtx } from "./context";
+import { embedFor, refetchBookmark } from "./links";
+import { dims, nodeFor, upload } from "./media";
 import { openPrompt } from "./popover";
 import { createSynced } from "./synced";
 import { triggerKey } from "./triggers";
@@ -38,12 +41,19 @@ export class BlockHandle {
     this.grip = h("button", { class: "block-handle__btn block-handle__grip", attrs: { type: "button", draggable: "true", "aria-label": t("Drag to move, click for options"), "data-tip": t("Drag to move, click for options") } }, iconNode("grip"));
     this.el = h("div", { class: "block-handle", attrs: { contenteditable: "false" } }, this.add, this.grip);
     wrap.prepend(this.el);
-    wrap.addEventListener("pointermove", (e) => {
+    const follow = (e: PointerEvent) => {
       if (e.pointerType === "touch" || this.el.contains(e.target as Node)) return;
       if ((e.target as Element).closest?.(".column__resize")) return this.hide();
       this.lastY = e.clientY;
       this.lastX = e.clientX;
       if (!this.frame) this.frame = requestAnimationFrame(() => this.track());
+    };
+    wrap.addEventListener("pointermove", follow);
+    (wrap.closest<HTMLElement>(".view") ?? wrap.parentElement)?.addEventListener("pointermove", (e) => {
+      if (wrap.contains(e.target as Node)) return;
+      const r = wrap.getBoundingClientRect();
+      if (e.clientX >= r.left || e.clientX < r.left - 72 || e.clientY < r.top || e.clientY > r.bottom) return;
+      follow(e);
     });
     wrap.addEventListener("pointerleave", () => this.hideSoon());
     this.el.addEventListener("pointerenter", () => clearTimeout(this.hideTimer));
@@ -114,7 +124,8 @@ export class BlockHandle {
     const hit = view.posAtCoords({ left: box.left + Math.min(48, box.width / 2), top: this.lastY });
     if (!hit) return this.hideSoon();
     const $pos = view.state.doc.resolve(hit.inside >= 0 ? hit.inside : hit.pos);
-    let ref = blockAt(hit.inside >= 0 ? view.state.doc.resolve(Math.min(hit.inside + 1, view.state.doc.content.size)) : $pos);
+    const atom = hit.inside >= 0 ? view.state.doc.nodeAt(hit.inside) : null;
+    let ref = atom?.isBlock && atom.isAtom ? { node: atom, pos: hit.inside, depth: $pos.depth + 1 } : blockAt(hit.inside >= 0 ? view.state.doc.resolve(Math.min(hit.inside + 1, view.state.doc.content.size)) : $pos);
     if (!ref) return this.hideSoon();
     const $ref = view.state.doc.resolve(ref.pos);
     if (ITEMS.has($ref.parent.type.name) && $ref.index() === 0) ref = { node: $ref.parent, pos: $ref.before(), depth: $ref.depth };
@@ -172,8 +183,8 @@ export class BlockHandle {
       const max = view.state.doc.content.size;
       view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(Math.min(inner, max)))));
     };
-    const entries: MenuEntry[] = [{ kind: "heading", label: t("Turn into") }];
-    for (const c of CATALOG.filter((x) => x.turn)) {
+    const entries: MenuEntry[] = ref.node.isAtom ? [] : [{ kind: "heading", label: t("Turn into") }];
+    for (const c of ref.node.isAtom ? [] : CATALOG.filter((x) => x.turn)) {
       entries.push({
         label: c.label(),
         icon: c.icon,
@@ -215,11 +226,17 @@ export class BlockHandle {
         { label: t("Make columns equal"), icon: "columns", run: () => view.dispatch(resetWidths(view.state.tr, rowPos)) },
       );
     }
-    if (ref.node.type.name === "image" || ref.node.type.name === "video" || ref.node.type.name === "audio") {
-      entries.push({ kind: "separator" }, { label: t("Caption"), icon: "align-left", run: () => this.caption(view, ref) });
-    }
+    const kind = ref.node.type.name;
+    const media = kind === "image" || kind === "video" || kind === "audio";
+    if (entries.length && view.editable && (media || kind === "file" || kind === "bookmark" || kind === "embed")) entries.push({ kind: "separator" });
+    if (view.editable && media) entries.push({ label: t("Caption"), icon: "align-left", run: () => this.caption(view, ref) });
+    const deps: BlockEditDeps = { openPrompt, rect: blockRect, upload, dims, nodeFor, embedFor, refetchBookmark, embedProvider };
+    const edit = (go: (m: typeof import("./blockedit")) => void) => () => void import("./blockedit").then(go, this.ctx.engine.reportError);
+    if (view.editable && (media || kind === "file")) entries.push({ label: t("Replace"), icon: "upload", run: edit((m) => m.replaceMedia(deps, this.ctx, view, ref.pos)) });
+    if (view.editable && kind === "file") entries.push({ label: t("Rename"), icon: "pencil", run: edit((m) => m.renameFile(deps, view, ref)) });
+    if (view.editable && (kind === "bookmark" || kind === "embed")) entries.push({ label: t("Edit link"), icon: "link", run: edit((m) => m.editUrl(deps, this.ctx, view, ref)) });
+    if (entries.length) entries.push({ kind: "separator" });
     entries.push(
-      { kind: "separator" },
       { label: t("Move up"), icon: "arrow-up", hint: "Alt+Up", run: () => moveBlock(view, -1) },
       { label: t("Move down"), icon: "arrow-down", hint: "Alt+Down", run: () => moveBlock(view, 1) },
       { label: t("Duplicate"), icon: "copy", run: () => duplicateBlock(view, ref) },

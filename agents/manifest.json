@@ -26,6 +26,8 @@
       "family_route",
       "create_page",
       "update_page",
+      "set_tag_color",
+      "rename_tag",
       "move_page",
       "trash_page",
       "insert_blocks",

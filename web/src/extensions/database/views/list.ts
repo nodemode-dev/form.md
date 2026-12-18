@@ -1,14 +1,15 @@
 import { t } from "../../../engine/i18n";
 import type { CollectionView, GroupResult, RowData } from "../../../engine/types";
-import { h, setAttr, setText } from "../../../ui/dom";
+import { byId, h, setAttr, setText } from "../../../ui/dom";
 import { iconNode } from "../../../ui/icons";
 import { reconcile } from "../../../ui/list";
 import { type MenuEntry, openMenu } from "../../../ui/menu";
 import { optionChip, paintCell } from "../cells";
 import { editCell } from "../editors";
+import { computed } from "../props";
 import type { ViewHost, ViewRenderer } from "../surface";
 import { saveConfig } from "../toolbar";
-import { cardProps, makeCard, paintCard } from "./board";
+import { cardEditor, cardProps, editButton, groupSig, groupValue, makeCard, paintCard } from "./board";
 import { configKey, prefillFromFilter } from "./shared";
 
 type Kind = "list" | "gallery";
@@ -28,11 +29,12 @@ function itemsView(host: ViewHost, kind: Kind): ViewRenderer {
 
   const view = (): CollectionView => host.view();
   const layout = () => view().config.layout ?? {};
+  let lastGroupSig = groupSig(ctx, view());
 
   const item = () => {
-    if (kind === "gallery") return makeCard(true);
-    const li = h("div", { class: "lrow", attrs: { tabindex: "0", role: "listitem" } }, h("div", { class: "lrow__title" }), h("div", { class: "lrow__props" }));
-    return li;
+    const n = kind === "gallery" ? makeCard(true) : h("div", { class: "lrow", attrs: { tabindex: "0", role: "listitem" } }, h("div", { class: "lrow__title" }), h("div", { class: "lrow__props" }));
+    if (host.canWrite()) n.append(editButton());
+    return n;
   };
 
   const paintItem = (node: HTMLElement, row: RowData) => {
@@ -44,16 +46,22 @@ function itemsView(host: ViewHost, kind: Kind): ViewRenderer {
       return;
     }
     const tp = ctx.col().schema.find((p) => p.type === "title");
-    if (tp) paintCell(node.firstElementChild as HTMLElement, tp, row, ctx, "list");
+    if (tp) paintCell(node.querySelector(".lrow__title") as HTMLElement, tp, row, ctx, "list");
+    const editing = node.dataset.editing === "true";
     reconcile(
-      node.lastElementChild as HTMLElement,
+      node.querySelector(".lrow__props") as HTMLElement,
       props.filter((p) => {
         const v = row.values[p.id];
-        return !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length));
+        return editing || !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length));
       }),
       (p) => p.id,
       () => h("span", { class: "lrow__prop" }),
-      (c, p) => paintCell(c, p, row, ctx, "list"),
+      (c, p) => {
+        c.dataset.prop = p.id;
+        setAttr(c, "data-label", p.name);
+        setAttr(c, "data-readonly", computed(p.type) || !host.canWrite() ? "true" : null);
+        paintCell(c, p, row, ctx, "list");
+      },
     );
   };
 
@@ -180,6 +188,21 @@ function itemsView(host: ViewHost, kind: Kind): ViewRenderer {
       return;
     }
     if (target.closest(".tbl__new")) return addNew();
+    if (suppressClick) return;
+    const editBtn = target.closest<HTMLElement>(".card__edit");
+    const owner = editBtn?.closest<HTMLElement>("[data-row]");
+    if (owner) {
+      editor.start(owner, null);
+      return;
+    }
+    const editing = target.closest<HTMLElement>('[data-row][data-editing="true"]');
+    if (editing) {
+      const propEl = target.closest<HTMLElement>(".card__prop[data-prop], .lrow__prop[data-prop]");
+      if (propEl || target.closest(".card__title, .lrow__title")) {
+        editor.start(editing, propEl);
+        return;
+      }
+    }
     const ref = target.closest<HTMLElement>("a.ref");
     if (ref?.dataset.id) {
       e.preventDefault();
@@ -192,7 +215,83 @@ function itemsView(host: ViewHost, kind: Kind): ViewRenderer {
   });
   el.addEventListener("keydown", (e) => {
     const n = (e.target as Element).closest<HTMLElement>("[data-row]");
-    if (n?.dataset.row && e.key === "Enter") host.openRow(n.dataset.row, e);
+    if (!n?.dataset.row || (e.target as Element).closest(".card__edit")) return;
+    if (e.key === "Enter" && n.dataset.editing !== "true") host.openRow(n.dataset.row, e);
+    if (e.key === "Escape") editor.set(n, false);
+  });
+  const editor = cardEditor(el, host, ctx, (n, row) => paintItem(n, row));
+
+  let suppressClick = false;
+  el.addEventListener("pointerdown", (e) => {
+    const target = e.target as Element;
+    const node = target.closest<HTMLElement>("[data-row]");
+    if (!node?.dataset.row || e.button !== 0 || !host.canWrite() || node.dataset.editing === "true" || target.closest("a, button, input")) return;
+    const id = node.dataset.row;
+    const fromKey = node.closest<HTMLElement>(".items__group")?.dataset.group;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const rect = node.getBoundingClientRect();
+    let ghost: HTMLElement | null = null;
+    let mark: HTMLElement | null = null;
+    let drop: { node: HTMLElement; after: boolean } | null = null;
+    const move = (ev: PointerEvent) => {
+      if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+      if (!ghost) {
+        ghost = node.cloneNode(true) as HTMLElement;
+        ghost.classList.add("card--ghost");
+        ghost.style.width = `${rect.width}px`;
+        mark = h("div", { class: "drop-mark" });
+        byId("overlay-root").append(ghost, mark);
+        node.classList.add("is-dragging");
+      }
+      ghost.style.transform = `translate(${ev.clientX - (sx - rect.left)}px, ${ev.clientY - (sy - rect.top)}px)`;
+      const over = document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x !== ghost && !ghost?.contains(x) && (x as HTMLElement).dataset?.row && el.contains(x)) as HTMLElement | undefined;
+      if (!over || over === node || !mark) return;
+      const r = over.getBoundingClientRect();
+      const after = kind === "gallery" ? ev.clientX > r.left + r.width / 2 : ev.clientY > r.top + r.height / 2;
+      drop = { node: over, after };
+      if (kind === "gallery") {
+        mark.style.transform = `translate(${Math.round((after ? r.right : r.left) - 1)}px, ${Math.round(r.top)}px)`;
+        mark.style.inlineSize = "2px";
+        mark.style.blockSize = `${Math.round(r.height)}px`;
+      } else {
+        mark.style.transform = `translate(${Math.round(r.left)}px, ${Math.round((after ? r.bottom : r.top) - 1)}px)`;
+        mark.style.inlineSize = `${Math.round(r.width)}px`;
+        mark.style.blockSize = "2px";
+      }
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!ghost) return;
+      ghost.remove();
+      mark?.remove();
+      node.classList.remove("is-dragging");
+      suppressClick = true;
+      setTimeout(() => (suppressClick = false), 0);
+      const to = drop;
+      if (!to?.node.dataset.row) return;
+      const toKey = to.node.closest<HTMLElement>(".items__group")?.dataset.group;
+      const body: { before_id?: string; after_id?: string; values?: Record<string, unknown> } = {};
+      if (!view().config.sorts?.length) body[to.after ? "after_id" : "before_id"] = to.node.dataset.row;
+      const gp = ctx.col().schema.find((x) => x.id === view().config.group?.prop);
+      if (gp && toKey !== undefined && fromKey !== undefined && toKey !== fromKey) {
+        if (computed(gp.type)) return;
+        const v = groupValue(gp, toKey, session.rows.get(id), fromKey);
+        if (v !== undefined) body.values = { [gp.id]: v };
+      }
+      if (!body.before_id && !body.after_id && !body.values) return;
+      if (body.before_id || body.after_id) to.node.parentElement?.insertBefore(node, to.after ? to.node.nextSibling : to.node);
+      void host.engine.collections.moveRow(ctx.colId, id, body).then(
+        () => session.scheduleRefresh([id]),
+        (err: unknown) => {
+          host.engine.reportError(err);
+          session.scheduleRefresh([]);
+        },
+      );
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
   });
 
   const autoMore = host.inline
@@ -210,10 +309,17 @@ function itemsView(host: ViewHost, kind: Kind): ViewRenderer {
     ready,
     ctx,
     configChanged(prev, next) {
+      lastGroupSig = groupSig(ctx, next);
       if (configKey(prev.config) !== configKey(next.config)) void session.load().catch(host.engine.reportError);
       else paint();
     },
-    schemaChanged: paint,
+    schemaChanged() {
+      const sig = groupSig(ctx, view());
+      const reload = sig !== lastGroupSig && !!view().config.group?.prop;
+      lastGroupSig = sig;
+      if (reload) void session.load().catch(host.engine.reportError);
+      else paint();
+    },
     setSearch(q) {
       session.options.search = q;
       void session.load().catch(host.engine.reportError);
@@ -242,6 +348,7 @@ function itemsView(host: ViewHost, kind: Kind): ViewRenderer {
       : {}),
     destroy() {
       destroyed = true;
+      editor.dispose();
       autoMore?.disconnect();
       session.close();
       el.remove();

@@ -178,7 +178,7 @@ func (s *Service) PublicTable(ctx context.Context, collectionID, viewID string, 
 		}
 		hiddenGroups := hiddenSet(g.Hidden)
 		for _, b := range ev.bucketise(sn, rows[:len(out.Rows)], g) {
-			if hiddenGroups[b.key] || (len(b.rows) == 0 && (g.HideEmpty || b.key == "")) {
+			if hiddenGroups[b.key] || g.skip(b.key, len(b.rows)) || (len(b.rows) == 0 && b.key == "") {
 				continue
 			}
 			pg := PublicGroup{Label: b.label, Color: b.color, Count: len(b.rows), Rows: make([]int, 0, len(b.rows))}

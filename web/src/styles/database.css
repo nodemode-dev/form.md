@@ -28,6 +28,10 @@
 [data-color="red"] {
   --oc: var(--c-rose);
 }
+[data-color="custom"] {
+  --oc: var(--custom);
+  --tint: var(--custom);
+}
 
 .view--page {
   container-type: inline-size;
@@ -505,6 +509,30 @@
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
+.tbl__cell[data-readonly="true"] {
+  cursor: default;
+}
+
+.tbl__cell[data-readonly="true"] .cell-value {
+  color: var(--text-muted);
+}
+
+.tbl__cell[data-readonly="true"][data-active="true"] {
+  box-shadow: inset 0 0 0 1px var(--text-faint);
+}
+
+.tbl__hlock {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--text-faint);
+}
+
+.tbl__hlock .icon {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
 .tbl__row:hover .tbl__cell:not(.tbl__cell--gutter) {
   background: color-mix(in srgb, var(--hover) 60%, var(--sheet));
 }
@@ -655,6 +683,22 @@
   color: var(--text-faint);
 }
 
+.tbl__gedit {
+  opacity: 0;
+}
+
+.tbl__group:hover .tbl__gedit,
+.tbl__gedit:focus-visible,
+.tbl__gedit[aria-expanded="true"] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tbl__gedit {
+    opacity: 1;
+  }
+}
+
 .tbl__bulk {
   display: flex;
   align-items: center;
@@ -720,6 +764,29 @@
   color: color-mix(in srgb, var(--oc, var(--text-faint)) 65%, var(--text));
   background: color-mix(in srgb, var(--oc, var(--text-faint)) 20%, transparent);
   border-radius: var(--radius-xs);
+}
+
+.opt[data-color="custom"] {
+  color: var(--custom-ink);
+  background: var(--custom);
+}
+
+.opt[data-color="custom"] .opt__dot {
+  background: var(--custom-ink);
+}
+
+.opt-swatch[data-color="custom"] {
+  background: var(--custom);
+}
+
+.opt-swatch[data-color="any"] {
+  background: conic-gradient(var(--c-rose), var(--c-amber), var(--c-lime), var(--c-cyan), var(--c-blue), var(--c-violet), var(--c-pink), var(--c-rose));
+}
+
+button.opt-swatch {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
 }
 
 .opt__name {
@@ -1533,6 +1600,54 @@
   background: var(--hover);
 }
 
+.board__addgroup {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  inline-size: 200px;
+  min-block-size: 44px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text-faint);
+  background: transparent;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.board__addgroup:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.board__addgroup[hidden] {
+  display: none;
+}
+
+.board[data-design="true"] .board__colhead {
+  cursor: grab;
+}
+
+.board[data-design="true"] .board__colhead button {
+  cursor: pointer;
+}
+
+.board__col.is-dragging {
+  opacity: 0.5;
+}
+
+.board__coldrop {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: var(--z-overlay);
+  inline-size: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
 .board__hidden {
   display: grid;
   flex: none;
@@ -1692,6 +1807,61 @@
   display: inline-flex;
   max-inline-size: 200px;
   overflow: hidden;
+}
+
+.lrow .card__edit {
+  position: static;
+  flex: none;
+}
+
+.lrow[data-editing="true"] {
+  flex-wrap: wrap;
+  cursor: default;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.lrow[data-editing="true"] .lrow__props {
+  flex-wrap: wrap;
+}
+
+.lrow[data-editing="true"] :is(.lrow__title, .lrow__prop) {
+  cursor: text;
+  border-radius: var(--radius-sm);
+}
+
+.lrow[data-editing="true"] :is(.lrow__title, .lrow__prop):hover {
+  background: var(--hover);
+}
+
+.lrow[data-editing="true"] .lrow__prop[data-empty="true"]::before {
+  content: attr(data-label);
+  color: var(--text-faint);
+}
+
+.lrow[data-editing="true"] .lrow__prop[data-readonly="true"] {
+  cursor: default;
+}
+
+.lrow[data-editing="true"] .lrow__prop[data-readonly="true"]:hover {
+  background: transparent;
+}
+
+.lrow.is-dragging,
+.gallery .card.is-dragging {
+  opacity: 0.4;
+}
+
+.drop-mark {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: var(--z-overlay);
+  background: var(--accent);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.gallery .card {
+  position: relative;
 }
 
 .items__groups {

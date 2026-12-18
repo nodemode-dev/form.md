@@ -84,6 +84,20 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 		}
 		return done(w)
 	})
+	route("POST /api/workspaces/{id}/tags/{tag}/rename", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+		var in struct {
+			To    string `json:"to"`
+			Merge bool   `json:"merge"`
+		}
+		if err := httpx.Decode(r, &in); err != nil {
+			return err
+		}
+		res, err := s.RenameTag(r.Context(), p, r.PathValue("id"), r.PathValue("tag"), in.To, in.Merge)
+		if err != nil {
+			return err
+		}
+		return ok(w, res)
+	})
 
 	route("POST /api/pages", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		var in CreateInput

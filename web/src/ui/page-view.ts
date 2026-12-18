@@ -2,22 +2,23 @@ import type { Engine, Page } from "../engine";
 import { t } from "../engine/i18n";
 import { byId, h, ref, setAttr, setText } from "./dom";
 import { anchorTo } from "./floating";
-import { parseIcon, TINTS } from "./glyphs";
+import { parseIcon } from "./glyphs";
 import { iconNode } from "./icons";
 import { openLayer } from "./layers";
 import { type MenuEntry, openMenu } from "./menu";
 import { fallbackGlyph, fileUrl, pageIcon, paintIcon } from "./pageicon";
-import { tagColorFor, focusTitleSoon } from "./tree";
+import { focusTitleSoon, paintTag } from "./tree";
 import { mountEditor } from "../extensions/blocks";
 import { mountDiscussion } from "./discussion";
 import { mountModeSwitch } from "./mode-switch";
-import { setTemplate } from "./page-actions";
+import { choosePageIcon, setTemplate } from "./page-actions";
 import { type DatabaseViews, databaseViews, loadDatabase } from "../extensions/database/load";
 import type { RowPropsHandle } from "../extensions/database/rowprops";
 import type { DatabaseHandle } from "../extensions/database/surface";
 import type { RowDetail } from "../engine/types";
 import { applyStyle, effectiveStyle, syncFonts } from "./page-style";
 
+const loadTagMenu = () => import("./tag-menu");
 const HOLD_MS = 450;
 const HOLD_DB_MS = 1600;
 const HOLD_LOCAL_MS = 6000;
@@ -162,7 +163,8 @@ export function mountPageView(engine: Engine): void {
     const slot: DbSlot = { id, box: h("div", { class: "page-db__box" }), handle: null, ready: Promise.resolve(), gone: false };
     const attach = (m: DatabaseViews): Promise<void> => {
       if (slot.gone) return Promise.resolve();
-      slot.handle = m.mountDatabase(engine, slot.box, id, { inline: false });
+      const asked = new URLSearchParams(location.search).get("v") ?? "";
+      slot.handle = m.mountDatabase(engine, slot.box, id, { inline: false, ...(asked ? { viewId: asked } : {}) });
       return slot.handle.ready;
     };
     const loaded = databaseViews();
@@ -215,7 +217,9 @@ export function mountPageView(engine: Engine): void {
     const d = state.get("detail");
     return d && d.id === r.id ? d : null;
   };
+  const viewing = (p: Page) => p.kind !== "collection" && editor.current() === p.id && editor.canEdit() && editor.editMode() !== "edit";
   const writable = (p: Page) => {
+    if (viewing(p)) return false;
     const d = state.get("detail");
     if (d && d.id === p.id) return d.can_write;
     return engine.can(p.id, "content");
@@ -267,7 +271,7 @@ export function mountPageView(engine: Engine): void {
       }
       chip.dataset.tag = tag;
       setText(chip, `#${tag}`);
-      setAttr(chip, "data-color", tagColorFor(engine, p.workspace_id, tag));
+      paintTag(engine, chip, p.workspace_id, tag);
       if (chip !== cursor) chips.insertBefore(chip, cursor);
       else cursor = cursor.nextElementSibling;
     }
@@ -385,6 +389,7 @@ export function mountPageView(engine: Engine): void {
       discussion.show(p.id);
     }
     const w = writable(p);
+    rowProps?.lock(viewing(p));
     setAttr(view, "data-readonly", w ? null : "true");
     title.readOnly = !w;
     desc.readOnly = !w;
@@ -405,6 +410,7 @@ export function mountPageView(engine: Engine): void {
     adders.hidden = addIcon.hidden && addCover.hidden && addDesc.hidden && addComment.hidden;
     desc.hidden = !showDesc;
     coverActions.hidden = !w;
+    setAttr(cover, "aria-hidden", w ? null : "true");
     tplBanner.hidden = !p.is_template;
     if (p.is_template) {
       setText(tplText, p.row ? t("You are editing a database template. New pages made from it start with these properties and this content.") : t("This page is a template. Using it makes a copy with the same content."));
@@ -466,16 +472,7 @@ export function mountPageView(engine: Engine): void {
 
   const chooseIcon = (anchor: HTMLElement) => {
     const p = current();
-    if (!p || !writable(p)) return;
-    void import("./pickers").then(({ openIconPicker }) =>
-      openIconPicker(engine, anchor, {
-        current: p.icon,
-        upload: { purpose: "icon", page_id: p.id },
-        allowRemove: !!p.icon,
-        onPick: (ref) => pages.edit(p.id, { icon: ref }, false),
-        onRemove: () => pages.edit(p.id, { icon: "" }, false),
-      }),
-    );
+    if (p && writable(p)) choosePageIcon(engine, anchor, p.id);
   };
   const chooseCover = (anchor: HTMLElement) => {
     const p = current();
@@ -533,19 +530,7 @@ export function mountPageView(engine: Engine): void {
     const p = current();
     const tag = chip.dataset.tag ?? "";
     if (!p || !tag) return;
-    const w = writable(p);
-    const now = engine.pages.tagColor(p.workspace_id, tag);
-    const entries: MenuEntry[] = [{ label: t("Show pages tagged #{tag}", { tag }), icon: "filter", run: () => state.set("tagFilter", tag) }];
-    if (w) {
-      entries.push({ kind: "heading", label: t("Colour") });
-      entries.push({ label: t("Automatic"), checked: !now, run: () => void pages.setTagColor(p.workspace_id, tag, "").catch(engine.reportError) });
-      for (const c of TINTS) {
-        const dot = h("span", { class: "tag-dot", attrs: { "data-color": c } });
-        entries.push({ label: c.charAt(0).toUpperCase() + c.slice(1), lead: dot, checked: now === c, run: () => void pages.setTagColor(p.workspace_id, tag, c).catch(engine.reportError) });
-      }
-      entries.push({ kind: "separator" }, { label: t("Remove tag"), icon: "close", danger: true, run: () => setTags(p.tags.filter((x) => x !== tag)) });
-    }
-    openMenu(chip, entries, { side: "bottom", align: "start", label: `#${tag}` });
+    void loadTagMenu().then((m) => chip.isConnected && m.openTagMenu(engine, chip, p.workspace_id, tag, { writable: writable(p), remove: () => setTags(p.tags.filter((x) => x !== tag)) }), engine.reportError);
   };
 
   let suggest: { panel: HTMLElement; close: () => void; items: { tag: string }[]; sel: number } | null = null;
@@ -608,7 +593,7 @@ export function mountPageView(engine: Engine): void {
       b.dataset.tag = x.tag;
       const chip = b.firstElementChild as HTMLElement;
       setText(chip, `#${x.tag}`);
-      setAttr(chip, "data-color", tagColorFor(engine, p.workspace_id, x.tag));
+      paintTag(engine, chip, p.workspace_id, x.tag);
       setText(b.children[1] as HTMLElement, String(x.count));
       setText(b.children[2] as HTMLElement, x.similar ? t("similar") : "");
       setAttr(b, "aria-selected", i === suggest.sel ? "true" : "false");
@@ -672,6 +657,8 @@ export function mountPageView(engine: Engine): void {
   });
   state.watch("detail", paint);
   state.watch("me", paint);
+  editor.onMode(() => paint());
+  editor.onShown(() => paint());
   pages.subscribe((c) => {
     const p = current();
     if (!p) return;

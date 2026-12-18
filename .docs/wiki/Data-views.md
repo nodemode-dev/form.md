@@ -71,6 +71,8 @@ Rows are nodes and relation properties are links. Settings: colour by a select o
 
 ## Boards
 
+Grouped views (board, table, list, gallery) keep a group for rows with no value, named "No" and the property. The **Group** panel's **Hide the "No ..." group** switch, or the same entry in that column's menu on a board, leaves it out of the view entirely; it is saved with the view (`hide_none` in the view's grouping) and the switch brings it back. Select, multi-select and status options take a **Custom** colour from the colour picker as well as the presets, stored as `#rrggbb`.
+
 The board's layout menu adds a **column total** (a count, or the sum or average of a number property) and a **progress bar** (the share of rows with a checkbox ticked, or the average of a number property against its maximum or 100). Each column's menu can collapse it to a narrow strip, which stays collapsed for everyone using the view, and set a card limit; a column over its limit shows "count / limit" in red. The pencil on a card edits its title in place; while editing, clicking a property shown on the card edits it in place too. The plus in a column header adds a card at the top, New at the bottom.
 
 ## Speed at scale

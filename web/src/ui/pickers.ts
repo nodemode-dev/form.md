@@ -84,7 +84,7 @@ function popover(anchor: HTMLElement, label: string, body: HTMLElement[], initia
 
 export interface IconPickerOptions {
   current: string;
-  upload: UploadTarget;
+  upload: UploadTarget | null;
   allowRemove: boolean;
   onPick: (ref: string) => void;
   onRemove: () => void;
@@ -111,7 +111,9 @@ export function openIconPicker(engine: Engine, anchor: HTMLElement, o: IconPicke
   const upload = h("button", { class: "btn btn--ghost", attrs: { type: "button" } }, iconNode("upload"), h("span", { text: t("Upload picture") }));
   const remove = h("button", { class: "btn btn--ghost", attrs: { type: "button" } }, iconNode("trash"), h("span", { text: t("Remove icon") }));
   remove.hidden = !o.allowRemove;
+  upload.hidden = !o.upload;
   const foot = h("div", { class: "picker__foot" }, upload, remove);
+  foot.hidden = upload.hidden && remove.hidden;
 
   const visible = () => [...grid.querySelectorAll<HTMLButtonElement>(".picker__glyph")].filter((b) => !b.hidden);
   const focusAt = (i: number) => {
@@ -180,13 +182,32 @@ export function openIconPicker(engine: Engine, anchor: HTMLElement, o: IconPicke
     }
   });
   upload.addEventListener("click", () => {
+    const target = o.upload;
+    if (!target) return;
     close();
-    void uploadPicture(engine, o.upload, o.upload.purpose === "icon" || o.upload.purpose === "workspace" ? "image/png,image/jpeg,image/gif,image/webp,image/svg+xml" : undefined).then((ref) => ref && o.onPick(ref));
+    void uploadPicture(engine, target, target.purpose === "icon" || target.purpose === "workspace" ? "image/png,image/jpeg,image/gif,image/webp,image/svg+xml" : undefined).then((ref) => ref && o.onPick(ref));
   });
   remove.addEventListener("click", () => {
     close();
     o.onRemove();
   });
+}
+
+export function pickPageIcon(engine: Engine, anchor: HTMLElement, id: string): void {
+  const p = engine.pages.get(id) ?? engine.state.get("detail");
+  if (!p || p.id !== id || !engine.can(id, "content")) return;
+  openIconPicker(engine, anchor, {
+    current: p.icon,
+    upload: { purpose: "icon", page_id: id },
+    allowRemove: !!p.icon,
+    onPick: (ref) => engine.pages.edit(id, { icon: ref }, false),
+    onRemove: () => engine.pages.edit(id, { icon: "" }, false),
+  });
+}
+
+export function pickTeamIcon(engine: Engine, anchor: HTMLElement, workspaceId: string, team: { id: string; icon: string }): void {
+  const set = (icon: string) => void engine.api.teamspaces.update(team.id, { icon }).then(() => engine.pages.loadTeams(workspaceId), engine.reportError);
+  openIconPicker(engine, anchor, { current: team.icon, upload: null, allowRemove: !!team.icon, onPick: set, onRemove: () => set("") });
 }
 
 export interface CoverPickerOptions {
