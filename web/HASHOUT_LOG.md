@@ -2739,3 +2739,80 @@ A page saved as a template leaves the sidebar, and the toast sends the person to
 
 File name, Edit link, Pages above this one and Edit template, in each of the 25 languages besides English. The other labels these changes use (Replace, Rename, Save, Change icon, Add icon, Paste a link, Stop using as a template, the trash toast) were already in every catalog. The file is named `34-pages.json` rather than `34.json` so it cannot collide with another branch of the same release; the catalogs merge in name order.
 
+## v0.69.0 · what looks editable in a database view is editable {#views-editing-0-69}
+
+The owner's ask: anything in a board, tab or page that a person can edit must actually be editable. This part covers every database view (table, board, list, gallery, calendar, timeline, chart, dashboard, heatmap, graph, map, feed, form). Tags (their colours, names, custom colours and hiding No tag) and the page itself were other parts of the sprint and are not touched here.
+
+### src/engine/collections.ts · a view change is saved before the view asks again
+- refers-to: src/engine/collections.ts :: `CollectionStore.updateView`, `viewSaved`, `viewWaiters`, `apply`, `patchSessions`; `QuerySession.load`
+- kind: fix
+- logged: v0.69.0 · 2026-12-17
+
+`updateView` applied the change locally, which made the open view call `session.load()` at once, and sent the PATCH a tick later (or after its debounce). The query reached the server first and was answered with the old settings, so a sort, filter or group change could come back in the old order and only correct itself on a later refresh; a dragged board column jumped back. The view's pending edit is now recorded before the local change is applied, and `QuerySession.load` waits on `viewSaved(viewId)`, which resolves when the last PATCH of that view has answered (or at once when none is pending, which is also the case for people who change a view only for themselves). Every waiter is released together, so a load never hangs on a PATCH whose timer a newer edit replaced.
+
+The page's first query (`firstPages`, used for 15 seconds after the page opens) is dropped on any collection event or local row write: switching to a view a few seconds after editing a row in another view used to paint that view from the stale first page.
+
+### src/extensions/database/editors.ts, surface.ts, board.ts · Escape cancels, closing saves
+- refers-to: src/extensions/database/editors.ts :: `textEditor`, `editOption`; src/extensions/database/surface.ts :: `viewMenu` Rename; src/extensions/database/views/board.ts :: Set a limit
+- kind: fix
+- logged: v0.69.0 · 2026-12-17
+
+The window's Escape binding runs in the capture phase and closes the top layer before the field sees the key, so a cell editor's `cancelled` flag was never set and Escape committed what had been typed. The text field carries `data-own-keys=""`, which tells the keymap to leave every key to it; Escape now cancels and Enter or a click elsewhere commits. The view rename and the group limit saved only on Enter and dropped the text on a click elsewhere; both save when their panel closes, and Escape puts the old value back first.
+
+`editOption` saved each change against the property as it was when the panel opened, so renaming an option and then picking a colour put the old name back. It now keeps the changes made in the panel and applies them to the latest copy of the property each time.
+
+### src/extensions/database/cells.ts · cells follow a renamed or recoloured option
+- refers-to: src/extensions/database/cells.ts :: `sigOf`
+- kind: fix
+- logged: v0.69.0 · 2026-12-17
+
+A cell repaints only when its signature changes, and the signature held the number of options, not their names or colours, so after a rename every select, status and multi-select cell kept the old chip until the page was reopened. The signature now carries the name and colour of each chosen option.
+
+### src/ui/page-view.ts · Copy link to view opens that view
+- refers-to: src/ui/page-view.ts :: `prepareDb`
+- kind: fix
+- logged: v0.69.0 · 2026-12-17
+
+Copy link to view writes `/p/<database>?v=<view>`, but a full-page database ignored `v` and opened the last view used on that device. `prepareDb` passes it as `viewId`. A one-line change in a file the page part of the sprint also owns.
+
+### src/extensions/database/views/board.ts · board columns renamed, recoloured, added and reordered
+- refers-to: src/extensions/database/views/board.ts :: `newGroup`, `dragColumn`, `groupSig`, `optionGroups`, the column menu; src/styles/database.css :: `.board__addgroup`, `.board__coldrop`, `.board[data-design]`
+- kind: feature
+- logged: v0.69.0 · 2026-12-17
+
+A column of a select, status or multi-select board is an option, but its menu offered only collapse, hide and limit. It now starts with Rename or recolour, which opens the same option editor as the cell's. Add a group, after the last column, adds an option with the next colour (a status option goes under To do). Dragging a column's header (designers only, grab cursor) moves it and saves the view's group as `sort: "manual"` with `order`, which the server already honoured but nothing in the window ever wrote; the Manual choice in the Group panel now has an order to follow. The column moves in place on drop and the indicator is a fixed line in the overlay, so nothing shifts while dragging. Grouping by status group (To do, In progress, Complete) has no options to edit and shows none of this.
+
+A schema change reached the board only as a repaint, so a new or renamed option did not show as a column until the page was reopened. Table, board, list and gallery compare `groupSig` (the group and sub-group properties' id, type, name and options) and reload their rows when it changes.
+
+### src/extensions/database/views/board.ts, list.ts · edit on the card in every card view
+- refers-to: src/extensions/database/views/board.ts :: `cardEditor`, `editButton`, `paintCard`; src/extensions/database/views/list.ts :: `item`, `paintItem`, the click, keydown and pointerdown handlers; src/styles/viz.css, database.css :: `[data-editing]`, `[data-empty]::before`, `[data-readonly]`
+- kind: feature
+- logged: v0.69.0 · 2026-12-17
+
+Board cards had Edit on the card, but a card shows only the properties that have a value, so an empty one could not be filled from the card. While a card is being edited it shows every property the view shows on cards, the empty ones as their name in faint text, and read-only ones without the hover. The editing logic moved into `cardEditor`, which the board, the list and the gallery share, so list rows and gallery cards get the same pencil, the same in-place editors and the same Escape and click-away behaviour. Turning edit mode on or off repaints only that card.
+
+List rows and gallery cards can be dragged to reorder (rows move through `moveRow` with `before_id` or `after_id`; with a sort on the view only the group changes). In a grouped list or gallery a row dropped in another group takes that group's value, as on the board. The drop mark is a fixed line in the overlay and the row moves in place on drop.
+
+### src/extensions/database/views/table.ts · group headers and read-only columns
+- refers-to: src/extensions/database/views/table.ts :: `.tbl__gedit`, `.tbl__hlock`, `data-readonly`; src/styles/database.css :: `.tbl__gedit`, `.tbl__hlock`, `.tbl__cell[data-readonly]`
+- kind: feature
+- logged: v0.69.0 · 2026-12-17
+
+A grouped table's group header has a more button (on hover, always on touch) that renames or recolours the option. Formula, rollup, created and edited time and by, and ID cells looked exactly like the cells around them and did nothing when clicked; they now have a default cursor, muted text, a thin grey outline in place of the accent when selected, and a lock in the column header whose tooltip says the value is calculated. Button cells keep their button.
+
+### src/extensions/database/views/calendar.ts, timeline.ts, map.ts · keys, undated items and the map card
+- refers-to: src/extensions/database/views/calendar.ts :: grid keydown; src/extensions/database/views/timeline.ts :: el keydown, `placeUndated`, `pinUndated`; src/extensions/database/views/map.ts :: `fillCard`; src/styles/charts.css :: `.mapv__cardprop`
+- kind: fix
+- logged: v0.69.0 · 2026-12-17
+
+Calendar and timeline bars take focus but Enter did nothing; it opens the page, as a click does. A timeline item without a date is drawn at the left edge, but its position was taken before the timeline scrolled to today, so it sat off screen; it now follows the horizontal scroll. Dragging it sideways gives it a start date at the drop point. The map's page card listed properties as text; each one that can be edited opens its editor when clicked (the place too, so a pin can be moved by typing new coordinates).
+
+### src/i18n/*/34-views.json · the new strings
+- kind: i18n
+- logged: v0.69.0 · 2026-12-17
+
+Rename or recolour, Add a group, and the read-only tooltip, by hand in each of the 25 languages. The file is named 34-views.json rather than 34.json so it cannot collide with another part of the same release; the build merges every JSON file in a language folder in name order.
+
+### How it was checked
+A real database with every property type (text, number, select, multi-select, status, date, checkbox, URL, email, phone, person, relation, formula, rollup, created time, files, place, ID) and one view of each of the 13 types, driven in headless Chrome through Python Playwright with mouse and keyboard: cell edits of each type, Escape and Enter, renaming a view by clicking away, column rename and recolour, Add a group, column drag, card edit with an empty property, a card dragged between columns and read back in the table, list and gallery edit and drag with the order read back in the other view, calendar Enter, an undated timeline item placed, a map card edit, a table group renamed with the cells following. The option renames, colours, the new option and the column order were read back after a server restart. A sort change and the table group rename ran with the CPU throttled 4x while a mutation observer counted removed rows, cards, groups and columns (0, rows and columns are moved in place), with a layout shift of 0; the column drag was read right after the drop and again after the reload, and holds the new order without the old one coming back.
+
