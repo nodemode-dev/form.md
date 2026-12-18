@@ -1,0 +1,11 @@
+{
+  "No {name}": "Ohne {name}",
+  "Undo database edit": "Datenbankänderung rückgängig machen",
+  "Redo database edit": "Datenbankänderung wiederholen",
+  "Uploading {index} of {total}: {name}": "Lade {index} von {total} hoch: {name}",
+  "Skipped": "Übersprungen",
+  "Added {name}": "{name} hinzugefügt",
+  "Added {done} of {total} files": "{done} von {total} Dateien hinzugefügt",
+  "Added {count} files, {skipped} skipped": "{count} Dateien hinzugefügt, {skipped} übersprungen",
+  "Added {count} file|Added {count} files": "{count} Datei hinzugefügt|{count} Dateien hinzugefügt"
+}

@@ -1,0 +1,11 @@
+{
+  "No {name}": "{name}: brak",
+  "Undo database edit": "Cofnij zmianę w bazie danych",
+  "Redo database edit": "Ponów zmianę w bazie danych",
+  "Uploading {index} of {total}: {name}": "Przesyłanie {index} z {total}: {name}",
+  "Skipped": "Pominięto",
+  "Added {name}": "Dodano {name}",
+  "Added {done} of {total} files": "Dodano {done} z {total} plików",
+  "Added {count} files, {skipped} skipped": "Dodano plików: {count}, pominięto: {skipped}",
+  "Added {count} file|Added {count} files": "Dodano {count} plik|Dodano plików: {count}"
+}

@@ -1,0 +1,11 @@
+{
+  "No {name}": "Zonder {name}",
+  "Undo database edit": "Databasewijziging ongedaan maken",
+  "Redo database edit": "Databasewijziging opnieuw uitvoeren",
+  "Uploading {index} of {total}: {name}": "{index} van {total} uploaden: {name}",
+  "Skipped": "Overgeslagen",
+  "Added {name}": "{name} toegevoegd",
+  "Added {done} of {total} files": "{done} van {total} bestanden toegevoegd",
+  "Added {count} files, {skipped} skipped": "{count} bestanden toegevoegd, {skipped} overgeslagen",
+  "Added {count} file|Added {count} files": "{count} bestand toegevoegd|{count} bestanden toegevoegd"
+}

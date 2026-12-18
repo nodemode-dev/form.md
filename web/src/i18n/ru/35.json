@@ -1,0 +1,11 @@
+{
+  "No {name}": "{name}: нет",
+  "Undo database edit": "Отменить изменение базы данных",
+  "Redo database edit": "Повторить изменение базы данных",
+  "Uploading {index} of {total}: {name}": "Загрузка {index} из {total}: {name}",
+  "Skipped": "Пропущено",
+  "Added {name}": "Добавлено: {name}",
+  "Added {done} of {total} files": "Добавлено файлов: {done} из {total}",
+  "Added {count} files, {skipped} skipped": "Добавлено файлов: {count}, пропущено: {skipped}",
+  "Added {count} file|Added {count} files": "Добавлен {count} файл|Добавлено файлов: {count}"
+}

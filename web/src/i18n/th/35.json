@@ -1,0 +1,11 @@
+{
+  "No {name}": "ไม่มี{name}",
+  "Undo database edit": "เลิกทำการแก้ไขฐานข้อมูล",
+  "Redo database edit": "ทำการแก้ไขฐานข้อมูลซ้ำ",
+  "Uploading {index} of {total}: {name}": "กำลังอัปโหลด {index} จาก {total}: {name}",
+  "Skipped": "ข้ามแล้ว",
+  "Added {name}": "เพิ่ม {name} แล้ว",
+  "Added {done} of {total} files": "เพิ่มไฟล์ {done} จาก {total} ไฟล์แล้ว",
+  "Added {count} files, {skipped} skipped": "เพิ่ม {count} ไฟล์แล้ว ข้าม {skipped} ไฟล์",
+  "Added {count} file|Added {count} files": "เพิ่ม {count} ไฟล์แล้ว|เพิ่ม {count} ไฟล์แล้ว"
+}

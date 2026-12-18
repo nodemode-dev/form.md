@@ -1,0 +1,11 @@
+{
+  "No {name}": "Uten {name}",
+  "Undo database edit": "Angre databaseendring",
+  "Redo database edit": "Gjør om databaseendring",
+  "Uploading {index} of {total}: {name}": "Laster opp {index} av {total}: {name}",
+  "Skipped": "Hoppet over",
+  "Added {name}": "{name} er lagt til",
+  "Added {done} of {total} files": "{done} av {total} filer er lagt til",
+  "Added {count} files, {skipped} skipped": "{count} filer er lagt til, {skipped} hoppet over",
+  "Added {count} file|Added {count} files": "{count} fil er lagt til|{count} filer er lagt til"
+}

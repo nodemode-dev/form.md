@@ -1,0 +1,11 @@
+{
+  "No {name}": "{name}: ei arvoa",
+  "Undo database edit": "Kumoa tietokannan muutos",
+  "Redo database edit": "Tee tietokannan muutos uudelleen",
+  "Uploading {index} of {total}: {name}": "Ladataan {index}/{total}: {name}",
+  "Skipped": "Ohitettu",
+  "Added {name}": "{name} lisätty",
+  "Added {done} of {total} files": "{done}/{total} tiedostoa lisätty",
+  "Added {count} files, {skipped} skipped": "{count} tiedostoa lisätty, {skipped} ohitettu",
+  "Added {count} file|Added {count} files": "{count} tiedosto lisätty|{count} tiedostoa lisätty"
+}

@@ -1,0 +1,11 @@
+{
+  "No {name}": "{name}なし",
+  "Undo database edit": "データベースの編集を元に戻す",
+  "Redo database edit": "データベースの編集をやり直す",
+  "Uploading {index} of {total}: {name}": "{total} 件中 {index} 件目をアップロード中: {name}",
+  "Skipped": "スキップ",
+  "Added {name}": "{name} を追加しました",
+  "Added {done} of {total} files": "{total} 件中 {done} 件のファイルを追加しました",
+  "Added {count} files, {skipped} skipped": "{count} 件のファイルを追加し、{skipped} 件をスキップしました",
+  "Added {count} file|Added {count} files": "{count} 件のファイルを追加しました|{count} 件のファイルを追加しました"
+}

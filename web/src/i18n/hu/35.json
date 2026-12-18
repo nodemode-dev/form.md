@@ -1,0 +1,11 @@
+{
+  "No {name}": "{name}: nincs",
+  "Undo database edit": "Adatbázis-módosítás visszavonása",
+  "Redo database edit": "Adatbázis-módosítás ismétlése",
+  "Uploading {index} of {total}: {name}": "Feltöltés ({index}/{total}): {name}",
+  "Skipped": "Kihagyva",
+  "Added {name}": "{name} hozzáadva",
+  "Added {done} of {total} files": "{done}/{total} fájl hozzáadva",
+  "Added {count} files, {skipped} skipped": "{count} fájl hozzáadva, {skipped} kihagyva",
+  "Added {count} file|Added {count} files": "{count} fájl hozzáadva|{count} fájl hozzáadva"
+}
