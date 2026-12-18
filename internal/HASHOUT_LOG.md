@@ -2937,3 +2937,12 @@ Contract C8. FormSlot is GPL-3.0 and ships only in the Android app as its own pr
 - logged: v0.68.0 · 2026-12-15
 
 Contract C5, key storage (c) and (f). On Android the at-rest key is held wrapped by the Android Keystore and unwrapped by the app (android/HASHOUT_LOG.md section 5). `FORMMD_KEY_PIPE=1` (a flag, no secret) makes `serve` read one line from standard input before it starts reading the pipe to its end for the app's exit, so the key is in no file the server reads, no environment and no command line. It is accepted only with `FORMMD_DESKTOP` and without `FORMMD_KEY_FILE`. A missing or malformed line stops the server with a plain error. `KeyPath` then returns the marker `pipe:stdin`, which `ReadKey` answers from memory, so every path that already resolves the key (start, cloud sync's pull and restore, the backup module) uses it unchanged; `crypt.Load` makes `encryption.json` on an empty folder, refuses a plain folder with data, and refuses a key that does not match, as on a server with a key file.
+
+## v0.69.0 · page editing {#pages-editing-0-69}
+
+### tools/bundlecheck · budget 271 to 272 KB
+- refers-to: tools/bundlecheck/main.go :: `budget`
+- kind: decision
+- logged: v0.69.0 · 2026-12-17
+
+The start bundle was 270.7 KB at v0.68.0 and is 271.5 KB with the page editing fixes (web/HASHOUT_LOG.md #pages-editing-0-69). What must run at start grew: the block handle finding leaf blocks and its menu entries, the Viewing lock of the header and properties block, the breadcrumb ellipsis menu, the page and shared-space icon entries. Replace, Rename and Edit link for blocks, the link editor, tab dragging and both icon pickers were moved into lazy chunks first (272.7 KB before that). The budget is 272 KB, leaving 0.5 KB. No server change.
