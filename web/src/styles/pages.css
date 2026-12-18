@@ -772,6 +772,12 @@
   background: var(--active);
 }
 
+.tab.is-dragging {
+  color: var(--text);
+  background: var(--active);
+  cursor: grabbing;
+}
+
 .tab__title {
   overflow: hidden;
   white-space: nowrap;

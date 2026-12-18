@@ -5,8 +5,8 @@ import { t } from "../engine/i18n";
 import { tile, updateTile } from "./avatar";
 import { h, ref, setAttr, setText } from "./dom";
 import { iconNode } from "./icons";
-import { menuButton } from "./menu";
-import { openShareDialog, pageMenu, setVisibility } from "./page-actions";
+import { menuButton, openMenu } from "./menu";
+import { choosePageIcon, openShareDialog, pageMenu, setVisibility } from "./page-actions";
 import { fallbackGlyph, pageIcon, paintIcon } from "./pageicon";
 import { focusTitleSoon } from "./tree";
 
@@ -77,6 +77,8 @@ export function mountTopbar(engine: Engine): void {
       el.dataset.target = c.target;
       el.dataset.kind = c.kind;
       setAttr(el, "data-first", i === 0 ? "true" : null);
+      setAttr(el, "aria-label", c.kind === "gap" ? t("Pages above this one") : null);
+      setAttr(el, "aria-haspopup", c.kind === "gap" ? "menu" : null);
       setAttr(el, "aria-current", c.current ? "page" : null);
       setText(el.querySelector(".crumbs__label") as HTMLElement, c.label);
       const lead = el.children[1] as HTMLElement;
@@ -93,6 +95,12 @@ export function mountTopbar(engine: Engine): void {
   crumbs.addEventListener("click", (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>(".crumbs__item");
     if (!el || el.getAttribute("aria-current") === "page") return;
+    if (el.dataset.kind === "gap") {
+      const r = state.get("route");
+      const hidden = r.name === "page" ? pages.ancestors(r.id).slice(1, -2) : [];
+      if (hidden.length) openMenu(el, hidden.map((a) => ({ label: a.title || t("Untitled"), lead: pageIcon(a.icon, fallbackGlyph(a.kind)), run: () => engine.openPage(a.id) })), { side: "bottom", align: "start", label: t("Pages above this one") });
+      return;
+    }
     if (el.dataset.kind === "ws") engine.navigate({ name: "home" });
     else if (el.dataset.target) engine.openPage(el.dataset.target);
   });
@@ -152,6 +160,7 @@ export function mountTopbar(engine: Engine): void {
             })
             .catch(engine.reportError),
         trash: () => engine.commands.run("page.trash"),
+        icon: () => choosePageIcon(engine, [...document.querySelectorAll<HTMLElement>(".page-head__icon, .page-head__adders [data-action='icon']")].find((el) => el.offsetParent !== null) ?? moreBtn, p.id),
       });
     },
     { side: "bottom", align: "end", label: t("Page actions") },
@@ -176,6 +185,7 @@ export function mountTopbar(engine: Engine): void {
     return undefined;
   };
 
+  let dragReady = false;
   const paintTabs = () => {
     const tabs = state.get("tabs");
     const r = state.get("route");
@@ -185,6 +195,10 @@ export function mountTopbar(engine: Engine): void {
     if (!show) {
       if (tabbar.firstElementChild) tabbar.replaceChildren();
       return;
+    }
+    if (!dragReady) {
+      dragReady = true;
+      void import("./tab-drag").then((m) => m.mountTabDrag(engine, tabbar), engine.reportError);
     }
     const existing = new Map<string, HTMLElement>();
     for (const child of Array.from(tabbar.children) as HTMLElement[]) if (child.dataset.key) existing.set(child.dataset.key, child);
