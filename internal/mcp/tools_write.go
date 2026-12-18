@@ -25,6 +25,14 @@ func (s *Server) registerWrites() {
 		Description: "Change the title, description or tags of a page; fields left out stay as they are.",
 		Props:       map[string]any{"page_id": str("Page id"), "title": str("New title"), "description": str("New description"), "tags": strs("Replace the tags")},
 		Required:    []string{"page_id"}, Run: s.updatePage})
+	s.add(&Tool{Name: "set_tag_color", Title: "Set a tag's colour", Write: true, Idempotent: true,
+		Description: "Set the colour of a tag in a workspace: one of violet, blue, cyan, teal, green, lime, amber, orange, rose, pink, a #rrggbb colour, or an empty string for the automatic colour.",
+		Props:       map[string]any{"workspace_id": str("Workspace (needed when the credential reaches several)"), "tag": str("Tag name, with or without #"), "color": str("Palette name, #rrggbb, or empty")},
+		Required:    []string{"tag", "color"}, Run: s.setTagColor})
+	s.add(&Tool{Name: "rename_tag", Title: "Rename a tag", Write: true,
+		Description: "Rename a tag on every page and database row of a workspace that carries it, keeping its colour. When a tag with the new name already exists the call is refused (tag_exists) unless merge is true; ask the person before merging.",
+		Props:       map[string]any{"workspace_id": str("Workspace (needed when the credential reaches several)"), "tag": str("The tag to rename"), "to": str("The new name"), "merge": map[string]any{"type": "boolean", "description": "Merge into an existing tag of that name"}},
+		Required:    []string{"tag", "to"}, Run: s.renameTag})
 	s.add(&Tool{Name: "move_page", Title: "Move a page", Write: true, Idempotent: true,
 		Description: "Move a page and everything inside it under another page, or to the top level of its workspace when parent_id is empty.",
 		Props:       map[string]any{"page_id": str("Page id"), "parent_id": str("New parent page id; empty string for the top level"), "after_id": str("Place after this sibling")},
@@ -169,6 +177,88 @@ func (s *Server) updatePage(ctx context.Context, x *exec, raw json.RawMessage) (
 		return nil, "", err
 	}
 	return map[string]any{"page_id": m.ID, "title": m.Title, "description": m.Description, "tags": m.Tags}, fmt.Sprintf("Updated %q", m.Title), nil
+}
+
+func (s *Server) oneWorkspace(ctx context.Context, x *exec, ws string) (string, error) {
+	if ws != "" {
+		return ws, nil
+	}
+	list, err := s.workspaces(ctx, x, "")
+	if err != nil {
+		return "", err
+	}
+	if len(list) != 1 {
+		return "", fail("this credential reaches several workspaces; pass workspace_id (see whoami)")
+	}
+	return list[0], nil
+}
+
+func (s *Server) tagColor(ctx context.Context, x *exec, ws, tag string) string {
+	list, err := s.Pages.Tags(ctx, x.p, ws)
+	if err != nil {
+		return ""
+	}
+	key := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(tag), "#"))
+	for _, t := range list {
+		if strings.ToLower(t.Tag) == key {
+			return t.Color
+		}
+	}
+	return ""
+}
+
+func (s *Server) setTagColor(ctx context.Context, x *exec, raw json.RawMessage) (any, string, error) {
+	var in struct {
+		WorkspaceID string `json:"workspace_id"`
+		Tag         string `json:"tag"`
+		Color       string `json:"color"`
+	}
+	if err := decode(raw, &in); err != nil {
+		return nil, "", err
+	}
+	ws, err := s.oneWorkspace(ctx, x, in.WorkspaceID)
+	if err != nil {
+		return nil, "", err
+	}
+	before := s.tagColor(ctx, x, ws, in.Tag)
+	if err := s.Pages.SetTagColor(ctx, x.p, ws, in.Tag, in.Color); err != nil {
+		return nil, "", err
+	}
+	if err := x.record(ctx, "tag.color", ws, "coloured #"+in.Tag, map[string]any{"colors": map[string]string{in.Tag: before}}); err != nil {
+		return nil, "", err
+	}
+	return map[string]any{"workspace_id": ws, "tag": in.Tag, "color": strings.ToLower(strings.TrimSpace(in.Color))}, fmt.Sprintf("Set the colour of #%s", in.Tag), nil
+}
+
+func (s *Server) renameTag(ctx context.Context, x *exec, raw json.RawMessage) (any, string, error) {
+	var in struct {
+		WorkspaceID string `json:"workspace_id"`
+		Tag         string `json:"tag"`
+		To          string `json:"to"`
+		Merge       bool   `json:"merge"`
+	}
+	if err := decode(raw, &in); err != nil {
+		return nil, "", err
+	}
+	ws, err := s.oneWorkspace(ctx, x, in.WorkspaceID)
+	if err != nil {
+		return nil, "", err
+	}
+	res, err := s.Pages.RenameTag(ctx, x.p, ws, in.Tag, in.To, in.Merge)
+	if err != nil {
+		return nil, "", err
+	}
+	if res.PriorColors != nil {
+		if err := x.record(ctx, "tag.color", ws, "renamed #"+in.Tag, map[string]any{"colors": res.PriorColors}); err != nil {
+			return nil, "", err
+		}
+	}
+	for id, tags := range res.Prior {
+		if err := x.record(ctx, "page.update", id, "renamed #"+in.Tag, map[string]any{"tags": tags}); err != nil {
+			return nil, "", err
+		}
+	}
+	return res, fmt.Sprintf("Renamed #%s to #%s on %d pages", in.Tag, res.Tag, res.Pages), nil
 }
 
 func (s *Server) siblingBefore(ctx context.Context, p *policy.Principal, m *page.Meta) string {
@@ -795,6 +885,20 @@ func (s *Server) registerUndo() {
 		}
 		_, err := s.Pages.Update(ctx, p, pageID, u)
 		return err
+	})
+	r.Handle("tag.color", func(ctx context.Context, p *policy.Principal, workspaceID string, data json.RawMessage) error {
+		var u struct {
+			Colors map[string]string `json:"colors"`
+		}
+		if err := json.Unmarshal(data, &u); err != nil {
+			return err
+		}
+		for tag, color := range u.Colors {
+			if err := s.Pages.SetTagColor(ctx, p, workspaceID, tag, color); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	r.Handle("page.move", func(ctx context.Context, p *policy.Principal, pageID string, data json.RawMessage) error {
 		var u struct {
