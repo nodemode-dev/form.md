@@ -245,7 +245,7 @@ func (s *Service) serve(w http.ResponseWriter, r *http.Request, sc *scope, err e
 		writeHTML(w, http.StatusInternalServerError, s.missing(sc))
 		return
 	}
-	writeHTML(w, http.StatusOK, body)
+	writePage(w, http.StatusOK, body, sc.csp())
 	if s.onView != nil && r.Method == http.MethodGet {
 		user := ""
 		if p := policy.From(r.Context()); p.IsSession() {
