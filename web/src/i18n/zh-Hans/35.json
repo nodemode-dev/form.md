@@ -1,0 +1,11 @@
+{
+  "No {name}": "无{name}",
+  "Undo database edit": "撤销数据库编辑",
+  "Redo database edit": "重做数据库编辑",
+  "Uploading {index} of {total}: {name}": "正在上传第 {index} 个，共 {total} 个：{name}",
+  "Skipped": "已跳过",
+  "Added {name}": "已添加 {name}",
+  "Added {done} of {total} files": "已添加 {done} 个文件，共 {total} 个",
+  "Added {count} files, {skipped} skipped": "已添加 {count} 个文件，跳过 {skipped} 个",
+  "Added {count} file|Added {count} files": "已添加 {count} 个文件|已添加 {count} 个文件"
+}

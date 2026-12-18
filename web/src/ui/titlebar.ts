@@ -28,7 +28,7 @@ function menus(): Menu[] {
   }
   return [
     { label: () => t("File"), items: ["page.new", "templates.open", "transfer.import", "-", "search.open", "page.copyLink", "page.copyMarkdown", "-", "prefs.open"] },
-    { label: () => t("Edit"), items: ["editor.undo", "editor.redo", "-", "page.find"] },
+    { label: () => t("Edit"), items: ["editor.undo", "editor.redo", "db.undo", "db.redo", "-", "page.find"] },
     { label: () => t("View"), items: ["shell.toggleSidebar", "shell.theme.toggle", "-", "nav.back", "nav.forward", "route.home", "library.open", "-", "view.zoomIn", "view.zoomOut", "view.zoomReset"] },
     { label: () => t("Extensions"), items: ["extensions.menu", "-", "extensions.panel", "extensions.reload", "extensions.manage"] },
     { label: () => t("Window"), items: windowItems },

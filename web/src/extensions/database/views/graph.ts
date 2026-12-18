@@ -1,6 +1,6 @@
 import { t } from "../../../engine/i18n";
 import type { Property, RowData, RowRef } from "../../../engine/types";
-import { h, setAttr, setText } from "../../../ui/dom";
+import { h, isCustomColour, paintTint, setAttr, setText } from "../../../ui/dom";
 import { iconNode } from "../../../ui/icons";
 import { reconcile } from "../../../ui/list";
 import { type MenuEntry, openMenu } from "../../../ui/menu";
@@ -189,7 +189,7 @@ export function graphView(host: ViewHost): ViewRenderer {
   // Rows linked in from other databases get one fill per source database:
   // the tone whose hue is farthest from every hue already on the canvas.
   const assignExt = () => {
-    const taken = usedColors.map((c) => OPTION_HUES[c]).filter((x): x is number => x !== undefined);
+    const taken = usedColors.map((c) => (isCustomColour(c) ? (hueOf(`rgb(${[1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(",")})`) ?? undefined) : OPTION_HUES[c])).filter((x): x is number => x !== undefined);
     const ah = accentUsed ? hueOf(resolveVar(probe, "--accent")) : null;
     if (ah !== null) taken.push(ah);
     const free = EXT_TONES.map((_, j) => j);
@@ -287,7 +287,7 @@ export function graphView(host: ViewHost): ViewRenderer {
     nodes.forEach((n, i) => {
       const dim = (focus >= 0 && i !== focus && !near.has(i)) || (q && !match(n));
       g.globalAlpha = dim ? 0.18 : 1;
-      g.fillStyle = n.ext ? (extFill.get(n.col) ?? palette.get("gray") ?? accent) : (palette.get(n.color || (n.group >= 0 ? "default" : "")) ?? accent);
+      g.fillStyle = n.ext ? (extFill.get(n.col) ?? palette.get("gray") ?? accent) : isCustomColour(n.color) ? n.color : (palette.get(n.color || (n.group >= 0 ? "default" : "")) ?? accent);
       g.beginPath();
       g.arc(n.x, n.y, n.r, 0, Math.PI * 2);
       g.fill();
@@ -597,7 +597,11 @@ export function graphView(host: ViewHost): ViewRenderer {
   };
 
   const paintLegend = (p: Property | undefined) => {
-    const items = (p?.options ?? []).map((o) => h("span", { class: "graphv__key" }, h("i", { attrs: { "data-color": o.color || "default" } }), h("span", { text: o.name })));
+    const items = (p?.options ?? []).map((o) => {
+      const dot = h("i");
+      paintTint(dot, o.color, "default");
+      return h("span", { class: "graphv__key" }, dot, h("span", { text: o.name }));
+    });
     const ext = [...extNames].map(([col, name]) => h("span", { class: "graphv__key graphv__key--ext" }, h("i", { attrs: { "data-ext": col } }), h("span", { text: name || t("Untitled") })));
     legend.replaceChildren(...items, ...ext);
     assignExt();

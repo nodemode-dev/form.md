@@ -123,7 +123,20 @@ function linkExisting(view: EditorView, ctx: EditorCtx): void {
 }
 
 function setup(engine: Engine): void {
-  void engine;
+  const store = engine.collections;
+  for (const redo of [false, true]) {
+    const id = redo ? "db.redo" : "db.undo";
+    engine.commands.register({
+      id,
+      label: () => (redo ? t("Redo database edit") : t("Undo database edit")),
+      group: DATA,
+      description: redo ? "Reapplies the database edit most recently undone in this window. Needs a database on screen." : "Reverts the most recent database edit made in this window: a cell, an option, a view setting, a property, or rows added, moved or deleted. Needs a database on screen.",
+      mutates: true,
+      enabled: () => store.canUndo(redo),
+      run: () => store.undo(redo),
+    });
+    engine.keymap.register({ id, command: id, chords: redo ? ["mod+shift+z", "mod+y"] : ["mod+z"], scope: "view" });
+  }
   registerNodeView("database", (ctx) => (node) => new DatabaseBlockView(node, ctx));
   const types: ViewType[] = ["table", "board", "list", "gallery", "calendar", "timeline"];
   for (const type of types) {

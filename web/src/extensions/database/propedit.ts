@@ -51,6 +51,7 @@ export function openAddProperty(anchor: HTMLElement, ctx: DbCtx, after = "", onA
 }
 
 export function openPropertyEditor(anchor: HTMLElement, p0: Property, ctx: DbCtx): void {
+  let onClose = () => undefined as void;
   openPanel(
     anchor,
     (panel, close) => {
@@ -59,7 +60,7 @@ export function openPropertyEditor(anchor: HTMLElement, p0: Property, ctx: DbCtx
       let twoWay = !!p0.pair;
       let pairName = "";
       const body = h("div", { class: "prop-editor__body" });
-      const name = h("input", { class: "input input--sm", attrs: { type: "text", "aria-label": t("Property name") } });
+      const name = h("input", { class: "input input--sm", attrs: { type: "text", "aria-label": t("Property name"), "data-own-keys": "" } });
       name.value = p.name;
       const typeBtn = h("button", { class: "select-btn", attrs: { type: "button", "aria-haspopup": "menu" } });
       const paintType = () => typeBtn.replaceChildren(iconNode(TYPE_INFO[p.type].icon), h("span", { text: typeLabel(p.type) }), iconNode("chevron-down"));
@@ -372,9 +373,21 @@ export function openPropertyEditor(anchor: HTMLElement, p0: Property, ctx: DbCtx
       });
       name.addEventListener("keydown", (e) => {
         if (e.key === "Enter") save.click();
+        else if (e.key === "Escape") {
+          name.value = p0.name;
+          desc.value = p0.description ?? "";
+          close();
+        }
       });
+      onClose = () => {
+        const now = ctx.engine.collections.prop(ctx.colId, p0.id);
+        const n = name.value.trim() || p0.name;
+        const d = desc.value.trim();
+        if (save.disabled || !now || (n === p0.name && d === (p0.description ?? ""))) return;
+        void schemaOp(ctx, [{ op: "update", id: p0.id, prop: { ...now, name: n, description: d } }]).catch(() => undefined);
+      };
     },
-    { label: t("Edit property"), side: "bottom", align: "start" },
+    { label: t("Edit property"), side: "bottom", align: "start", onClose: () => onClose() },
   );
 }
 

@@ -657,7 +657,7 @@ func (s *Service) Query(ctx context.Context, p *policy.Principal, collectionID s
 			if g.skip(b.key, len(b.rows)) {
 				continue
 			}
-			gout := GroupOut{Key: b.key, Label: b.label, Color: b.color, Count: len(b.rows), Rows: []string{}, Hidden: hidden[b.key]}
+			gout := GroupOut{Key: b.key, Label: b.label, LabelKey: b.lk, LabelArg: b.la, Color: b.color, Count: len(b.rows), Rows: []string{}, Hidden: hidden[b.key]}
 			off, lim := 0, groupLimit
 			if in.GroupKey != nil && *in.GroupKey == b.key && (in.LaneKey == nil || *in.LaneKey == laneKey) {
 				off, lim = max(0, in.Offset), limit
@@ -687,7 +687,7 @@ func (s *Service) Query(ctx context.Context, p *policy.Principal, collectionID s
 			if in.LaneKey != nil && *in.LaneKey != lane.key {
 				continue
 			}
-			lo := LaneOut{Key: lane.key, Label: lane.label, Color: lane.color, Count: len(lane.rows), Hidden: hidden[lane.key]}
+			lo := LaneOut{Key: lane.key, Label: lane.label, LabelKey: lane.lk, LabelArg: lane.la, Color: lane.color, Count: len(lane.rows), Hidden: hidden[lane.key]}
 			lo.Groups = makeGroups(lane.rows, cfg.Group, lane.key)
 			res.Lanes = append(res.Lanes, lo)
 		}

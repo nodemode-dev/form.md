@@ -1,4 +1,5 @@
 import type { ChartResult, ChartSpec } from "../../../engine/types";
+import { isCustomColour, paintTint } from "../../../ui/dom";
 import { drawExtra, EXTRA_KINDS } from "./chartkinds";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -239,6 +240,8 @@ function val(s: Series, i: number): number {
 }
 
 function paintSwatch(e: SVGElement, s: Swatch): void {
+  if (isCustomColour(s.color) || e.dataset.color === "custom") paintTint(e, isCustomColour(s.color) ? s.color : null);
+  if (isCustomColour(s.color)) return void set(e, { "data-pal": null });
   set(e, { "data-color": s.color && s.color !== "default" ? s.color : null, "data-pal": s.color && s.color !== "default" ? null : String(s.pal % 10) });
 }
 

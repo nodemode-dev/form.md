@@ -10,7 +10,7 @@ import { computed } from "../props";
 import type { ViewHost, ViewRenderer } from "../surface";
 import { saveConfig } from "../toolbar";
 import { cardEditor, cardProps, editButton, groupSig, groupValue, makeCard, paintCard } from "./board";
-import { configKey, prefillFromFilter } from "./shared";
+import { configKey, folded, prefillFromFilter, toggleFold } from "./shared";
 
 type Kind = "list" | "gallery";
 
@@ -25,7 +25,7 @@ function itemsView(host: ViewHost, kind: Kind): ViewRenderer {
   let destroyed = false;
   let pendingTitle = "";
   let shown = host.inline ? 25 : 60;
-  const collapsed = new Set<string>();
+  const collapsed = folded(() => host.view(), "collapsed_groups");
 
   const view = (): CollectionView => host.view();
   const layout = () => view().config.layout ?? {};
@@ -170,8 +170,7 @@ function itemsView(host: ViewHost, kind: Kind): ViewRenderer {
     const head = target.closest<HTMLElement>(".items__ghead");
     if (head) {
       const k = head.closest<HTMLElement>(".items__group")?.dataset.group ?? "";
-      if (collapsed.has(k)) collapsed.delete(k);
-      else collapsed.add(k);
+      toggleFold(ctx, host.viewId, "collapsed_groups", k);
       paint();
       return;
     }

@@ -2,6 +2,22 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.70.0 · the 0.69.0 follow-ups (2026-12-18)
+
+| Part | Where |
+| --- | --- |
+| Undo for database edits | `web/src/engine/collections.ts` (`record`, `undo`, `recordSchema`), `web/src/extensions/database/index.ts` (`db.undo`, `db.redo`), `internal/collection/schemaops.go` (`restore`); web/HASHOUT_LOG.md and internal/HASHOUT_LOG.md #editing-followups-0-70 |
+| Group labels | `internal/collection/query.go` (`label_key`, `label_arg`), `web/src/engine/collections.ts` (`groupLabels`) |
+| Views | collapsed groups and lanes in `views/shared.ts`, the property name on close in `propedit.ts`, custom colours in `chartdraw.ts`, `graph.ts` and `internal/site/render.go` |
+| Tags | `web/src/engine/pages.ts` (`tagList`, `retag`) |
+
+- Start bundle: 271.5 KB gzip of 272 KB in 25 files, after the Trash view and the shared space dialog became lazy (271.9 KB in 24 files at 0.69.0). The budget is unchanged.
+- Strings: `35.json` in every language folder (9 keys, among them the files cell editor's six messages from 0.62.0).
+
+Still open from 0.69.0, not in this release: map pins cannot be dragged; the calendar has no list of undated items; Viewing moves the page up by one row; typing over a selected leaf block replaces it; the code language menu has no type-to-find; no Move to in menus; tabs cannot be renamed; the page menu's Style entry from the sidebar or the Library; nothing tried in WebKitGTK, on Windows or on Android.
+
+Found in 0.70.0, not fixed: date, number and true or false group labels are still English; Show pages tagged lists only loaded pages, so a tag carried only by rows lists none there; the database undo history is per window and ends with it; about 80 other window strings (the diagram view, extensions, What went wrong, a few settings) are missing from all 25 catalogs.
+
 ## v0.69.0 · editing sprint: tags, database views, pages (2026-12-17)
 
 | Part | Where |

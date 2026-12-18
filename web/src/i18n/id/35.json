@@ -1,0 +1,11 @@
+{
+  "No {name}": "Tanpa {name}",
+  "Undo database edit": "Urungkan suntingan basis data",
+  "Redo database edit": "Ulangi suntingan basis data",
+  "Uploading {index} of {total}: {name}": "Mengunggah {index} dari {total}: {name}",
+  "Skipped": "Dilewati",
+  "Added {name}": "{name} ditambahkan",
+  "Added {done} of {total} files": "{done} dari {total} file ditambahkan",
+  "Added {count} files, {skipped} skipped": "{count} file ditambahkan, {skipped} dilewati",
+  "Added {count} file|Added {count} files": "{count} file ditambahkan|{count} file ditambahkan"
+}

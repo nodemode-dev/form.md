@@ -1,0 +1,11 @@
+{
+  "No {name}": "{name} yok",
+  "Undo database edit": "Veritabanı değişikliğini geri al",
+  "Redo database edit": "Veritabanı değişikliğini yinele",
+  "Uploading {index} of {total}: {name}": "{index}/{total} yükleniyor: {name}",
+  "Skipped": "Atlandı",
+  "Added {name}": "{name} eklendi",
+  "Added {done} of {total} files": "{total} dosyadan {done} tanesi eklendi",
+  "Added {count} files, {skipped} skipped": "{count} dosya eklendi, {skipped} atlandı",
+  "Added {count} file|Added {count} files": "{count} dosya eklendi|{count} dosya eklendi"
+}

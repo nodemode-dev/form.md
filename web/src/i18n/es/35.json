@@ -1,0 +1,11 @@
+{
+  "No {name}": "Sin {name}",
+  "Undo database edit": "Deshacer cambio en la base de datos",
+  "Redo database edit": "Rehacer cambio en la base de datos",
+  "Uploading {index} of {total}: {name}": "Subiendo {index} de {total}: {name}",
+  "Skipped": "Omitido",
+  "Added {name}": "Se añadió {name}",
+  "Added {done} of {total} files": "Se añadieron {done} de {total} archivos",
+  "Added {count} files, {skipped} skipped": "Se añadieron {count} archivos, {skipped} omitidos",
+  "Added {count} file|Added {count} files": "Se añadió {count} archivo|Se añadieron {count} archivos"
+}

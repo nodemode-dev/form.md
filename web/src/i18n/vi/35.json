@@ -1,0 +1,11 @@
+{
+  "No {name}": "Không có {name}",
+  "Undo database edit": "Hoàn tác chỉnh sửa cơ sở dữ liệu",
+  "Redo database edit": "Làm lại chỉnh sửa cơ sở dữ liệu",
+  "Uploading {index} of {total}: {name}": "Đang tải lên {index}/{total}: {name}",
+  "Skipped": "Đã bỏ qua",
+  "Added {name}": "Đã thêm {name}",
+  "Added {done} of {total} files": "Đã thêm {done}/{total} tệp",
+  "Added {count} files, {skipped} skipped": "Đã thêm {count} tệp, bỏ qua {skipped}",
+  "Added {count} file|Added {count} files": "Đã thêm {count} tệp|Đã thêm {count} tệp"
+}

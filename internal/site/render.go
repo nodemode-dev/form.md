@@ -123,6 +123,52 @@ type scope struct {
 	wsStyle string
 	wsFonts string
 	fontRef string
+	colours map[string]bool
+	tints   string
+}
+
+func (sc *scope) optionColour(c string) string {
+	if optionColors[c] {
+		return ` data-oc="` + c + `"`
+	}
+	if len(c) != 7 || c[0] != '#' {
+		return ""
+	}
+	hex := strings.ToLower(c[1:])
+	for _, r := range hex {
+		if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
+			return ""
+		}
+	}
+	if sc.colours == nil {
+		sc.colours = map[string]bool{}
+	}
+	sc.colours[hex] = true
+	return ` data-oc="x` + hex + `"`
+}
+
+func (sc *scope) tintCSS() string {
+	if len(sc.colours) == 0 {
+		return ""
+	}
+	list := make([]string, 0, len(sc.colours))
+	for hex := range sc.colours {
+		list = append(list, hex)
+	}
+	sort.Strings(list)
+	var b strings.Builder
+	for _, hex := range list {
+		b.WriteString(`[data-oc="x` + hex + `"]{--oc:#` + hex + `}`)
+	}
+	return b.String()
+}
+
+func (sc *scope) csp() string {
+	if sc == nil || sc.tints == "" {
+		return siteCSP
+	}
+	sum := sha256.Sum256([]byte(sc.tints))
+	return strings.Replace(siteCSP, "style-src 'self'", "style-src 'self' 'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'", 1)
 }
 
 func (sc *scope) fontFor(id string) string {
@@ -347,10 +393,7 @@ func (s *Service) boardHTML(sc *scope, t *collection.PublicTable) string {
 	var b strings.Builder
 	b.WriteString(`<div class="site-board">`)
 	for _, g := range t.Groups {
-		color := ""
-		if optionColors[g.Color] {
-			color = ` data-oc="` + g.Color + `"`
-		}
+		color := sc.optionColour(g.Color)
 		b.WriteString(`<section class="site-board__col"` + color + `><header class="site-board__head"><span class="site-board__label">` + esc(g.Label) + `</span><span class="site-board__count">` + strconv.Itoa(g.Count) + `</span></header><div class="site-board__cards">`)
 		for _, i := range g.Rows {
 			if i >= 0 && i < len(t.Rows) {
@@ -466,6 +509,9 @@ func (s *Service) head(b *strings.Builder, sc *scope, title, desc, canonical, im
 		b.WriteString(`<meta name="twitter:card" content="summary">`)
 	}
 	b.WriteString(`<script>` + themeScript + `</script>`)
+	if sc.tints = sc.tintCSS(); sc.tints != "" {
+		b.WriteString(`<style>` + sc.tints + `</style>`)
+	}
 	if sc.export {
 		b.WriteString(`<style>` + strings.ReplaceAll(s.assets.cssText+s.fontsCSS(sc), "</style", "<\\/style") + `</style></head>`)
 		return
@@ -529,6 +575,8 @@ func (s *Service) renderPage(ctx context.Context, sc *scope, id string) (string,
 		if err != nil {
 			return "", err
 		}
+	} else if n.Kind == "collection" {
+		body = s.table(ctx, sc, id, "", false)
 	}
 	title := n.Title
 	if title == "" {
@@ -612,7 +660,7 @@ func (s *Service) renderPage(ctx context.Context, sc *scope, id string) (string,
 		}
 	}
 	if n.Kind == "collection" {
-		b.WriteString(s.table(ctx, sc, id, "", false))
+		b.WriteString(body)
 	} else {
 		b.WriteString(`<article class="doc-body">` + body + `</article>`)
 	}
@@ -668,9 +716,13 @@ func (s *Service) unlockToken(kind, id string, rev int64) string {
 }
 
 func writeHTML(w http.ResponseWriter, status int, body string) {
+	writePage(w, status, body, siteCSP)
+}
+
+func writePage(w http.ResponseWriter, status int, body, csp string) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
-	h.Set("Content-Security-Policy", siteCSP)
+	h.Set("Content-Security-Policy", csp)
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Frame-Options", "DENY")
 	w.WriteHeader(status)

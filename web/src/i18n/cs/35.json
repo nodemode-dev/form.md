@@ -1,0 +1,11 @@
+{
+  "No {name}": "Bez hodnoty: {name}",
+  "Undo database edit": "Vrátit úpravu databáze",
+  "Redo database edit": "Znovu provést úpravu databáze",
+  "Uploading {index} of {total}: {name}": "Nahrávání {index} z {total}: {name}",
+  "Skipped": "Přeskočeno",
+  "Added {name}": "Přidáno: {name}",
+  "Added {done} of {total} files": "Přidáno {done} z {total} souborů",
+  "Added {count} files, {skipped} skipped": "Přidáno souborů: {count}, přeskočeno: {skipped}",
+  "Added {count} file|Added {count} files": "Přidán {count} soubor|Přidáno souborů: {count}"
+}

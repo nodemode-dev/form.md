@@ -10,7 +10,7 @@ import { openPanel } from "../panel";
 import { asList, computed, formatCalc, OPTION_COLORS } from "../props";
 import type { ViewHost, ViewRenderer } from "../surface";
 import { openGroupPanel, orderedProps, saveConfig } from "../toolbar";
-import { configKey, prefillFromFilter } from "./shared";
+import { configKey, folded as foldedIn, prefillFromFilter, toggleFold } from "./shared";
 
 export function groupValue(p: Property, key: string, row: RowData | undefined, fromKey: string): unknown {
   switch (p.type) {
@@ -137,7 +137,7 @@ export function boardView(host: ViewHost): ViewRenderer {
   el.append(empty, lanesEl);
   let destroyed = false;
   let pendingTitle = "";
-  const collapsedLanes = new Set<string>();
+  const collapsedLanes = foldedIn(() => host.view(), "collapsed_lanes");
 
   const view = (): CollectionView => host.view();
   const groupProp = () => ctx.col().schema.find((p) => p.id === view().config.group?.prop);
@@ -416,8 +416,7 @@ export function boardView(host: ViewHost): ViewRenderer {
     const lanehead = target.closest<HTMLElement>(".board__lanehead");
     if (lanehead) {
       const k = lanehead.closest<HTMLElement>(".board__lane")?.dataset.lane ?? "";
-      if (collapsedLanes.has(k)) collapsedLanes.delete(k);
-      else collapsedLanes.add(k);
+      toggleFold(ctx, host.viewId, "collapsed_lanes", k);
       paint();
       return;
     }
@@ -679,6 +678,7 @@ export function boardView(host: ViewHost): ViewRenderer {
       }
       if (Object.keys(values).length) target.values = values;
       if (!target.before_id && !target.after_id && !target.values) return;
+      const prior = host.engine.collections.position(id, Object.keys(values));
       const fromG = session.findGroup(fromKey, fromLane);
       const toG = session.findGroup(toKey, toLane);
       if (fromG && toG) {
@@ -689,7 +689,7 @@ export function boardView(host: ViewHost): ViewRenderer {
         toG.count++;
         paint();
       }
-      void host.engine.collections.moveRow(ctx.colId, id, target).then(() => session.scheduleRefresh([id]), (err: unknown) => {
+      void host.engine.collections.moveRow(ctx.colId, id, target, prior).then(() => session.scheduleRefresh([id]), (err: unknown) => {
         host.engine.reportError(err);
         session.scheduleRefresh([]);
       });
