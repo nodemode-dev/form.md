@@ -40,7 +40,7 @@ Real failure modes, from the CHANGELOG, [[Releases]], the HASHOUT logs and the c
 | `make check` fails in the wiki check | A page names a `FORMMD_` variable, a command or a route that does not exist, or a link without a page | Fix the page; the check is `go run ./tools/wikicheck` |
 | `make build` fails on the bundle size | The JavaScript the first page loads passed 260 KB gzipped | Load the new code lazily; `tools/bundlecheck` reports the size |
 | CI fails the notices check | A shipped dependency has no entry in `NOTICES.md` | `go run ./tools/notices` (and `go run ./tools/notices desktop`) and commit the result |
-| `npm audit` fails in CI | A dependency has a published advisory (for example Vite 8.3.3) | Move the dependency to a fixed release, keep the range form, regenerate the notices |
+| `npm audit` fails in CI | A dependency has a published advisory (for example Vite 8.3.3, GHSA-p4f5-76q4-ffq7) | Move the dependency to a fixed release with `npm install --save-exact` in `web/`, then regenerate the notices |
 | `setup/build_android` stops | No Android SDK, no Rust target, or no FormSlot checkout | Set `ANDROID_SDK_ROOT`, `rustup target add aarch64-linux-android`, set `FORMSLOT_SRC` |
 
 ## Related
