@@ -11,7 +11,7 @@ import { tagColorFor, focusTitleSoon } from "./tree";
 import { mountEditor } from "../extensions/blocks";
 import { mountDiscussion } from "./discussion";
 import { mountModeSwitch } from "./mode-switch";
-import { setTemplate } from "./page-actions";
+import { choosePageIcon, setTemplate } from "./page-actions";
 import { type DatabaseViews, databaseViews, loadDatabase } from "../extensions/database/load";
 import type { RowPropsHandle } from "../extensions/database/rowprops";
 import type { DatabaseHandle } from "../extensions/database/surface";
@@ -215,7 +215,9 @@ export function mountPageView(engine: Engine): void {
     const d = state.get("detail");
     return d && d.id === r.id ? d : null;
   };
+  const viewing = (p: Page) => p.kind !== "collection" && editor.current() === p.id && editor.canEdit() && editor.editMode() !== "edit";
   const writable = (p: Page) => {
+    if (viewing(p)) return false;
     const d = state.get("detail");
     if (d && d.id === p.id) return d.can_write;
     return engine.can(p.id, "content");
@@ -385,6 +387,7 @@ export function mountPageView(engine: Engine): void {
       discussion.show(p.id);
     }
     const w = writable(p);
+    rowProps?.lock(viewing(p));
     setAttr(view, "data-readonly", w ? null : "true");
     title.readOnly = !w;
     desc.readOnly = !w;
@@ -405,6 +408,7 @@ export function mountPageView(engine: Engine): void {
     adders.hidden = addIcon.hidden && addCover.hidden && addDesc.hidden && addComment.hidden;
     desc.hidden = !showDesc;
     coverActions.hidden = !w;
+    setAttr(cover, "aria-hidden", w ? null : "true");
     tplBanner.hidden = !p.is_template;
     if (p.is_template) {
       setText(tplText, p.row ? t("You are editing a database template. New pages made from it start with these properties and this content.") : t("This page is a template. Using it makes a copy with the same content."));
@@ -466,16 +470,7 @@ export function mountPageView(engine: Engine): void {
 
   const chooseIcon = (anchor: HTMLElement) => {
     const p = current();
-    if (!p || !writable(p)) return;
-    void import("./pickers").then(({ openIconPicker }) =>
-      openIconPicker(engine, anchor, {
-        current: p.icon,
-        upload: { purpose: "icon", page_id: p.id },
-        allowRemove: !!p.icon,
-        onPick: (ref) => pages.edit(p.id, { icon: ref }, false),
-        onRemove: () => pages.edit(p.id, { icon: "" }, false),
-      }),
-    );
+    if (p && writable(p)) choosePageIcon(engine, anchor, p.id);
   };
   const chooseCover = (anchor: HTMLElement) => {
     const p = current();
@@ -672,6 +667,8 @@ export function mountPageView(engine: Engine): void {
   });
   state.watch("detail", paint);
   state.watch("me", paint);
+  editor.onMode(() => paint());
+  editor.onShown(() => paint());
   pages.subscribe((c) => {
     const p = current();
     if (!p) return;

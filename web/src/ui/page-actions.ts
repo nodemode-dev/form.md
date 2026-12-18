@@ -20,13 +20,15 @@ function openHistory(engine: Engine, id: string): void {
   void import("./history-dialog").then((m) => m.openHistory(engine, id), engine.reportError);
 }
 
-export async function setTemplate(engine: Engine, id: string, on: boolean): Promise<void> {
+export async function setTemplate(engine: Engine, id: string, on: boolean): Promise<boolean> {
   try {
     const r = await engine.api.http.patch<{ page: Page }>(`/api/pages/${encodeURIComponent(id)}`, { is_template: on });
     if (r?.page) engine.pages.upsert(r.page);
     toast({ id: "template", tone: "success", message: on ? t("Saved as a template. Find it under Templates in the sidebar.") : t("This page is a normal page again.") });
+    return true;
   } catch (e) {
     engine.reportError(e);
+    return false;
   }
 }
 
@@ -39,6 +41,11 @@ export function prefetchPageDialogs(): void {
 export interface PageMenuHandlers {
   addInside: () => void;
   trash: () => void;
+  icon?: () => void;
+}
+
+export function choosePageIcon(engine: Engine, anchor: HTMLElement, id: string): void {
+  void import("./pickers").then((m) => m.pickPageIcon(engine, anchor, id), engine.reportError);
 }
 
 export function pageLink(id: string): string {
@@ -103,6 +110,7 @@ export function pageMenu(engine: Engine, id: string, handlers: PageMenuHandlers)
         );
       },
     });
+  if (handlers.icon && engine.can(id, "content")) entries.push({ label: p.icon ? t("Change icon") : t("Add icon"), icon: "shape", run: handlers.icon });
   if (engine.can(id, "content") && p.kind !== "collection") {
     entries.push({
       label: t("Style"),
