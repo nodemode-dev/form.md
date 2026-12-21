@@ -132,7 +132,10 @@ web/
     │   ├── workspace-settings.ts    workspace settings and the new-workspace dialog
     │   ├── admin.ts                 instance settings: general, sign-in, email, users, workspaces, about
     │   ├── settings-entry.ts        the settings chunk: mounts the account, workspace and instance dialogs
-    │   ├── dialog.ts                tabbed, simple, confirm and typed-confirm dialogs, overlay binding
+    │   ├── dialog.ts                simple, confirm and typed-confirm dialogs
+    │   ├── settings-dialog.ts       the tabbed settings window and its overlay binding
+    │   ├── wired.ts                 its floating rail, the wire to the window, folding, moving
+    │   ├── menubar-keys.ts          the own menubar by keyboard and hover
     │   ├── menu.ts                  anchored menus and menu buttons
     │   ├── form.ts                  form controls, status line, busy state
     │   ├── list.ts                  keyed list reconcile
@@ -2943,4 +2946,47 @@ No {name}, Undo database edit and Redo database edit, and the six messages of th
 
 ### How it was checked
 A server from this tree with a fresh data folder, driven in headless Chrome (Python Playwright, de-DE): the server's keys on checkbox and select groups; the table's German group labels; a collapsed table group and a collapsed board lane read back after a reload; Mod+Z and Shift+Mod+Z on a view setting, a cleared cell, a new row and its restore, a property rename and a deleted property with its values, each read back from the API; the rename saved by a click elsewhere and dropped by Escape; a chart bar, a graph legend dot and a published board column in a custom colour with the page's CSP intact; a tag carried only by a row in the sidebar; the Trash view from its lazy chunk. The cell undo ran with the CPU throttled 4x while a mutation observer counted removed rows and groups: 0.
+
+## v0.71.0 · the family's window {#family-window-0-71}
+
+### src/ui/settings-dialog.ts, wired.ts, styles/panels.css · Settings as two joined panels
+- refers-to: src/ui/settings-dialog.ts :: `tabbedDialog`, `overlayDialog`; src/ui/wired.ts :: `wireRail`; src/ui/dialog.ts :: `shell`, `controller`; src/styles/panels.css :: `.dialog--lg`, `.dialog__rail`, `.dialog__wire`, `.dialog__port`
+- kind: feature
+- logged: v0.71.0 · 2026-12-21
+
+Account, workspace and instance settings share one window, so all three got the family's look: the tabs float in a panel of their own to the left, and a line runs from the chosen tab to a port under the window's head. The rail, wire and port are children of the window, so moving it moves them without a redraw. The path is measured with `offsetTop` and friends, not client rects, so the interface size (page zoom) does not shift it, and it is written only when it changed. Tabs still switch pages, where FormShot scrolls one long page: several admin pages ask the server when they open, and drawing them all at once would ask for everything. The window's place is in `formmd.dialogSpots`, the folded rail in `formmd.prefsRailCollapsed`. Under 900 px the rail shows icons; under 768 px the tabs are the row they were. `tabbedDialog` and `overlayDialog` moved out of `dialog.ts`, which is in the start bundle, into the settings chunk: 270.9 of 272 KB, with this release in it.
+
+### src/ui/menubar-keys.ts, titlebar.ts · the own menubar by keyboard
+- refers-to: src/ui/menubar-keys.ts :: `bindMenubar`; src/ui/titlebar.ts :: `fillMenus`; src/styles/shell.css :: `[data-mnemonics]`
+- kind: feature
+- logged: v0.71.0 · 2026-12-21
+
+FormVis's rules: Alt alone goes to the bar, Alt and a letter or F10 opens a menu, Left and Right walk the menus, letters jump to a row, and with one menu open the pointer opens its neighbour. Alt used with the mouse or another key does nothing. The keys Alt+N and Alt+Up and Down stay form.md's own: no menu begins with N. Not on a Mac, where the menus are the system's.
+
+### src/ui/shell-extras.ts, index.html, styles/shell.css · the sidebar's seam
+- refers-to: src/ui/shell-extras.ts :: `mountResize`; index.html `sb-seam`; src/styles/shell.css :: `.sidebar__seam`
+- kind: feature
+- logged: v0.71.0 · 2026-12-21
+
+The sidebar could be dragged and reset; it now also folds when dragged under 120 px (keeping its width for next time), has the family's arrow on its edge, and takes Home, End, Enter and Shift with the arrows. Limits stay 220 to 480 px: the row of buttons in its head does not fit in the family's 180. The arrow is in index.html so it is there at the first paint.
+
+### src/dock-tour.ts, dock-adapter.ts, extensions/harness/index.ts · the tour once
+- refers-to: src/dock-tour.ts; src/dock-adapter.ts :: `firstRun`, `tour`; src/extensions/harness/index.ts `dock.tour`; src/ui/preferences.ts :: `dockGroup`
+- kind: fix
+- logged: v0.71.0 · 2026-12-21
+
+The dock module marks its tour as seen only when it ends, so a window closed in the middle showed it again. `formmd.dockTour` is set when the tour starts. Whoever finished the tour before keeps the module's own mark and does not see it again. Preferences, Agent dock, shows it again on request.
+
+### src/engine/prefs.ts, ui/theme/tokens.css, ui/preferences.ts · the family's 26 themes
+- refers-to: src/engine/prefs.ts :: `DARK_THEMES`, `LIGHT_THEMES`; src/ui/theme/tokens.css `coal`, `cocoa`, `daylight`; src/ui/preferences.ts :: `DARK_LABEL`, `LIGHT_LABEL`
+- kind: feature
+- logged: v0.71.0 · 2026-12-21
+
+Three were missing. `graphite` and `light` were taken here by other colours, and a saved id must not change what it means, so the family's Graphite is `coal`, its Light is `daylight` and Cocoa is `cocoa`. The names follow the colours: the old `graphite` is GitHub Dark, `night` is NodeMode Dark, and form.md's own `light` reads Warm light. The family's come first in its order, form.md's own Dark, Warm light and light High contrast after them.
+
+### src/i18n/*/36.json · strings
+- kind: i18n
+- logged: v0.71.0 · 2026-12-21
+
+Nine strings in each of the 25 languages, by hand.
 

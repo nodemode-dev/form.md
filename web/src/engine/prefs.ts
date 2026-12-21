@@ -17,9 +17,9 @@ export interface ServerLook extends Look {
   mode: ThemePref;
 }
 
-export const DARK_THEMES = ["formdark", "dark", "studio", "night", "graphite", "midnight", "forest", "ember", "violet", "slate", "mono", "ocean", "rose", "terminal", "amoled", "dusk", "fjord", "aurora", "contrast"] as const;
+export const DARK_THEMES = ["formdark", "studio", "night", "graphite", "midnight", "forest", "ember", "violet", "slate", "mono", "ocean", "rose", "terminal", "contrast", "amoled", "coal", "dusk", "fjord", "aurora", "cocoa", "dark"] as const;
 export const OLED_THEMES: readonly string[] = ["amoled", "formdark"];
-export const LIGHT_THEMES = ["light", "paper", "sand", "sage", "mist", "blossom", "contrast"] as const;
+export const LIGHT_THEMES = ["daylight", "sand", "paper", "mist", "sage", "blossom", "light", "contrast"] as const;
 export const ACCENTS = ["#ff7a59", "#f97316", "#ef4444", "#ec4899", "#a855f7", "#6366f1", "#3b82f6", "#14b8a6", "#22c55e", "#eab308"] as const;
 export const DENSITIES: readonly Density[] = ["compact", "standard", "comfortable"];
 export const CONTRASTS: readonly ContrastPref[] = ["auto", "standard", "high"];

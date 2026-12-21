@@ -183,16 +183,44 @@
 }
 
 .dialog--lg {
-  inline-size: min(860px, calc(100vw - var(--space-8)));
-  block-size: min(640px, 82vh);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  inline-size: min(760px, calc(100vw - 280px));
+  block-size: min(680px, 86vh);
   max-block-size: none;
-  inset-block-start: 9vh;
+  inset-block-start: 7vh;
+  inset-inline: 248px 0;
+  overflow: visible;
+}
+
+.dialog--lg .dialog__head {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.dialog--lg .dialog__foot {
+  padding-block: var(--space-2);
 }
 
 .dialog__layout {
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
   min-block-size: 0;
+}
+
+.dialog__rail {
+  position: absolute;
+  inset-block-start: 0;
+  right: calc(100% + 28px);
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-2);
+  inline-size: 232px;
+  max-block-size: 100%;
+  padding: var(--space-2);
+  background: var(--sheet);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
 }
 
 .dialog__nav {
@@ -201,24 +229,24 @@
   row-gap: 2px;
   min-block-size: 0;
   overflow: auto;
-  padding: var(--space-3) var(--space-2);
-  background: var(--surface);
-  border-inline-end: 1px solid var(--border);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
 }
 
 .dialog__tab {
   display: grid;
   grid-template-columns: var(--icon) minmax(0, 1fr);
   align-items: center;
-  column-gap: var(--space-2);
-  min-block-size: var(--row);
-  padding: 0 var(--space-2);
+  column-gap: var(--space-3);
+  min-block-size: 40px;
+  padding: 0 var(--space-3);
   font-size: var(--text-sm);
   text-align: start;
   color: var(--text-muted);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -228,13 +256,105 @@
 }
 
 .dialog__tab[aria-selected="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.dialog__fold {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-self: flex-end;
+  inline-size: var(--control);
+  block-size: var(--control);
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.dialog__fold:hover {
   color: var(--text);
-  background: var(--active);
+  background: var(--hover);
+}
+
+.is-rail-folded .dialog__fold {
+  align-self: center;
+  transform: rotate(180deg);
+}
+
+.is-rail-folded .dialog__rail {
+  inline-size: 60px;
+}
+
+.is-rail-folded .dialog__tab {
+  grid-template-columns: var(--icon);
+  justify-content: center;
+  min-block-size: 44px;
+  padding: 0;
+}
+
+.is-rail-folded .dialog__tab > span {
+  display: none;
+}
+
+.dialog__wire {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  z-index: var(--z-base);
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.dialog__wire path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dialog__wire-shade {
+  stroke: var(--scrim);
+  stroke-width: 6px;
+  transform: translateY(3px);
+}
+
+.dialog__wire-line {
+  stroke: var(--text-muted);
+  stroke-width: 2px;
+}
+
+.dialog__port {
+  position: absolute;
+  inset-block-start: -7px;
+  left: -7px;
+  z-index: var(--z-raised);
+  display: grid;
+  place-items: center;
+  inline-size: 14px;
+  block-size: 14px;
+  background: var(--sheet);
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.dialog__port::after {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  background: var(--text-muted);
+  border-radius: 50%;
 }
 
 .dialog__panels {
   min-block-size: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar) transparent;
 }
@@ -579,25 +699,72 @@
   background: var(--success);
 }
 
+@media (max-width: 899px) {
+  .dialog--lg {
+    inline-size: calc(100vw - 120px);
+    inset-inline: 88px 0;
+  }
+
+  .dialog__rail {
+    inline-size: 60px;
+  }
+
+  .dialog__tab {
+    grid-template-columns: var(--icon);
+    justify-content: center;
+    min-block-size: 44px;
+    padding: 0;
+  }
+
+  .dialog__tab > span,
+  .dialog__fold {
+    display: none;
+  }
+}
+
 @media (max-width: 767px) {
   .dialog--lg {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     inset-block-start: 0;
+    inset-inline: 0;
     inline-size: 100vw;
     block-size: 100dvh;
     border-radius: 0;
+    translate: none !important;
   }
 
-  .dialog__layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+  .dialog__rail,
+  .is-rail-folded .dialog__rail {
+    position: static;
+    inline-size: auto;
+    min-inline-size: 0;
+    padding: 0;
+    border-block-end: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .dialog__wire,
+  .dialog__port {
+    display: none;
   }
 
   .dialog__nav {
     grid-auto-flow: column;
     grid-auto-columns: max-content;
     overflow-x: auto;
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--border);
+    padding: var(--space-2);
+  }
+
+  .dialog__tab,
+  .is-rail-folded .dialog__tab {
+    grid-template-columns: var(--icon) minmax(0, 1fr);
+    padding: 0 var(--space-3);
+  }
+
+  .dialog__tab > span,
+  .is-rail-folded .dialog__tab > span {
+    display: block;
   }
 
   .dialog__panel {

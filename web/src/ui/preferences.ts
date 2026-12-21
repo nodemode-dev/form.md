@@ -17,8 +17,10 @@ const DARK_LABEL: Record<string, () => string> = {
   formdark: () => "FORM-DARK",
   dark: () => t("Dark"),
   studio: () => t("Studio"),
-  night: () => t("Night"),
-  graphite: () => t("Graphite"),
+  night: () => "NodeMode Dark",
+  graphite: () => "GitHub Dark",
+  coal: () => t("Graphite"),
+  cocoa: () => t("Cocoa"),
   midnight: () => t("Midnight"),
   forest: () => t("Forest"),
   ember: () => t("Ember"),
@@ -36,7 +38,8 @@ const DARK_LABEL: Record<string, () => string> = {
 };
 
 const LIGHT_LABEL: Record<string, () => string> = {
-  light: () => t("Light"),
+  daylight: () => t("Light"),
+  light: () => t("Warm light"),
   paper: () => t("Paper"),
   sand: () => t("Sand"),
   sage: () => t("Sage"),
@@ -107,7 +110,7 @@ function themeGrid(kind: "dark" | "light", label: string, labels: Record<string,
     const name = labels[id]?.() ?? id;
     return h(
       "button",
-      { class: "theme-pick", attrs: { type: "button", role: "radio", "data-v": id, "aria-label": name } },
+      { class: "theme-pick", attrs: { type: "button", role: "radio", "data-v": id, "aria-label": name, title: name } },
       h("span", { class: "theme-pick__ring" }, h("span", { class: "theme-swatch", attrs: { [`data-${kind}`]: id } })),
       h("span", { class: "theme-pick__name", attrs: { "aria-hidden": "true" }, text: name }),
     );
@@ -464,6 +467,14 @@ function desktopGroup(engine: Engine): { el: HTMLElement; refresh(): void } {
   };
 }
 
+function dockGroup(engine: Engine): HTMLElement {
+  const again = button(t("Show agent dock tour again"));
+  again.addEventListener("click", () => engine.commands.run("dock.tour"));
+  const el = group(t("Agent dock"), row(t("Tour"), again, t("The tour shows by itself only the first time you open the panel.")));
+  el.hidden = document.documentElement.dataset.harness === "off";
+  return el;
+}
+
 export function preferencesTab(engine: Engine): Tab {
   return {
     id: "preferences",
@@ -473,7 +484,7 @@ export function preferencesTab(engine: Engine): Tab {
       const appearance = appearanceGroup(engine);
       const language = languageGroup(engine);
       const app = desktopGroup(engine);
-      panel.append(h("div", { class: "prefs" }, appearance.el, language.el, writingGroup(), privacyGroup(engine), app.el));
+      panel.append(h("div", { class: "prefs" }, appearance.el, language.el, writingGroup(), privacyGroup(engine), dockGroup(engine), app.el));
       return () => {
         appearance.refresh();
         language.refresh();

@@ -41,6 +41,17 @@ function setup(engine: Engine): void {
       run: () => void dock().then((d) => d.toggle(), fail),
     }),
     commands.register({
+      id: "dock.tour",
+      label: () => t("Show agent dock tour again"),
+      group: GROUP,
+      description: "Closes Settings, opens the terminal panel and starts its short tour from the first step.",
+      mutates: false,
+      run: () => {
+        state.set("overlay", null);
+        void dock().then((d) => d.tour(), fail);
+      },
+    }),
+    commands.register({
       id: "dock.newTerminal",
       label: () => t("New terminal"),
       group: GROUP,
