@@ -2,6 +2,27 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.71.0
+
+The Form family's window, and an MCP server that answers even when form.md is closed.
+
+### New
+
+- Settings is two joined panels: the tabs float beside the window with a line to the chosen one. Drag the window by its top and it remembers its place; fold the tabs to icons; Up, Down, Home and End move between them.
+- The menus in form.md's own titlebar work from the keyboard: Alt goes to the bar, Alt and a letter or F10 opens a menu, and the arrows move through it and to the next one. With a menu open, pointing at another opens it.
+- An arrow on the sidebar's edge folds and unfolds it, and dragging the edge far to the left folds it too. Home, End and Enter work on the edge.
+- Light, Graphite and Cocoa join the themes, so all 26 of the Form family's are here. form.md's own Dark, Warm light (before: Light) and light High contrast stay, at the end of the lists. The old Graphite is now called GitHub Dark and Night is NodeMode Dark; their colours did not change.
+- `form-md run mcp`, the same words in every Form app. `--check` prints the app, its version and the number of tools. `--save-token` keeps your API token in this computer's password store, so it no longer has to stand in a settings file; `--forget-token` takes it out.
+
+### Fixed
+
+- The MCP server answers its first message and lists its tools when form.md is closed or no token is set, instead of looking broken. A tool that needs your pages says what is missing.
+- The MCP server finds the open app when it runs on another port than 8750.
+- The terminal panel shows its tour the first time only, also when you close the app in the middle of it. Preferences, Agent dock, shows it again.
+- The theme, the widths and the other settings of the window are kept when the app starts on another port.
+
+Not tried for this version: Windows, macOS, Android and the packaged apps.
+
 ## 0.70.0
 
 The follow-ups 0.69.0 left open: database edits can be undone, the group names the server makes are in your language, and collapsed groups, renamed properties, row tags and custom colours stay where you put them.
