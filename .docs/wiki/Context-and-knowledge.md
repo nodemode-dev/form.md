@@ -58,7 +58,7 @@ env = { FORMMD_MCP_URL = "https://notes.example.com", FORMMD_MCP_TOKEN = "fmd_..
 
 **Cursor:** `.cursor/mcp.json` like `examples/agents/cursor.mcp.json`, plus a rule in `.cursor/rules/` that tells the agent to take a pack first (this repo ships one).
 
-**Anything that starts a command:** `form-md mcp` reads one JSON-RPC message per line on standard input, forwards it to `FORMMD_MCP_URL` (default `http://127.0.0.1:8750`) with `FORMMD_MCP_TOKEN`, and writes each answer as one line. `--url` and `--token` override the variables. A refused token or an unreachable server comes back as a JSON-RPC error.
+**Anything that starts a command:** `form-md run mcp` (or `form-md mcp`) reads one JSON-RPC message per line on standard input, forwards it to `FORMMD_MCP_URL` (default: the open form.md app, else `http://127.0.0.1:8750`) with `FORMMD_MCP_TOKEN` or the token saved with `--save-token`, and writes each answer as one line. `--url` and `--token` override the variables. It answers the first message and the lists by itself when form.md is not running; a tool call then, or with a refused token, comes back as a JSON-RPC error.
 
 ## Changing the policy
 

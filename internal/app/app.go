@@ -12,6 +12,7 @@ import (
 
 	"github.com/nodemode-ai/form.md/internal/config"
 	"github.com/nodemode-ai/form.md/internal/httpx"
+	"github.com/nodemode-ai/form.md/internal/startup"
 	"github.com/nodemode-ai/form.md/internal/store"
 )
 
@@ -126,6 +127,11 @@ func Run(ctx context.Context, d *Deps, modules []Module) error {
 	if d.Config.Desktop() {
 		fmt.Printf("%s%s\n", config.WindowKeyLine, d.Config.DesktopKey)
 		fmt.Printf("form-md desktop ready http://%s\n", ln.Addr())
+		forget, err := startup.KeepAddress(d.Config.DataDir, "http://"+ln.Addr().String())
+		if err != nil {
+			d.Log.Warn("the address for form-md mcp was not written", "err", err)
+		}
+		defer forget()
 	}
 
 	select {

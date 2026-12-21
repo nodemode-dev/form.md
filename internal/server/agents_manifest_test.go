@@ -31,6 +31,39 @@ type manifestMCP struct {
 	ReadOnly      []string `json:"read_only"`
 	ApprovalGated []string `json:"approval_gated"`
 	Transports    []string `json:"transports"`
+
+	Launch *manifestLaunch `json:"launch,omitempty"`
+}
+
+type manifestLaunch struct {
+	Binary string   `json:"binary"`
+	Args   []string `json:"args"`
+}
+
+func bundledLaunch(t *testing.T, root string) *manifestLaunch {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(root, "src-tauri", "tauri.conf.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var conf struct {
+		Bundle struct {
+			ExternalBin []string `json:"externalBin"`
+		} `json:"bundle"`
+	}
+	if err := json.Unmarshal(raw, &conf); err != nil {
+		t.Fatal(err)
+	}
+	code, err := os.ReadFile(filepath.Join(root, "cmd", "form-md", "main.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bin := range conf.Bundle.ExternalBin {
+		if filepath.Base(bin) == "form-md-server" && bytes.Contains(code, []byte(`cmd == "run" && args[1] == "mcp"`)) {
+			return &manifestLaunch{Binary: filepath.Base(bin), Args: []string{"run", "mcp"}}
+		}
+	}
+	return nil
 }
 
 type agentManifest struct {
@@ -112,6 +145,7 @@ func TestAgentManifest(t *testing.T) {
 		Dock:       dock,
 		Extensions: map[string]string{"host_api": formext.API},
 	}
+	m.MCP.Launch = bundledLaunch(t, root)
 	want, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		t.Fatal(err)

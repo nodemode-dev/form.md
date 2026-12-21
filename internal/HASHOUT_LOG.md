@@ -24,7 +24,8 @@ form.md/
 │       ├── main.go                  subcommands (serve, version, help), wiring, exit codes
 │       ├── cli.go                   form-md cli list|describe|run: the open window's command catalogue over REST
 │       ├── sync.go                  form-md sync status|now|off|keep|on: cloud sync without a browser
-│       └── bridge.go                form-md mcp: stdio to Streamable HTTP bridge for command-based MCP clients
+│       ├── token.go                 the bridge's token in the computer's password store, and the open app's address
+│       └── bridge.go                form-md run mcp: stdio to Streamable HTTP bridge for command-based MCP clients
 ├── internal/
 │   ├── HASHOUT_LOG.md               this file
 │   ├── admin/
@@ -3006,3 +3007,28 @@ Deleting a property removes it from the schema but leaves its values in the rows
 - logged: v0.70.0 · 2026-12-18
 
 A board column took its colour only from a preset name (`data-oc`), so a `#rrggbb` option showed the default colour. The site's CSP allows only `style-src 'self'`, so the colour cannot go in a style attribute. A custom colour is written as `data-oc="x<hex>"` and remembered on the request's scope; the head then carries one `<style>` with a `--oc` rule per colour, and the response's CSP adds that block's sha256 to `style-src`, so nothing else inline is allowed. For this the database page's table is rendered before the head, as a document's body already was. Responses without custom colours keep the fixed policy; an exported site has no CSP and keeps the block as is.
+
+## v0.71.0 · one MCP command {#mcp-run-0-71}
+
+### cmd/form-md/bridge.go, token.go; internal/mcp/offline.go · the bridge answers for itself
+- refers-to: cmd/form-md/bridge.go :: `bridge`, `checkMCP`, `forward`; cmd/form-md/token.go :: `keptToken`, `saveToken`, `forgetToken`, `runningBase`; internal/mcp/offline.go :: `Offline`, `offlineMethods`; cmd/form-md/main.go; form-md; form-md.bat
+- kind: fix
+- logged: v0.71.0 · 2026-12-21
+
+`run mcp`, `mcp` and `--mcp` are one command, the same in every Form app. The bridge only forwarded, so a client that started it while form.md was closed, or without a token, had its `initialize` refused and showed the server as broken. `Offline` builds the real MCP server over stand-ins for the window, the family apps and the agent runs, and answers only the methods in `offlineMethods`, none of which reads a page; the lists are therefore the server's own and cannot drift. When a server answers with a token, its answer is used; its own answer is the fallback when there is no token or no server. A tool call without a token says how to get one. The bridge no longer starts a server for the first message or a list, only for a call.
+
+The app keeps no API token it could hand over: the window's session is held in memory and personal tokens are stored as hashes. Making one without asking would give every program on the computer write access, so the person saves one: `--save-token` reads it from standard input (never from the command line, which other programs can see) into the computer's password store under service `formmd`, one entry for this computer and one per remote address, so a token never goes to another server. go-keyring and wincred are MIT, godbus/dbus is BSD 2-Clause; all are plain Go, so the build stays without cgo.
+
+### internal/startup/address.go · which port the open app is on
+- refers-to: internal/startup/address.go :: `KeepAddress`, `RunningAddress`; internal/app/app.go :: `Run`
+- kind: fix
+- logged: v0.71.0 · 2026-12-21
+
+The desktop app takes another port when 8750 is in use, and the bridge then asked the wrong one. In desktop mode the server writes `desktop.address` in its data folder with its process id, when that process began and its address, and removes it on the way out. A file left by a crash is ignored: the process must be alive and have begun at that time, and the address must be this computer's.
+
+### agents/manifest.json · how to start it
+- refers-to: internal/server/agents_manifest_test.go
+- kind: feature
+- logged: v0.71.0 · 2026-12-21
+
+`mcp.launch` names the installed app's program and `["run", "mcp"]`, written by the same test that writes the tool list.
