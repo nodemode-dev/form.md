@@ -2,6 +2,19 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.71.0 · the family's window and one MCP command (2026-12-21)
+
+| Part | Where |
+| --- | --- |
+| MCP | `cmd/form-md/bridge.go`, `token.go`, `internal/mcp/offline.go`, `internal/startup/address.go`; internal/HASHOUT_LOG.md #mcp-run-0-71 |
+| Window | `web/src/ui/settings-dialog.ts`, `wired.ts`, `menubar-keys.ts`, `shell-extras.ts`, `web/src/dock-tour.ts`, the themes in `tokens.css` and `engine/prefs.ts`; web/HASHOUT_LOG.md #family-window-0-71 |
+| Shell | `src-tauri/src/window_store.rs`; src-tauri/HASHOUT_LOG.md #window-store-0-71 |
+
+- Start bundle: 270.9 KB gzip of 272 KB in 25 files, after the tabbed settings window moved out of `dialog.ts`.
+- Strings: `36.json` in every language folder (9 keys).
+
+Keys for AI providers and connections stay in the instance's own encrypted store, not the computer's password store: a form.md server can have many people and no desktop session, and its data folder is backed up and synced as a whole.
+
 ## v0.70.0 · the 0.69.0 follow-ups (2026-12-18)
 
 | Part | Where |

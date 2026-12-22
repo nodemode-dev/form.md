@@ -1,6 +1,7 @@
 import type { Engine } from "../engine";
 import { t } from "../engine/i18n";
 import { type MenuEntry, openMenu } from "./menu";
+import { bindMenubar } from "./menubar-keys";
 
 type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
 type Edge = "North" | "South" | "East" | "West" | "NorthEast" | "NorthWest" | "SouthEast" | "SouthWest";
@@ -57,19 +58,17 @@ function entries(engine: Engine, menu: Menu): MenuEntry[] {
 }
 
 function fillMenus(engine: Engine, bar: HTMLElement): void {
-  for (const menu of menus()) {
+  const made = menus().map((menu) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "titlebar__menu";
     button.setAttribute("aria-haspopup", "menu");
     button.setAttribute("aria-expanded", "false");
     button.textContent = menu.label();
-    button.addEventListener("click", () => {
-      if (button.getAttribute("aria-expanded") === "true") return;
-      openMenu(button, entries(engine, menu), { side: "bottom", align: "start", label: menu.label() });
-    });
     bar.append(button);
-  }
+    return { button, open: () => openMenu(button, entries(engine, menu), { side: "bottom", align: "start", label: menu.label() }) };
+  });
+  bindMenubar(made, engine.platform.mac);
 }
 
 async function syncMax(button: HTMLButtonElement | null): Promise<void> {

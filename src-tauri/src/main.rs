@@ -9,6 +9,7 @@ mod reveal;
 mod system_wayland;
 mod titlebar;
 mod ui_scale;
+mod window_store;
 #[cfg(windows)]
 mod win_job;
 
@@ -185,6 +186,7 @@ fn open_main(handle: &AppHandle, port: u16, key: &str) -> tauri::Result<()> {
         .background_color(reveal::BACKGROUND)
         .decorations(titlebar::decorated(handle))
         .initialization_script(titlebar::script(handle))
+        .initialization_script(window_store::script(handle, &format!("http://127.0.0.1:{port}")))
         .disable_drag_drop_handler()
         .on_navigation(move |url| {
             if is_local(url, port) || url.scheme() == "about" || url.scheme() == "blob" || url.scheme() == "data" {
@@ -408,7 +410,8 @@ fn main() {
             ui_scale::ui_scale_get,
             ui_scale::ui_scale_set,
             titlebar::titlebar_get,
-            titlebar::titlebar_set
+            titlebar::titlebar_set,
+            window_store::window_store_set
         ])
         .setup(|app| {
             #[cfg(target_os = "linux")]

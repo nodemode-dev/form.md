@@ -21,7 +21,7 @@ var (
 	routeRef   = regexp.MustCompile("`(?:GET |POST |PUT |PATCH |DELETE )?(/(?:api|mcp|oauth|offline|files|healthz)[A-Za-z0-9_./{}-]*)`")
 	quoted     = regexp.MustCompile(`"([a-z-]+)"`)
 	notAnEnv   = map[string]bool{"FORMMD_": true}
-	extraWords = map[string]bool{"serve": true, "keygen": true, "help": true, "version": true, "reset-owner": true}
+	extraWords = map[string]bool{"serve": true, "run": true, "keygen": true, "help": true, "version": true, "reset-owner": true}
 )
 
 func main() {

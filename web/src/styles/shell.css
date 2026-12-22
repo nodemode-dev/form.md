@@ -74,8 +74,13 @@
 }
 
 .titlebar__menu:hover,
+.titlebar__menu:focus-visible,
 .titlebar__menu[aria-expanded="true"] {
   background-color: var(--hover);
+}
+
+:root[data-mnemonics] .titlebar__menu::first-letter {
+  text-decoration: underline;
 }
 
 .titlebar__title {
@@ -330,6 +335,53 @@
 
 .sidebar__resize:focus-visible {
   outline: none;
+}
+
+.sidebar__seam {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: var(--sidebar-w);
+  z-index: var(--z-raised);
+  display: grid;
+  place-items: center;
+  inline-size: 14px;
+  block-size: 56px;
+  margin-block-start: -28px;
+  padding: 0;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-inline-start: 0;
+  border-start-end-radius: var(--radius-sm);
+  border-end-end-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: inset-inline-start var(--dur) var(--ease);
+}
+
+.sidebar__seam:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.sidebar__seam svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root[data-sidebar="collapsed"] .sidebar__seam {
+  inset-inline-start: 0;
+}
+
+:root[data-sidebar="collapsed"] .sidebar__seam svg {
+  transform: rotate(180deg);
+}
+
+:root[data-resizing] .sidebar__seam {
+  transition: none;
+}
+
+:root[data-focus] .sidebar__seam {
+  display: none;
 }
 
 :root[data-desktop] .user-chip {
@@ -809,6 +861,7 @@
   }
 
   .sidebar__resize,
+  .sidebar__seam,
   .topbar__nav,
   .topbar__edited,
   .topbar__presence,

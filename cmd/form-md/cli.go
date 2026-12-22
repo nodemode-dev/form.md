@@ -29,12 +29,15 @@ Uses `+bridgeURLEnv+` (default http://127.0.0.1:8750) and `+bridgeTokenEnv+` (a 
 func cliCall(method, path string, body any) (map[string]any, error) {
 	base := strings.TrimRight(os.Getenv(bridgeURLEnv), "/")
 	if base == "" {
-		base = "http://127.0.0.1:8750"
+		base = runningBase()
 	}
 	base = strings.TrimSuffix(base, "/mcp")
 	token := os.Getenv(bridgeTokenEnv)
 	if token == "" {
-		return nil, fmt.Errorf("set %s to a personal API token (Account settings, API tokens)", bridgeTokenEnv)
+		token = keptToken(base)
+	}
+	if token == "" {
+		return nil, fmt.Errorf("no token: %s", tokenHelp)
 	}
 	var rd io.Reader
 	if body != nil {

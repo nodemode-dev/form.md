@@ -14,6 +14,7 @@ import { focusTitleSoon } from "./tree";
 const WIDTH_KEY = "formmd.sidebarWidth";
 const MIN_WIDTH = 220;
 const MAX_WIDTH = 480;
+const FOLD_WIDTH = 120;
 
 interface Person {
   id: string;
@@ -61,7 +62,19 @@ function mountHistory(engine: Engine): void {
   paint();
 }
 
-function mountResize(): void {
+function mountResize(engine: Engine): void {
+  const { state } = engine;
+  const seam = ref("sb-seam");
+  state.watch(
+    "sidebar",
+    (v) => {
+      const name = v === "collapsed" ? t("Show sidebar") : t("Hide sidebar");
+      setAttr(seam, "aria-label", name);
+      setAttr(seam, "title", name);
+      setAttr(seam, "aria-expanded", String(v !== "collapsed"));
+    },
+    { immediate: true },
+  );
   const root = document.documentElement;
   const sidebar = byId("sidebar");
   const handle = ref("sb-resize");
@@ -83,11 +96,18 @@ function mountResize(): void {
     if (e.button !== 0) return;
     e.preventDefault();
     const left = sidebar.getBoundingClientRect().left;
-    let width = clamp(sidebar.getBoundingClientRect().width);
+    const from = clamp(sidebar.getBoundingClientRect().width);
+    let width = from;
     let frame = 0;
     handle.setPointerCapture(e.pointerId);
     setAttr(root, "data-resizing", "");
     const move = (ev: PointerEvent) => {
+      if (ev.clientX - left < FOLD_WIDTH) {
+        width = from;
+        end();
+        state.set("sidebar", "collapsed");
+        return;
+      }
       width = clamp(ev.clientX - left);
       if (!frame) frame = requestAnimationFrame(() => ((frame = 0), apply(width)));
     };
@@ -109,11 +129,17 @@ function mountResize(): void {
     save(null);
   });
   handle.addEventListener("keydown", (e) => {
-    const step = e.key === "ArrowLeft" ? -16 : e.key === "ArrowRight" ? 16 : 0;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      apply(null);
+      save(null);
+      return;
+    }
+    const step = { ArrowLeft: -8, ArrowRight: 8, Home: -MAX_WIDTH, End: MAX_WIDTH }[e.key];
     if (!step) return;
     e.preventDefault();
     const set = Number.parseFloat(root.style.getPropertyValue("--sidebar-w"));
-    const w = clamp((Number.isFinite(set) ? set : sidebar.getBoundingClientRect().width) + step);
+    const w = clamp((Number.isFinite(set) ? set : sidebar.getBoundingClientRect().width) + step * (e.shiftKey ? 4 : 1));
     apply(w);
     save(w);
   });
@@ -169,7 +195,7 @@ function mountSidebarExtras(engine: Engine): void {
   link("sb-home", () => engine.navigate({ name: "home" }));
   link("sb-library", () => engine.navigate({ name: "library", view: "recent" }));
   ref("sb-settings").addEventListener("click", () => commands.run(commands.get("prefs.open") ? "prefs.open" : "account.open"));
-  mountResize();
+  mountResize(engine);
 }
 
 function mountCrumbSiblings(engine: Engine): void {

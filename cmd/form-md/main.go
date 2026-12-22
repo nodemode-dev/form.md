@@ -36,6 +36,9 @@ func run(args []string) int {
 	if len(args) > 0 {
 		cmd = args[0]
 	}
+	if len(args) > 1 && cmd == "run" && args[1] == "mcp" {
+		cmd, args = "mcp", args[1:]
+	}
 	switch cmd {
 	case "serve":
 		return serve()
@@ -44,7 +47,7 @@ func run(args []string) int {
 		return 0
 	case "keygen", "encrypt", "backup", "restore", "doctor", "admin", "sync":
 		return tool(cmd, args[1:])
-	case "mcp":
+	case "mcp", "--mcp":
 		return bridge(args[1:])
 	case "cli":
 		return cli(args[1:])
@@ -194,7 +197,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  sync on FOLDER        sync this data directory through a Google Drive, iCloud Drive or other synced folder (server stopped); the passphrase is read from FORMMD_SYNC_PASSPHRASE or asked for")
 	fmt.Fprintln(w, "  keygen                print a new at-rest encryption key")
 	fmt.Fprintln(w, "  encrypt               encrypt a plain data directory with FORMMD_KEY_FILE (server stopped)")
-	fmt.Fprintln(w, "  mcp                   bridge MCP between standard input and output and a form.md server, for Codex and other clients that start a command; a server on this computer that is not running is started")
+	fmt.Fprintln(w, "  run mcp               MCP on standard input and output, for Codex and other clients that start a command: lists its tools on its own and hands calls to a form.md server; a server on this computer that is not running is started. --check prints one line of JSON; --save-token and --forget-token keep a personal API token in this computer's password store. mcp and --mcp do the same")
 	fmt.Fprintln(w, "  cli list|describe|run  the command catalogue of the open window: list [text], describe ID, run ID key=value ...")
 	fmt.Fprintln(w, "  where PROGRAM         print where Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity or Ollama is (claude, codex, opencode, grok, cursor, antigravity, ollama), found the way the server finds it")
 	fmt.Fprintln(w, "  version               print the version")

@@ -18,7 +18,7 @@ usage: ./form-md [command] [options]
   release              build every server release target into release/ (same as ./build_app --all)
   serve                run the built binary (bin/form-md serve) on 127.0.0.1:8750
   claude [args]        Claude Code in this terminal with form.md's MCP tools attached (needs FORMMD_MCP_TOKEN)
-  mcp                  the MCP server over stdio for agents that start a command (Codex, Claude Desktop); starts the local server when it is not running
+  run mcp [--check]    the MCP server over stdio for agents that start a command (Codex, Claude Desktop); lists its tools on its own and starts the local server when a tool needs it; --save-token keeps your API token in this computer's password store; mcp and --mcp do the same
   agents install       register form.md with Claude Code and print where the Codex, Cursor, Antigravity and Grok configs go (needs FORMMD_MCP_TOKEN)
   agents manifest [--check]  write agents/manifest.json from the MCP server's own tool list, or check that it is current
   cli list|describe|run  the command catalogue of the open window: list [text], describe ID, run ID key=value ...
@@ -41,6 +41,7 @@ agent_path() {
 
 cmd="${1:-boot}"
 [ $# -gt 0 ] && shift
+if [ "$cmd ${1:-}" = "run mcp" ]; then cmd=mcp; shift; fi
 case "$cmd" in
   boot|dev) ;;
   install) exec ./form-md_oc_install "$@" ;;
@@ -72,7 +73,7 @@ case "$cmd" in
     claude_bin="$(agent_path claude)" || { printf '[form-md] Claude Code is not installed: https://claude.com/claude-code\n' >&2; exit 1; }
     [ -n "${FORMMD_MCP_TOKEN:-}" ] || { printf '[form-md] set FORMMD_MCP_TOKEN to a personal API token (Account settings, API tokens), or use the terminal panel inside form.md, which signs in for you\n' >&2; exit 1; }
     exec "$claude_bin" --mcp-config "{\"mcpServers\":{\"form-md\":{\"type\":\"stdio\",\"command\":\"$PWD/form-md\",\"args\":[\"mcp\"]}}}" --allowedTools mcp__form-md "$@" ;;
-  mcp) binary mcp "$@" ;;
+  mcp|--mcp) binary run mcp "$@" ;;
   cli) binary cli "$@" ;;
   doctor|backup|restore|admin|keygen|encrypt|version) binary "$cmd" "$@" ;;
   agents)

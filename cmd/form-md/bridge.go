@@ -17,7 +17,10 @@ import (
 	"sync"
 	"time"
 
+	formmd "github.com/nodemode-ai/form.md"
+	"github.com/nodemode-ai/form.md/internal/app"
 	"github.com/nodemode-ai/form.md/internal/claudecode"
+	"github.com/nodemode-ai/form.md/internal/mcp"
 	"github.com/nodemode-ai/form.md/internal/nowindow"
 )
 
@@ -116,12 +119,19 @@ func launchServer(endpoint string) bool {
 func bridge(args []string) int {
 	fl := flag.NewFlagSet("mcp", flag.ContinueOnError)
 	base := fl.String("url", os.Getenv(bridgeURLEnv), "form.md address, for example https://notes.example.com (default "+bridgeURLEnv+" or http://127.0.0.1:8750)")
-	token := fl.String("token", os.Getenv(bridgeTokenEnv), "personal API token (default "+bridgeTokenEnv+")")
+	token := fl.String("token", os.Getenv(bridgeTokenEnv), "personal API token (default "+bridgeTokenEnv+", then the one --save-token kept)")
+	check := fl.Bool("check", false, "print the server's name, version and number of tools as one line of JSON, then stop")
+	save := fl.Bool("save-token", false, "read a personal API token from standard input and keep it in this computer's password store")
+	forget := fl.Bool("forget-token", false, "take the kept token out of this computer's password store")
 	if err := fl.Parse(args); err != nil {
 		return 2
 	}
+	alone := mcp.Offline(mcp.Deps{Skill: formmd.ContextSkill(), Version: app.Version})
+	if *check {
+		return checkMCP(alone)
+	}
 	if *base == "" {
-		*base = "http://127.0.0.1:8750"
+		*base = runningBase()
 	}
 	u, err := url.Parse(strings.TrimRight(*base, "/"))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
@@ -132,8 +142,17 @@ func bridge(args []string) int {
 		u.Path += "/mcp"
 	}
 	endpoint := u.String()
+	if *save {
+		return saveToken(endpoint)
+	}
+	if *forget {
+		return forgetToken(endpoint)
+	}
 	if *token == "" {
-		fmt.Fprintln(os.Stderr, "form-md mcp: no token; set "+bridgeTokenEnv+" or pass --token, or every call will be refused")
+		*token = keptToken(endpoint)
+	}
+	if *token == "" {
+		fmt.Fprintln(os.Stderr, "form-md mcp: no token, so the tools are listed and calls are refused; "+tokenHelp)
 	}
 	client := &http.Client{Timeout: 2 * time.Minute}
 	out := &bridgeOut{w: bufio.NewWriter(os.Stdout)}
@@ -150,7 +169,7 @@ func bridge(args []string) int {
 				wg.Add(1)
 				go func(msg []byte) {
 					defer func() { <-slots; wg.Done() }()
-					forward(client, endpoint, *token, msg, out)
+					forward(client, endpoint, *token, msg, out, alone)
 				}(bytes.Clone(msg))
 			}
 		}
@@ -165,7 +184,28 @@ func bridge(args []string) int {
 	return 0
 }
 
-func forward(client *http.Client, endpoint, token string, msg []byte, out *bridgeOut) {
+func checkMCP(alone func([]byte) []byte) int {
+	var hello struct {
+		Result struct {
+			ServerInfo struct{ Name, Version string } `json:"serverInfo"`
+		} `json:"result"`
+	}
+	var listed struct {
+		Result struct {
+			Tools []json.RawMessage `json:"tools"`
+		} `json:"result"`
+	}
+	_ = json.Unmarshal(alone([]byte(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}`)), &hello)
+	_ = json.Unmarshal(alone([]byte(`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`)), &listed)
+	line, _ := json.Marshal(map[string]any{"app": hello.Result.ServerInfo.Name, "version": hello.Result.ServerInfo.Version, "tools": len(listed.Result.Tools), "transports": []string{"stdio", "http"}})
+	fmt.Println(string(line))
+	if len(listed.Result.Tools) == 0 {
+		return 1
+	}
+	return 0
+}
+
+func forward(client *http.Client, endpoint, token string, msg []byte, out *bridgeOut, alone func([]byte) []byte) {
 	var req struct {
 		ID     json.RawMessage `json:"id"`
 		Method string          `json:"method"`
@@ -178,6 +218,15 @@ func forward(client *http.Client, endpoint, token string, msg []byte, out *bridg
 	if err := json.Unmarshal(msg, &req); err != nil {
 		b, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": nil, "error": map[string]any{"code": -32700, "message": "not a JSON-RPC message"}})
 		out.line(b)
+		return
+	}
+	own := alone(msg)
+	if token == "" {
+		if own != nil {
+			out.line(own)
+		} else {
+			out.fail(req.ID, -32603, "form.md needs a token: "+tokenHelp)
+		}
 		return
 	}
 	hr, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(msg))
@@ -204,7 +253,11 @@ func forward(client *http.Client, endpoint, token string, msg []byte, out *bridg
 		}
 	}
 	resp, err := client.Do(hr)
-	if err != nil && autostart(endpoint) {
+	if err != nil && own != nil {
+		out.line(own)
+		return
+	}
+	if err != nil && len(req.ID) > 0 && autostart(endpoint) {
 		if body, e := hr.GetBody(); e == nil {
 			hr.Body = body
 			resp, err = client.Do(hr)

@@ -3,6 +3,7 @@ import type { DockAdapter, DockAgentStatus, DockChannel, DockChatEngine, DockCha
 import { onAndroid } from "./android";
 import { Dock } from "./dock/dock";
 import { ollamaTab, providersTab, termuxTab } from "./dock-tabs";
+import { firstDockTour, markDockTour } from "./dock-tour";
 import type { Engine } from "./engine";
 import { ApiError, request, stream } from "./engine/api";
 import { formatRelative } from "./engine/format";
@@ -34,6 +35,7 @@ export interface AgentDock {
   chat(): Promise<void>;
   adopt(): Promise<void>;
   install(kind: string): Promise<void>;
+  tour(): Promise<void>;
   isOpen(): boolean;
 }
 
@@ -419,6 +421,7 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
       offline: "form.md did not answer. Check that it is still running, then try again.",
       oldEngine: "This form.md cannot run Claude Code in a tab.",
       programMissing: "{program} is not installed on the computer form.md runs on yet. Install it there with one click, or run the command below; it asks you to sign in the first time.",
+      tourClose: "Skip",
       tourPanelTitle: "This is the terminal panel",
       tourPanelBody: "This panel holds terminals, Claude Code and a chat with Claude Code, all on the computer form.md runs on. It stays out of the way until you open it.",
       tourMissingTitle: "Claude Code is not installed yet",
@@ -431,6 +434,7 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
       canDockRight: () => window.innerWidth >= 768,
     },
     isDockChord: () => false,
+    firstRun: firstDockTour,
     chordLabel: () => engine.keymap.chordFor("dock.toggle")?.join("+") ?? "",
     tabs: () => ({ builtin: kinds, own: ownTabs }),
     classes: { iconButton: "icon-btn", button: "btn btn--sm", primaryButton: "btn--primary", input: "input", select: "select", note: "muted" },
@@ -510,6 +514,11 @@ export async function mountDock(engine: Engine): Promise<AgentDock> {
     install: async (kind) => {
       if (!made.isOpen()) made.toggle(true, "none");
       await made.install(kind);
+    },
+    tour: async () => {
+      markDockTour();
+      if (!made.isOpen()) made.toggle(true, "none");
+      await made.guide();
     },
     isOpen: () => made.isOpen(),
   };

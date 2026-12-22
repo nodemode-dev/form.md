@@ -22,7 +22,9 @@ The one-page map of how agents reach form.md: the MCP server and its tools, the 
 | Transport | Where | Who uses it |
 | --- | --- | --- |
 | HTTP | `/mcp` on the server, with an OAuth token or a personal API token | Any client that speaks MCP over HTTP; the terminal panel's tabs |
-| stdio | `form-md mcp` (the binary) or `./form-md mcp` (the launcher, which starts the local server when it is not running) | Codex, Claude Desktop and other clients that start a command |
+| stdio | `./form-md run mcp` in a checkout, or `form-md run mcp` (the binary; the installed app's is `form-md-server run mcp`). `mcp` and `--mcp` mean the same | Codex, Claude Desktop and other clients that start a command |
+
+`form-md run mcp` answers the first message and lists its tools without a running form.md. A tool that reads or changes your pages needs form.md open and a personal API token: `form-md run mcp --save-token` puts the token you paste in this computer's password store, `--forget-token` takes it out, and `FORMMD_MCP_TOKEN` or `--token` go before it. `form-md run mcp --check` prints the app, its version and the number of tools, then stops.
 
 ## Connecting the agent programs
 

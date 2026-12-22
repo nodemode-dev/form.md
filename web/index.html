@@ -78,7 +78,7 @@
             <button class="sb-item" type="button" data-ref="sb-extensions" aria-haspopup="menu" aria-expanded="false">
               <span class="sb-icon"><i data-icon="puzzle"></i></span><span class="sb-label">Extensions</span>
             </button>
-            <button class="sb-item" type="button" data-ref="sb-settings">
+            <button class="sb-item" type="button" data-ref="sb-settings" aria-haspopup="dialog">
               <span class="sb-icon"><i data-icon="settings"></i></span><span class="sb-label">Settings</span>
             </button>
             <button class="sb-item" type="button" data-command="shell.showShortcuts">
@@ -93,6 +93,7 @@
         </div>
         <div class="sidebar__resize" data-ref="sb-resize" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" aria-valuemin="220" aria-valuemax="480" tabindex="0"></div>
       </aside>
+      <button class="sidebar__seam" type="button" data-ref="sb-seam" data-command="shell.toggleSidebar" aria-controls="sidebar" aria-label="Hide sidebar"><i data-icon="chevron-left"></i></button>
       <div class="drawer-scrim" aria-hidden="true"></div>
       <main class="sheet" id="sheet">
         <header class="topbar" data-ref="topbar">

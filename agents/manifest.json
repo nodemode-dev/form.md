@@ -65,7 +65,14 @@
     "transports": [
       "http",
       "stdio"
-    ]
+    ],
+    "launch": {
+      "binary": "form-md-server",
+      "args": [
+        "run",
+        "mcp"
+      ]
+    }
   },
   "skills": [
     {
