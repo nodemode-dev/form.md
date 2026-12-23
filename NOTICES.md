@@ -107,7 +107,7 @@ FormSlot ships only in the Android app, as its own program (`lib/arm64-v8a/libfo
 | delaunator | 5.1.0 | ISC |
 | dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
 | entities | 8.1.0 | BSD-2-Clause |
-| es-toolkit | 1.52.0 | MIT |
+| es-toolkit | 1.53.2 | MIT |
 | fastdom | 1.0.12 | MIT |
 | github.com/beevik/etree | v1.7.0 | BSD-2-Clause |
 | github.com/coder/websocket | v1.8.15 | ISC |
@@ -3356,7 +3356,7 @@ THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRE
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## es-toolkit 1.52.0
+## es-toolkit 1.53.2
 
 ```text
 --- LICENSE ---
