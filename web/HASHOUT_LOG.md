@@ -136,6 +136,7 @@ web/
     │   ├── settings-dialog.ts       the tabbed settings window and its overlay binding
     │   ├── wired.ts                 its floating rail, the wire to the window, folding, moving
     │   ├── menubar-keys.ts          the own menubar by keyboard and hover
+    │   ├── browser-menu.ts          hides the browser's right-click menu except where text is typed (family module)
     │   ├── menu.ts                  anchored menus and menu buttons
     │   ├── form.ts                  form controls, status line, busy state
     │   ├── list.ts                  keyed list reconcile
@@ -2989,4 +2990,15 @@ Three were missing. `graphite` and `light` were taken here by other colours, and
 - logged: v0.71.0 · 2026-12-21
 
 Nine strings in each of the 25 languages, by hand.
+
+## v0.71.1 · right-click and recordings {#right-click-0-71-1}
+
+### src/ui/browser-menu.ts, main.ts · no browser menu on right-click
+- refers-to: src/ui/browser-menu.ts :: `hideBrowserMenu`, `keepsBrowserMenu` (family module, never edited here); src/main.ts
+- kind: fix
+- logged: v0.71.1 · 2026-12-23
+
+The window is a web page, so a right-click opened the web view's own menu (Back, Refresh, Save as, Print). One listener on the document hides it, in the bubble phase, so form.md's own menus run first and are not affected. It stays only where text is typed: `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those types are listed out. The page's text is contenteditable and keeps it, with spelling. The terminal keeps it because xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste. Android is skipped: a long press selects text there and no browser menu exists.
+
+A public form (`/form/...`) is drawn by the same `main.ts` but belongs to the visitor, so it is left out, as are published pages (`src/site/`) and the demos. Frames are pages of their own. The diagram renderer is never on screen; web embeds, demos, extension panels and PDF files are sandboxed or on another address, out of the page's reach, and keep what the browser gives them.
 

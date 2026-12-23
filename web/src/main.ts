@@ -27,8 +27,10 @@ import { toast } from "./ui/toast";
 import { mountTopbar } from "./ui/topbar";
 import { mountTree } from "./ui/tree";
 import { wipeLocalData } from "./engine/doc/docs";
+import { hideBrowserMenu } from "./ui/browser-menu";
 import { bootScale, syncScale } from "./ui/ui-scale";
 
+if (!location.pathname.startsWith("/form/")) hideBrowserMenu();
 bootScale();
 void syncScale();
 

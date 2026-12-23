@@ -236,3 +236,12 @@ Contract C4. The main window is built with `decorations(false)` on Linux and Win
 - logged: v0.71.0 · 2026-12-21
 
 localStorage belongs to an address, port included. When 8750 is taken the server uses another port, and the window came up with the default theme and widths and showed the dock's tour again. The shell keeps the settings named in `KEPT` in `window-store.json` in its config folder and puts them back before the page's first script. Only those keys: the page also keeps rows not yet sent to the server in localStorage, and an old copy of them must never come back.
+
+## v0.71.1 · right-click and recordings {#right-click-0-71-1}
+
+### src-tauri/splash/index.html · no browser menu on the splash
+- refers-to: src-tauri/splash/index.html `contextmenu`
+- kind: fix
+- logged: v0.71.1 · 2026-12-23
+
+The splash is a page of its own, without the client's scripts, so it hides the web view's right-click menu with one line. The main window's rule is in web/HASHOUT_LOG.md #right-click-0-71-1.
