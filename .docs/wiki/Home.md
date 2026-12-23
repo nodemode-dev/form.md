@@ -6,7 +6,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## At a glance
 
-**Current version:** v0.71.0 · every version is on [[Releases]]
+**Current version:** v0.71.1 · every version is on [[Releases]]
 
 | | |
 |---|---|
@@ -67,6 +67,7 @@ For the person using form.md: [[User-Manual]], then [[Manual-Workspace]] · [[Ma
 
 ## What's new
 
+- **v0.71.1** is a small fix release: right-clicking the window no longer opens the browser's menu, and a meeting recording is no longer lost by a refresh or a closed window.
 - **v0.71.0** brings the Form family's window: Settings as two joined panels, menus by keyboard, an arrow on the sidebar's edge, the terminal panel's tour once, and all 26 family themes; and `form-md run mcp`, which answers agents even when form.md is closed and can keep your token in the computer's password store.
 - **v0.70.0** finishes the 0.69.0 follow-ups: database edits undo and redo with Mod+Z, Shift+Mod+Z and the Edit menu; group labels such as "No Status", Checked and To do show in your language; collapsed groups and board lanes stay collapsed; a property rename saves when you click away; the sidebar's Tags list includes tags only database rows carry; custom option colours show in charts, the graph view and published boards.
 - **v0.69.0** makes what looks editable editable: tag colours that stay (tags only database rows carried lost theirs), renaming a tag everywhere, custom colours for tags and options, hiding a view's "No ..." group, board columns renamed, recoloured, added and dragged, list and gallery items edited on the card, Escape that cancels a cell edit, Replace, Rename and Edit link on pictures, files, link cards and embeds, links whose address can be changed, a read-only Viewing mode, tabs that reorder, and workspace templates that can be edited again.

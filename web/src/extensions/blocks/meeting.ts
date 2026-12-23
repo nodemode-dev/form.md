@@ -6,6 +6,7 @@ import { t } from "../../engine/i18n";
 import { h, setAttr, setText } from "../../ui/dom";
 import { iconNode } from "../../ui/icons";
 import { type MenuEntry, openMenu } from "../../ui/menu";
+import { holdPageWhile } from "../../ui/reload-guard";
 import { toast } from "../../ui/toast";
 import type { EditorCtx } from "./context";
 import { markdownReady, parseMarkdownSlice } from "./markdown";
@@ -109,6 +110,10 @@ interface Job {
 }
 
 const jobs = new Map<string, Job>();
+
+export const recordingUnsaved = (): boolean => [...jobs.values()].some((job) => job.recorder !== null || job.busy || job.blobs.length > 0);
+
+holdPageWhile(recordingUnsaved);
 
 function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -262,6 +267,7 @@ class MeetingView implements NodeView {
   private async process(): Promise<void> {
     const job = this.job();
     if (!job || !job.blobs.length) {
+      if (job) job.busy = false;
       this.set({ state: "failed" });
       return;
     }

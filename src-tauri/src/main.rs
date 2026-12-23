@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod browser_menu;
+mod close_guard;
 #[cfg(target_os = "linux")]
 mod desktop_entry;
 mod engine_start;
@@ -187,6 +189,7 @@ fn open_main(handle: &AppHandle, port: u16, key: &str) -> tauri::Result<()> {
         .decorations(titlebar::decorated(handle))
         .initialization_script(titlebar::script(handle))
         .initialization_script(window_store::script(handle, &format!("http://127.0.0.1:{port}")))
+        .initialization_script_for_all_frames(browser_menu::FRAMES)
         .disable_drag_drop_handler()
         .on_navigation(move |url| {
             if is_local(url, port) || url.scheme() == "about" || url.scheme() == "blob" || url.scheme() == "data" {
@@ -397,10 +400,13 @@ fn main() {
             stopped: Arc::new(AtomicBool::new(false)),
             quitting: AtomicBool::new(false),
         })
+        .manage(close_guard::CloseGuard::default())
         .on_menu_event(menu::handle)
-        .on_page_load(|webview, _| {
+        .on_window_event(close_guard::on_event)
+        .on_page_load(|webview, load| {
             if webview.label() == "main" {
                 ui_scale::apply(webview);
+                close_guard::on_load(webview, load);
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -411,7 +417,8 @@ fn main() {
             ui_scale::ui_scale_set,
             titlebar::titlebar_get,
             titlebar::titlebar_set,
-            window_store::window_store_set
+            window_store::window_store_set,
+            close_guard::close_guard
         ])
         .setup(|app| {
             #[cfg(target_os = "linux")]

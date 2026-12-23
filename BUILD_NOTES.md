@@ -2,6 +2,17 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.71.1 · right-click and recordings (2026-12-23)
+
+| Part | Where |
+| --- | --- |
+| Right-click | `web/src/ui/browser-menu.ts` for the page, `src-tauri/src/browser_menu.rs` for the frames it cannot reach, one line in `src-tauri/splash/index.html`; web/HASHOUT_LOG.md and src-tauri/HASHOUT_LOG.md #right-click-0-71-1 |
+| Recordings | `web/src/extensions/blocks/meeting.ts` (`recordingUnsaved`), `web/src/ui/reload-guard.ts`, `web/src/ui/close-guard.ts`, `src-tauri/src/close_guard.rs`, the Quit and Reload items in `src-tauri/src/menu.rs` |
+
+- `browser-menu.ts`, `reload-guard.ts` and `browser_menu.rs` are the Form family's and stay the same in every app: change them everywhere or nowhere.
+- Start bundle: 0.4 KB gzip more than v0.71.0.
+- Strings: `37.json` in every language folder (2 keys).
+
 ## v0.71.0 · the family's window and one MCP command (2026-12-21)
 
 | Part | Where |

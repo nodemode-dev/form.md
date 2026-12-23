@@ -2,6 +2,15 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.71.1
+
+A small fix release.
+
+### Fixed
+
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). Text fields, the page's text and the terminal keep Cut, Copy and Paste, and form.md's own right-click menus work as before. In the desktop app the same holds inside an extension's panel, a demo and an embedded web page.
+- A meeting recording is no longer lost by a refresh or a closed window. Until its transcript is in the page, F5, Ctrl+R, Alt+Left (Cmd+R and Cmd+[ on a Mac) and a mouse's Back button do not touch the page, and closing the window asks first. On a Mac, Quit in the form.md menu asks too.
+
 ## 0.71.0
 
 The Form family's window, and an MCP server that answers even when form.md is closed.

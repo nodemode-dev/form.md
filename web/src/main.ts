@@ -4,6 +4,7 @@ import { createClient } from "./engine/client";
 import { plural, resolveLang, setLang, t } from "./engine/i18n";
 import account from "./extensions/account";
 import blocks from "./extensions/blocks";
+import { recordingUnsaved } from "./extensions/blocks/meeting";
 import database from "./extensions/database";
 import { loadDatabase } from "./extensions/database/load";
 import formext from "./extensions/formext/load";
@@ -27,8 +28,10 @@ import { toast } from "./ui/toast";
 import { mountTopbar } from "./ui/topbar";
 import { mountTree } from "./ui/tree";
 import { wipeLocalData } from "./engine/doc/docs";
+import { hideBrowserMenu } from "./ui/browser-menu";
 import { bootScale, syncScale } from "./ui/ui-scale";
 
+if (!location.pathname.startsWith("/form/")) hideBrowserMenu();
 bootScale();
 void syncScale();
 
@@ -154,6 +157,7 @@ async function start(): Promise<void> {
     if (document.documentElement.dataset.titlebar === "menus") {
       void import("./android").then((a) => a.acceptIncoming((files) => void import("./ui/transfer-dialog").then((m) => m.openImport(live, { workspaceId: live.state.get("workspaceId"), files }), live.reportError)), live.reportError);
     }
+    if ("__TAURI_INTERNALS__" in window) void import("./ui/close-guard").then((m) => m.guardClose(recordingUnsaved), live.reportError);
     mountRoutes(engine);
     mountSession(engine);
     mountTree(engine);
