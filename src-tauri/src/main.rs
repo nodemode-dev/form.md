@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod browser_menu;
 mod close_guard;
 #[cfg(target_os = "linux")]
 mod desktop_entry;
@@ -188,6 +189,7 @@ fn open_main(handle: &AppHandle, port: u16, key: &str) -> tauri::Result<()> {
         .decorations(titlebar::decorated(handle))
         .initialization_script(titlebar::script(handle))
         .initialization_script(window_store::script(handle, &format!("http://127.0.0.1:{port}")))
+        .initialization_script_for_all_frames(browser_menu::FRAMES)
         .disable_drag_drop_handler()
         .on_navigation(move |url| {
             if is_local(url, port) || url.scheme() == "about" || url.scheme() == "blob" || url.scheme() == "data" {

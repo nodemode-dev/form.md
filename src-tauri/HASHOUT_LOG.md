@@ -24,6 +24,7 @@ src-tauri/
 └── src/
     ├── main.rs                  starts the server, waits for its ready line, opens the window, stops the server on quit
     ├── window_store.rs          a copy of the window's own settings, for a start on another port
+    ├── browser_menu.rs          hides the browser's right-click menu inside frames (family module)
     ├── close_guard.rs           holds the window's close until the page has answered
     └── menu.rs                  the macOS menubar and its command, zoom, reload, notices and quit items
 ```
@@ -246,6 +247,13 @@ localStorage belongs to an address, port included. When 8750 is taken the server
 - logged: v0.71.1 · 2026-12-23
 
 The splash is a page of its own, without the client's scripts, so it hides the web view's right-click menu with one line. The main window's rule is in web/HASHOUT_LOG.md #right-click-0-71-1.
+
+### src-tauri/src/browser_menu.rs, main.rs · no browser menu inside frames
+- refers-to: src-tauri/src/browser_menu.rs :: `FRAMES` (family module, never edited here); src-tauri/src/main.rs :: `open_main`
+- kind: fix
+- logged: v0.71.1 · 2026-12-23
+
+An extension's panel, a demo and a web embed are frames the page cannot reach: they are sandboxed or on another address, so its rule stops at their edge. `initialization_script_for_all_frames` runs the same rule in every frame of the main window; in the window's own page it does nothing (`window !== window.top`). Text fields in a frame keep the menu, and a right-click menu of the framed page's own still opens. No sandbox, policy or permission changed. The frame of a PDF file is drawn by the web view itself and keeps its menu.
 
 ### src-tauri/src/close_guard.rs, main.rs, menu.rs · closing asks while a meeting recording is not in its page
 - refers-to: src-tauri/src/close_guard.rs :: `close_guard`, `on_load`, `on_event`, `quit`, `ASK_LIMIT`; src-tauri/src/main.rs :: `main`, `focus_main`; src-tauri/src/menu.rs :: `build`, `handle` (`app:quit`, `app:reload`); src-tauri/build.rs; src-tauri/capabilities/main.json
