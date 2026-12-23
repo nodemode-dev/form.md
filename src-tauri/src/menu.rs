@@ -21,7 +21,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .hide_others()
         .show_all()
         .separator()
-        .quit()
+        .item(&item(app, "app:quit", "Quit form.md", Some("CmdOrCtrl+Q"))?)
         .build()?;
     let file = SubmenuBuilder::new(app, "File")
         .item(&item(app, "cmd:page.new", "New Page", Some("CmdOrCtrl+N"))?)
@@ -89,6 +89,10 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 }
 
 pub fn handle<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
+    if event.id().as_ref() == "app:quit" {
+        crate::close_guard::quit(app);
+        return;
+    }
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
@@ -100,7 +104,7 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     }
     match id {
         "app:reload" => {
-            let _ = window.eval("location.reload()");
+            let _ = window.eval("if (window.dispatchEvent(new Event('beforeunload', { cancelable: true }))) location.reload()");
         }
         "app:notices" => {
             let _ = window.eval("window.open(location.origin + '/notices')");

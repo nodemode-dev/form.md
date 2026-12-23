@@ -137,6 +137,8 @@ web/
     │   ├── wired.ts                 its floating rail, the wire to the window, folding, moving
     │   ├── menubar-keys.ts          the own menubar by keyboard and hover
     │   ├── browser-menu.ts          hides the browser's right-click menu except where text is typed (family module)
+    │   ├── reload-guard.ts          holds the reload and Back keys and leaving the page while something is unsaved (family module)
+    │   ├── close-guard.ts           lazy, desktop app: answers the shell's hold on the window's close
     │   ├── menu.ts                  anchored menus and menu buttons
     │   ├── form.ts                  form controls, status line, busy state
     │   ├── list.ts                  keyed list reconcile
@@ -3001,4 +3003,19 @@ Nine strings in each of the 25 languages, by hand.
 The window is a web page, so a right-click opened the web view's own menu (Back, Refresh, Save as, Print). One listener on the document hides it, in the bubble phase, so form.md's own menus run first and are not affected. It stays only where text is typed: `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those types are listed out. The page's text is contenteditable and keeps it, with spelling. The terminal keeps it because xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste. Android is skipped: a long press selects text there and no browser menu exists.
 
 A public form (`/form/...`) is drawn by the same `main.ts` but belongs to the visitor, so it is left out, as are published pages (`src/site/`) and the demos. Frames are pages of their own. The diagram renderer is never on screen; web embeds, demos, extension panels and PDF files are sandboxed or on another address, out of the page's reach, and keep what the browser gives them.
+
+### src/ui/reload-guard.ts, ui/close-guard.ts, extensions/blocks/meeting.ts, main.ts · a meeting recording is not ended unasked
+- refers-to: src/ui/reload-guard.ts :: `holdPageWhile`, `isReloadOrBack` (family module, never edited here); src/extensions/blocks/meeting.ts :: `recordingUnsaved`, `process`; src/ui/close-guard.ts :: `guardClose`; src/main.ts
+- kind: fix
+- logged: v0.71.1 · 2026-12-23
+
+A recording lives in memory (`jobs`) until its transcript is in the page, so a refresh or a closed window lost it. `recordingUnsaved` reads that map and keeps no flag of its own: a job counts while it records, while it is stopped and transcribed, and while it still holds its sound after a failed transcription (Retry and Reset); a finished or reset one is deleted. While one counts, F5, Ctrl+R, Ctrl+Shift+R and Alt+Left (Cmd+R, Cmd+Shift+R and Cmd+[ on a Mac) do nothing to the page, nor does a mouse's Back button (held at `mouseup`: in Chromium, so in WebView2 too, only that event stops it), and leaving it asks. The guard calls `preventDefault` only, so form.md's own Back on Mod+[ still runs: it changes the page inside the window and the recording goes on. `process` clears `busy` when a take came back without sound; before, the job stayed busy, which hid the block's Reset button and would have held the page for good.
+
+Closing the desktop window does not run `beforeunload`, so the shell holds the close (src-tauri/HASHOUT_LOG.md #right-click-0-71-1) and `guardClose` answers. With nothing unsaved it answers `close` at once. Otherwise it sends `ask`, on which the shell brings the window forward (a question in a minimised window is seen by nobody), shows the confirm dialog, and answers `stay` or `close`. It is a chunk of its own, loaded only in the desktop app. `main.ts` hands it `recordingUnsaved`: importing the block from that chunk would split it out of the start bundle's `blocks` chunk, which is near its budget.
+
+### src/i18n/*/37.json · strings
+- kind: i18n
+- logged: v0.71.1 · 2026-12-23
+
+The two sentences of that dialog in each of the 25 languages, by hand. Close and Cancel were there.
 

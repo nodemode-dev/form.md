@@ -24,7 +24,8 @@ src-tauri/
 └── src/
     ├── main.rs                  starts the server, waits for its ready line, opens the window, stops the server on quit
     ├── window_store.rs          a copy of the window's own settings, for a start on another port
-    └── menu.rs                  the macOS menubar and its command, zoom, reload and notices items
+    ├── close_guard.rs           holds the window's close until the page has answered
+    └── menu.rs                  the macOS menubar and its command, zoom, reload, notices and quit items
 ```
 
 ---
@@ -245,3 +246,15 @@ localStorage belongs to an address, port included. When 8750 is taken the server
 - logged: v0.71.1 · 2026-12-23
 
 The splash is a page of its own, without the client's scripts, so it hides the web view's right-click menu with one line. The main window's rule is in web/HASHOUT_LOG.md #right-click-0-71-1.
+
+### src-tauri/src/close_guard.rs, main.rs, menu.rs · closing asks while a meeting recording is not in its page
+- refers-to: src-tauri/src/close_guard.rs :: `close_guard`, `on_load`, `on_event`, `quit`, `ASK_LIMIT`; src-tauri/src/main.rs :: `main`, `focus_main`; src-tauri/src/menu.rs :: `build`, `handle` (`app:quit`, `app:reload`); src-tauri/build.rs; src-tauri/capabilities/main.json
+- kind: fix
+- kind: warning-context
+- logged: v0.71.1 · 2026-12-23
+
+FormWav's guard. The window's close (its button, Alt+F4, the window manager, the taskbar) does not run the page's `beforeunload`, so the shell holds it and the page decides. The page arms the guard once it listens (`ready`); a close is then held, the page hears `fm-close-requested` and answers `close` or `stay`, with `ask` before a question, which brings the window forward. A window whose page never armed the guard closes at once, and every page load disarms it (`on_load`), so the sign-in and error pages never hold the window. A second close more than eight seconds after an unanswered one goes through, so a stuck page can never trap the window. The server is stopped on Exit, as before.
+
+On a Mac the system's own Quit ends the app without closing its window. Quit form.md (Cmd+Q) is therefore an item of form.md's: it closes the window when the page holds it, and exits otherwise. Quit in the Dock's menu and logging out still go the system's way and do not ask. Reload in the View menu first sends the page a `beforeunload` it can cancel, and does nothing when the page cancels it.
+
+The capability gains the `close_guard` command and `core:event:allow-listen`, by which the page hears the event, and nothing else.
