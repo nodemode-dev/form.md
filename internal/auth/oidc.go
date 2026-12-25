@@ -291,7 +291,7 @@ type ssoState struct {
 }
 
 func safeNext(next string) string {
-	if next == "" || !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.HasPrefix(next, "/\\") {
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.IndexFunc(next, func(r rune) bool { return r == '\\' || r < ' ' || r == 0x7f }) >= 0 {
 		return "/"
 	}
 	return next

@@ -47,7 +47,7 @@ function submitButton(form: HTMLFormElement): HTMLButtonElement {
 function nextPath(): string {
   const p = location.pathname;
   const asked = new URLSearchParams(location.search).get("next") ?? "";
-  if (asked.startsWith("/") && !asked.startsWith("//") && !asked.startsWith("/\\")) return asked;
+  if (asked.startsWith("/") && !asked.startsWith("//") && !/[\\\x00-\x1f\x7f]/.test(asked)) return asked;
   return p === "/login" || p === "/signup" || p.startsWith("/invite/") ? "/" : p + location.search;
 }
 
