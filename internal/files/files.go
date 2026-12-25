@@ -387,8 +387,42 @@ func (s *Service) canRead(ctx context.Context, p *policy.Principal, f *File) err
 	if f.Purpose == "workspace" {
 		return s.pages.Reach(ctx, p, f.WorkspaceID)
 	}
-	_, err := s.gate.Workspace(ctx, p, f.WorkspaceID)
-	return err
+	if _, err := s.gate.Workspace(ctx, p, f.WorkspaceID); err != nil {
+		return err
+	}
+	return s.shownTo(ctx, p, f)
+}
+
+// shownTo guards a file that belongs to no page, also because its page was deleted for good:
+// the person who uploaded it may read it, and so may anyone who can open a page that shows it.
+func (s *Service) shownTo(ctx context.Context, p *policy.Principal, f *File) error {
+	if f.OwnerID != "" && f.OwnerID == p.UserID {
+		return nil
+	}
+	rows, err := s.st.R.QueryContext(ctx, `SELECT page_id FROM doc_refs WHERE kind = 'file' AND target = ?
+		UNION SELECT id FROM pages WHERE workspace_id = ? AND (cover = ? OR icon = ?)`, f.ID, f.WorkspaceID, f.Ref, f.Ref)
+	if err != nil {
+		return err
+	}
+	var shown []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		shown = append(shown, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range shown {
+		if s.pages.CanRead(ctx, p, id) == nil {
+			return nil
+		}
+	}
+	return policy.ErrHidden
 }
 
 func (s *Service) Serve(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
@@ -458,7 +492,7 @@ func (s *Service) List(ctx context.Context, p *policy.Principal, workspaceID str
 	rows.Close()
 	out := []File{}
 	for _, f := range all {
-		if f.PageID == "" || s.pages.CanRead(ctx, p, f.PageID) == nil {
+		if s.canRead(ctx, p, &f) == nil {
 			out = append(out, f)
 		}
 	}
