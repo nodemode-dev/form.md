@@ -116,6 +116,7 @@ type scope struct {
 	font     string
 	pages    map[string]*node
 	kids     map[string][]*node
+	columns  map[string]map[string]bool
 	hrefFn   func(id string) string
 	fileFn   func(id string) string
 	export   bool
@@ -233,6 +234,7 @@ func (s *Service) load(ctx context.Context, sc *scope, subpages bool) error {
 	if err := rows.Err(); err != nil {
 		return err
 	}
+	s.narrow(ctx, sc)
 	for _, n := range sc.pages {
 		if n.ID != sc.root {
 			sc.kids[n.Parent] = append(sc.kids[n.Parent], n)
@@ -651,7 +653,7 @@ func (s *Service) renderPage(ctx context.Context, sc *scope, id string) (string,
 	}
 	b.WriteString(`</header>`)
 	if n.Row {
-		if props, err := s.cols.PublicProps(ctx, id); err == nil && len(props) > 0 {
+		if props, err := s.cols.PublicProps(ctx, id, sc.columns[n.Parent]); err == nil && len(props) > 0 {
 			b.WriteString(`<dl class="site-props">`)
 			for _, p := range props {
 				b.WriteString(`<dt>` + esc(p.Name) + `</dt><dd>` + esc(p.Value) + `</dd>`)

@@ -71,6 +71,8 @@ type Service struct {
 	mu    sync.Mutex
 	hosts map[string]string
 	fresh time.Time
+
+	embedded sync.Map
 }
 
 func New(st *store.Store, gate *policy.Gate, pages *page.Service, docs *doc.Service, cols *collection.Service, fs *files.Service, a *auth.Service, set *settings.Service, al *audit.Log, log *slog.Logger) *Service {

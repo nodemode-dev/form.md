@@ -85,11 +85,7 @@ func (s *Service) publicEvaluator(ctx context.Context, collectionID string) *eva
 	return ev
 }
 
-func (s *Service) PublicTable(ctx context.Context, collectionID, viewID string, limit int) (*PublicTable, error) {
-	views, err := s.views(ctx, collectionID)
-	if err != nil {
-		return nil, err
-	}
+func publicView(views []View, viewID string) *View {
 	var v *View
 	for i := range views {
 		if views[i].ID == viewID || (v == nil && views[i].Type != "form") {
@@ -99,6 +95,51 @@ func (s *Service) PublicTable(ctx context.Context, collectionID, viewID string, 
 			}
 		}
 	}
+	return v
+}
+
+// Published returns the rows and columns that the given views of a database show to the public.
+func (s *Service) Published(ctx context.Context, collectionID string, viewIDs []string) (rows, columns map[string]bool, err error) {
+	rows, columns = map[string]bool{}, map[string]bool{}
+	views, err := s.views(ctx, collectionID)
+	if err != nil {
+		return rows, columns, err
+	}
+	ev := s.publicEvaluator(ctx, collectionID)
+	defer ev.close()
+	sn := ev.snap(collectionID)
+	if sn == nil {
+		return rows, columns, store.ErrNotFound
+	}
+	for _, id := range viewIDs {
+		v := publicView(views, id)
+		if v == nil {
+			continue
+		}
+		for _, r := range s.results.ordered(ev, sn, v.Config, QueryInput{}) {
+			rows[r.ID] = true
+		}
+		hidden := map[string]bool{}
+		for _, vp := range v.Config.Props {
+			if vp.IsHidden() {
+				hidden[vp.ID] = true
+			}
+		}
+		for _, p := range sn.schema {
+			if !hidden[p.ID] {
+				columns[p.ID] = true
+			}
+		}
+	}
+	return rows, columns, nil
+}
+
+func (s *Service) PublicTable(ctx context.Context, collectionID, viewID string, limit int) (*PublicTable, error) {
+	views, err := s.views(ctx, collectionID)
+	if err != nil {
+		return nil, err
+	}
+	v := publicView(views, viewID)
 	if v == nil {
 		return nil, store.ErrNotFound
 	}
@@ -191,7 +232,8 @@ func (s *Service) PublicTable(ctx context.Context, collectionID, viewID string, 
 	return out, nil
 }
 
-func (s *Service) PublicProps(ctx context.Context, rowID string) ([]PublicProp, error) {
+// PublicProps lists a row's values; a nil columns map means every column.
+func (s *Service) PublicProps(ctx context.Context, rowID string, columns map[string]bool) ([]PublicProp, error) {
 	col, err := s.RowCollection(ctx, rowID)
 	if err != nil {
 		return nil, err
@@ -208,7 +250,7 @@ func (s *Service) PublicProps(ctx context.Context, rowID string) ([]PublicProp, 
 	}
 	var out []PublicProp
 	for _, p := range sn.schema {
-		if p.Type == TTitle || p.Type == TButton {
+		if p.Type == TTitle || p.Type == TButton || (columns != nil && !columns[p.ID]) {
 			continue
 		}
 		if v := ev.displayCell(sn, r, p); v != "" {
