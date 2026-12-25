@@ -194,6 +194,7 @@ async function start(): Promise<void> {
       if (on) toast({ id: "doc-unsaved", tone: "danger", message: t("The server could not save your latest text and keeps trying. Keep form.md open until this message goes away."), durationMs: 0 });
       else dismissToast("doc-unsaved");
     };
+    engine.docs.onKept = (id, state) => void import("./ui/offline-copy").then((m) => m.tellOfflineCopy(app, id, state), app.reportError);
     engine.state.watch("exportMissing", (m) => {
       if (m) toast({ id: "export-missing", tone: "warning", message: plural(m.count, "{count} item is missing from the export. See {file} in the zip.", "{count} items are missing from the export. See {file} in the zip.", { file: "Not in this export.txt" }) });
     });

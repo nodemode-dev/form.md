@@ -200,6 +200,7 @@ export function createEngine(deps: EngineDeps): Engine {
     sync: new DocSync({ url: "/sync", open: (url) => deps.platform.webSocket(url) }),
     user: () => state.get("me")?.user.id ?? "",
     persist: deps.platform.persistDocs,
+    keep: (id, copy) => api.history.keepOffline(id, copy),
   });
   const workspaceById = (id: string) => state.get("me")?.workspaces.find((w) => w.id === id) ?? null;
   const refreshMe = async () => setMe(await api.me.get());

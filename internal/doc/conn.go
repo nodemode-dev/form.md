@@ -305,8 +305,8 @@ func (c *conn) open(id string) {
 		sb = &sub{c: c, clients: map[uint64]bool{}}
 		r.subs[c] = sb
 	}
-	sb.write, sb.checked, sb.refused, sb.stale = write, time.Now(), false, false
-	c.send(controlFrame(map[string]any{"t": "opened", "id": id, "gen": r.gen, "write": write}))
+	c.send(controlFrame(map[string]any{"t": "opened", "id": id, "gen": r.gen, "write": write, "dropped": sb.dropped}))
+	sb.write, sb.checked, sb.refused, sb.stale, sb.dropped = write, time.Now(), false, false, false
 	if r.unsaved {
 		c.send(r.unsavedFrame())
 	}
@@ -387,6 +387,9 @@ func (c *conn) syncMessage(r *room, payload []byte) {
 	r.mu.Lock()
 	sb := r.subs[c]
 	stale := sb == nil || sb.stale
+	if sb != nil && sb.stale && t != ysync.MsgSyncStep1 && len(body) > 2 {
+		sb.dropped = true
+	}
 	r.mu.Unlock()
 	if stale {
 		return
@@ -413,6 +416,9 @@ func (c *conn) syncMessage(r *room, payload []byte) {
 		}
 		r.mu.Lock()
 		if sb := r.subs[c]; sb == nil || sb.stale {
+			if sb != nil {
+				sb.dropped = true
+			}
 			r.mu.Unlock()
 			return
 		}

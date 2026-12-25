@@ -4,6 +4,7 @@ import { IndexeddbPersistence } from "y-indexeddb";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
+import { ApiError } from "../api";
 import { ROOT } from "./schema";
 import { type Control, type DocSync, KIND_AWARENESS, KIND_QUERY_AWARENESS, KIND_SYNC } from "./sync";
 
@@ -12,6 +13,8 @@ export type SessionEvent = "ready" | "synced" | "write" | "reset" | "denied";
 
 const DB_PREFIX = "formmd-doc-";
 const KEEP = 8;
+const CONFIRM_MS = 1000;
+const RETRY_MS = 5000;
 
 export class DocSession {
   doc!: Y.Doc;
@@ -34,6 +37,11 @@ export class DocSession {
   private listeners = new Set<(what: SessionEvent) => void>();
   private detachers: (() => void)[] = [];
   private hidden = false;
+  private unsent = false;
+  private edits = 0;
+  private turn = 0;
+  private resetAt = -1;
+  private confirming: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     readonly id: string,
@@ -43,7 +51,7 @@ export class DocSession {
     this.loaded = new Promise((r) => (this.resolveLoaded = r));
     this.attach();
     store.sync.join(id, {
-      onOpened: (info) => void this.opened(info.gen, info.write),
+      onOpened: (info) => void this.opened(info.gen, info.write, info.dropped),
       onMessage: (kind, payload) => this.message(kind, payload),
       onControl: (c) => this.control(c),
       onDisconnect: () => this.disconnected(),
@@ -82,7 +90,10 @@ export class DocSession {
     this.awareness = new awarenessProtocol.Awareness(doc);
     if (this.hidden) this.awareness.setLocalState(null);
     const onUpdate = (update: Uint8Array, origin: unknown) => {
-      if (origin === this || origin === this.idb || !this.live || !this.write) return;
+      if (origin === this || origin === this.idb) return;
+      if (!this.write) return;
+      this.edited();
+      if (!this.live) return;
       const enc = encoding.createEncoder();
       syncProtocol.writeUpdate(enc, update);
       this.store.sync.send(KIND_SYNC, this.id, encoding.toUint8Array(enc));
@@ -124,21 +135,62 @@ export class DocSession {
     this.doc.destroy();
   }
 
-  private async opened(gen: number, write: boolean): Promise<void> {
+  private edited(): void {
+    this.edits++;
+    this.mark(true);
+    this.confirmLater();
+  }
+
+  private mark(on: boolean): void {
+    if (this.unsent === on) return;
+    this.unsent = on;
+    void this.idb?.set("unsent", on ? 1 : 0).catch(() => undefined);
+  }
+
+  private confirmLater(): void {
+    clearTimeout(this.confirming);
+    this.confirming = setTimeout(() => {
+      if (!this.live || !this.write) return;
+      const { edits, turn } = this;
+      this.store.sync.settled(() => {
+        if (edits === this.edits && turn === this.turn && this.live && this.write) this.mark(false);
+      });
+    }, CONFIRM_MS);
+  }
+
+  private async opened(gen: number, write: boolean, dropped: boolean): Promise<void> {
+    const turn = ++this.turn;
+    const since = this.resetAt;
+    this.resetAt = -1;
     this.gate = [];
     this.write = write;
+    let moved = !!this.gen && this.gen !== gen;
     if (this.idb) {
       try {
         await this.idb.whenSynced;
-        const stored = (await this.idb.get("gen")) as number | undefined;
-        if ((stored !== undefined && stored !== gen) || (this.gen && this.gen !== gen)) await this.reset();
-        await this.idb?.set("gen", gen);
-        await this.idb?.set("write", write ? 1 : 0);
+        const [stored, mark, could] = (await Promise.all([this.idb.get("gen"), this.idb.get("unsent"), this.idb.get("write")])) as (number | undefined)[];
+        if (stored !== undefined && stored !== gen) moved = true;
+        if (mark === 1 || (write && mark === undefined && stored !== undefined && could === 1)) this.unsent = true;
       } catch {
         this.idb = null;
       }
-    } else if (this.gen && this.gen !== gen) await this.reset();
+      if (turn !== this.turn) return;
+    }
+    if (moved) {
+      const lost = since < 0 ? this.unsent : dropped || this.edits !== since;
+      if (lost && !(await this.keepCopy(turn, write))) return;
+      await this.reset();
+      this.write = write;
+    }
     this.gen = gen;
+    try {
+      await this.idb?.set("gen", gen);
+      await this.idb?.set("write", write ? 1 : 0);
+      await this.idb?.set("unsent", this.unsent ? 1 : 0);
+    } catch {
+      this.idb = null;
+    }
+    if (turn !== this.turn) return;
     this.live = true;
     const enc = encoding.createEncoder();
     syncProtocol.writeSyncStep1(enc, this.doc);
@@ -153,6 +205,33 @@ export class DocSession {
     this.emit("write");
   }
 
+  private async keepCopy(turn: number, write: boolean): Promise<boolean> {
+    this.write = false;
+    this.emit("write");
+    const state = Y.encodeStateAsUpdate(this.doc);
+    let kept = write;
+    if (write) {
+      try {
+        await this.store.keepOffline(this.id, state);
+      } catch (e) {
+        const status = e instanceof ApiError ? e.status : 0;
+        if (status < 400 || status >= 500 || status === 401 || status === 429) {
+          if (turn === this.turn) setTimeout(() => turn === this.turn && this.store.sync.reopen(this.id), RETRY_MS);
+          this.write = write;
+          this.emit("write");
+          return false;
+        }
+        kept = false;
+      }
+    }
+    this.mark(false);
+    this.store.onKept?.(this.id, kept ? null : state);
+    if (turn === this.turn) return true;
+    this.write = write;
+    this.emit("write");
+    return false;
+  }
+
   private async reset(): Promise<void> {
     const old = this.idb;
     this.idb = null;
@@ -160,6 +239,7 @@ export class DocSession {
     await old?.clearData().catch(() => undefined);
     this.local = false;
     this.synced = false;
+    this.unsent = false;
     this.attach();
     this.emit("reset");
   }
@@ -175,6 +255,7 @@ export class DocSession {
       const type = syncProtocol.readSyncMessage(dec, enc, this.doc, this, (e) => console.warn("sync", e));
       if (type === syncProtocol.messageYjsSyncStep1 && !this.write) return;
       if (encoding.length(enc) > 0) this.store.sync.send(KIND_SYNC, this.id, encoding.toUint8Array(enc));
+      if (type === syncProtocol.messageYjsSyncStep1 && this.unsent) this.confirmLater();
       if (type === syncProtocol.messageYjsSyncStep2 && !this.synced) {
         this.synced = true;
         this.markReady();
@@ -193,6 +274,8 @@ export class DocSession {
       this.resolveReady();
       this.emit("denied");
     } else if (c.t === "reset") {
+      this.resetAt = this.live ? this.edits : -1;
+      this.turn++;
       this.live = false;
       this.gate = null;
       this.store.sync.reopen(this.id);
@@ -209,6 +292,8 @@ export class DocSession {
   }
 
   private disconnected(): void {
+    this.turn++;
+    this.resetAt = -1;
     this.live = false;
     this.gate = null;
     this.setUnsaved(false);
@@ -223,6 +308,8 @@ export class DocSession {
   }
 
   destroy(): void {
+    this.turn++;
+    clearTimeout(this.confirming);
     this.store.sync.leave(this.id);
     this.listeners.clear();
     this.detach();
@@ -234,6 +321,7 @@ export interface DocStoreDeps {
   sync: DocSync;
   user: () => string;
   persist: boolean;
+  keep: (id: string, state: Uint8Array) => Promise<unknown>;
 }
 
 export class DocStore {
@@ -242,9 +330,14 @@ export class DocStore {
   private hidden = false;
   private warned = false;
   onUnsaved: ((on: boolean) => void) | null = null;
+  onKept: ((id: string, state: Uint8Array | null) => void) | null = null;
 
   constructor(private readonly deps: DocStoreDeps) {
     this.sync = deps.sync;
+  }
+
+  keepOffline(id: string, state: Uint8Array): Promise<unknown> {
+    return this.deps.keep(id, state);
   }
 
   unsavedChanged(): void {

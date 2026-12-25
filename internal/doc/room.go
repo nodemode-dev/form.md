@@ -41,6 +41,7 @@ type sub struct {
 	checked time.Time
 	refused bool
 	stale   bool
+	dropped bool
 	clients map[uint64]bool
 }
 

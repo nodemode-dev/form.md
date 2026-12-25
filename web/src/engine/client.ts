@@ -267,6 +267,11 @@ export function createClient(f: FetchFn) {
       get: (id: string) => get<{ version: PageVersion; state: string }>(`/api/versions/${enc(id)}`),
       save: (pageId: string, beforeRestore = false) => post<{ id: string }>(`/api/pages/${enc(pageId)}/versions${beforeRestore ? "?kind=restore" : ""}`),
       restored: (id: string) => post<void>(`/api/versions/${enc(id)}/restored`),
+      keepOffline: (pageId: string, state: Uint8Array) => {
+        const form = new FormData();
+        form.append("state", new Blob([state as BlobPart]), "state");
+        return upload<{ id: string }>(f, `/api/pages/${enc(pageId)}/offline-copy`, form);
+      },
     },
     webhooks: {
       list: (workspaceId: string) => get<{ webhooks: Webhook[] }>(`/api/workspaces/${enc(workspaceId)}/webhooks`),

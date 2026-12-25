@@ -15,10 +15,11 @@ export interface Control {
   write?: boolean;
   code?: string;
   on?: boolean;
+  dropped?: boolean;
 }
 
 export interface Channel {
-  onOpened(info: { gen: number; write: boolean }): void;
+  onOpened(info: { gen: number; write: boolean; dropped: boolean }): void;
   onMessage(kind: number, payload: Uint8Array): void;
   onControl(c: Control): void;
   onDisconnect(): void;
@@ -44,6 +45,7 @@ export class DocSync {
   private lastSeen = 0;
   private stopped = false;
   private statusListeners = new Set<(s: SyncStatus) => void>();
+  private settles: (() => void)[] = [];
 
   constructor(private readonly deps: SyncDeps) {}
 
@@ -79,6 +81,12 @@ export class DocSync {
     encoding.writeUint8Array(enc, payload);
     this.ws.send(encoding.toUint8Array(enc));
     return true;
+  }
+
+  settled(fn: () => void): void {
+    if (this.status !== "live" || this.ws?.readyState !== WebSocket.OPEN) return;
+    this.settles.push(fn);
+    this.control({ t: "ping" });
   }
 
   reconnectNow(): void {
@@ -151,6 +159,7 @@ export class DocSync {
     ws.onclose = (ev) => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.settles = [];
       clearInterval(this.watchdog);
       this.setStatus("offline");
       for (const ch of this.channels.values()) ch.onDisconnect();
@@ -177,10 +186,11 @@ export class DocSync {
       } catch {
         return;
       }
+      if (c.t === "pong") this.settles.shift()?.();
       if (c.t === "ping" || c.t === "pong") return;
       const ch = c.id ? this.channels.get(c.id) : undefined;
       if (!ch) return;
-      if (c.t === "opened") ch.onOpened({ gen: c.gen ?? 1, write: !!c.write });
+      if (c.t === "opened") ch.onOpened({ gen: c.gen ?? 1, write: !!c.write, dropped: !!c.dropped });
       else ch.onControl(c);
       return;
     }
