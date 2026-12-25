@@ -103,6 +103,7 @@ web/
     │   ├── teamspace-dialog.ts      teamspace create and settings
     │   ├── publish-dialog.ts        publish to the web: address, SEO, picture, theme, font, password, domain
     │   ├── history-dialog.ts        page history: versions, preview, block diff, save, restore
+    │   ├── offline-copy.ts          lazy: the message about text written offline that could not merge
     │   ├── analytics-dialog.ts      page analytics: KPIs, chart, creator, editors, viewers
     │   ├── bar-chart.ts             inline SVG bar chart updated in place
     │   ├── comment-view.ts          thread, composer and suggestion views
@@ -3026,4 +3027,49 @@ The two sentences of that dialog in each of the 25 languages, by hand. Close and
 - logged: v0.71.1, before its release · 2026-12-23
 
 GHSA-mc5p-3gj7-h877 (high) covers `template` in the `compat` part of es-toolkit 1.26.0 to 1.53.0, and `npm audit` failed CI on 1.52.0. es-toolkit comes with Mermaid, which asks for `^1.45.1`, so only the lock file moves. 1.53.2 is the newest release of the first fixed minor. Mermaid takes `memoize`, `merge`, `isEmpty` and `clone` from it and not `template`, so the window was not affected. Its licence text is the same. Checked: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `make check`, `make build` (271.4 KB up front, within 272), the cross-compile, the smoke, `go run ./tools/notices --check`.
+
+## v0.71.2 · work that is kept, and messages that wait for the server {#kept-work-0-71-2}
+
+### src/engine/collections.ts, pages.ts · cells and titles while the server is away
+- refers-to: src/engine/collections.ts :: `flushRow`, `sendRow`, `replay`, `settle`, `retryLater`; src/engine/pages.ts :: `flush`, `send`, `setOwner`, `remember`, `release`
+- kind: fix
+- kind: warning-context
+- logged: v0.71.2 · 2026-12-25
+
+A lost connection (status 0) and an error of 500 and above mean "later": what was typed meanwhile goes over what was being sent, stays in localStorage and is tried again with a growing wait, up to a minute. A 4xx means "no" for that value only: on a 400 with several values each is sent by itself, so one refused value does not take its neighbours with it. A row with something waiting sends through the outbox, or an older value could arrive after a newer one; `settle` removes only what was really sent. Page edits are kept under `formmd.pageEdits:<user>`.
+
+### src/engine/doc/docs.ts, sync.ts, src/ui/offline-copy.ts · text written offline when the server compacted the page
+- refers-to: src/engine/doc/docs.ts :: `mark`, `confirmLater`, `opened`, `keepCopy`; src/engine/doc/sync.ts :: `settled`; src/ui/offline-copy.ts; src/ui/history-dialog.ts :: `docText`
+- kind: fix
+- kind: warning-context
+- logged: v0.71.2 · 2026-12-25
+
+After a compaction the device's copy belongs to an older generation and must be cleared. The device therefore remembers in IndexedDB (`unsent`) whether it holds edits the server never confirmed. Confirmed means that a ping sent after the edit was answered: messages keep their order, so the edit was handled before it. With something unsent the copy goes to the server as a version first and is cleared only when that has worked; when it cannot be stored yet, the page keeps it and opens again five seconds later. `turn` drops answers that belong to an earlier opening. While the copy is stored the page takes no typing, and `write` is emitted so that the mode button follows.
+
+### src/ui/page-actions.ts, topbar.ts · Make private waits for the answer
+- refers-to: src/ui/page-actions.ts :: `setVisibility`, `canRehome`; src/ui/topbar.ts `visBtn`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+The message came before the server had agreed and did not know what else was open. The request is now sent directly rather than through the page's edit queue, and `still_open` in the answer picks the sentence. Nothing is turned off for the person: a site or a link may be meant to stay. The entries that need full access are hidden for others; the server decides in any case.
+
+### src/ui/auth.ts, session.ts · the way back after sign-in, the week cookie
+- refers-to: src/ui/auth.ts :: `nextPath`, `rememberWeek`, `bindSignup`; src/ui/session.ts :: `mountSession`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+Browsers drop tabs and line ends inside an address, so `nextPath` refuses control characters and backslashes, as `safeNext` does on the server. `formmd_week` holds the first day of the week the window shows, 0 to 6; the server uses it only when no day is chosen in the settings.
+
+### src/main.ts · room in the start bundle
+- refers-to: src/main.ts (`./ui/inbox-view`, `./ui/push`); tools/bundlecheck
+- kind: perf
+- logged: v0.71.2 · 2026-12-25
+
+The kept edits put the start bundle at 273.6 KB of 272 KB. The inbox view and the answer to a clicked push message are now imported right after the start, not at idle: the inbox view also shows the message of a notification that arrives, so it must be there within moments. The start bundle is 271.7 KB in 25 files. Measure it with the Go version in go.mod: the gzip of Go 1.27 makes the same files about 8 KB larger, and the check then fails although nothing grew.
+
+### src/i18n/*/38.json, 38-private.json, 39-export.json, 39-offline.json, 39-unsaved.json, 40-private-pages.json · strings
+- kind: i18n
+- logged: v0.71.2 · 2026-12-25
+
+Eight strings in each of the 25 languages, by hand.
 

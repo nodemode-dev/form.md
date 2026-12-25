@@ -46,7 +46,7 @@ The app starts the same form-md binary the server builds use, renamed `form-md-s
 - kind: warning-context
 - logged: v0.43.0 · 2026-10-20
 
-On quit the shell drops its handle on the server, which closes the server's standard input; the server treats that as the signal to stop cleanly (flush documents, release the data lock). The shell waits up to 8 seconds for the Terminated event and only then kills the process by pid. If the shell itself crashes the operating system closes the pipe and the server stops the same way. tauri-plugin-shell's own kill-on-exit list holds only children spawned from JavaScript, so it never kills this one early. A server that stops while the window is open shows a dialog and quits the app, since the window would otherwise show a dead page.
+On quit the shell drops its handle on the server, which closes the server's standard input; the server treats that as the signal to stop cleanly (flush documents, release the data lock). The shell waits up to 115 seconds (8 before v0.71.2, see #last-sync-0-71-2) for the Terminated event and only then kills the process by pid. If the shell itself crashes the operating system closes the pipe and the server stops the same way. tauri-plugin-shell's own kill-on-exit list holds only children spawned from JavaScript, so it never kills this one early. A server that stops while the window is open shows a dialog and quits the app, since the window would otherwise show a dead page.
 
 ### src-tauri/src/main.rs · the main window
 - refers-to: src-tauri/src/main.rs :: `open_main`, `is_local`, `open_outside`, `free_name`
@@ -266,3 +266,12 @@ FormWav's guard. The window's close (its button, Alt+F4, the window manager, the
 On a Mac the system's own Quit ends the app without closing its window. Quit form.md (Cmd+Q) is therefore an item of form.md's: it closes the window when the page holds it, and exits otherwise. Quit in the Dock's menu and logging out still go the system's way and do not ask. Reload in the View menu first sends the page a `beforeunload` it can cancel, and does nothing when the page cancels it.
 
 The capability gains the `close_guard` command and `core:event:allow-listen`, by which the page hears the event, and nothing else.
+
+## v0.71.2 · the last cloud sync at quit {#last-sync-0-71-2}
+
+### src-tauri/src/main.rs · STOP_WAIT
+- refers-to: src-tauri/src/main.rs :: `STOP_WAIT`, `stop_server`; internal/app/app.go :: `shutdownGrace`, `drainGrace`; internal/cloudsync/engine.go :: `finalTimeout`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+The server may take 15 seconds to end its requests, 4 to write open pages and 90 for the last cloud sync, and the shell ended it after 8. It now waits 115 seconds at most. The shell leaves as soon as the server has stopped, so without cloud sync quitting takes as long as before.

@@ -71,6 +71,7 @@ form.md/
 │   │   ├── oidc.go                  Google, Microsoft and generic OIDC sign-in, SSOProviders
 │   │   ├── saml.go                  SAML 2.0 service provider: metadata, start, ACS, account linking, SAML-only
 │   │   ├── invites.go               invitations: create, list, cancel, look up, accept
+│   │   ├── confirm.go               sign-up by email domain: the mailed link and the account it makes
 │   │   └── module.go                route table for /api/auth, /api/setup, /api/me, invites
 │   ├── claudecode/                  terminals (PTY, or ConPTY on Windows, over WebSocket), Claude Code launch and chat (claude -p stream-json), window command bridge
 │   ├── cloudsync/                   cloud sync through a Google Drive, iCloud Drive or other synced folder: providers, folder format, digest, engine, /api/admin/sync
@@ -2880,7 +2881,7 @@ The decision in `tick`, after flushing open documents: no head yet, push generat
 
 `PullAtStart` runs in `serve` after `startup.Claim` and before `ops.Lock` and `store.Open`, so no database handle is open: an applied snapshot never replaces a database under a running server. Without a forced pull it only switches when the local digest still equals the one recorded at the last match, so work done while sync was not looking is never thrown away. It writes the decrypted archive to the system temp directory and calls `ops.Restore`, which takes the lock, checks integrity and swaps the directory (sibling rename on Unix, in place on Windows and mounts); `carryBack` then moves back every top-level entry the backup does not carry (`cloud-sync.json`, the desktop log, the engine claim, `tmp/`). The previous directory is removed unless the pull was forced or replaced this computer's copy, in which case its path is kept in `Kept` and shown. The at-rest key is reloaded in `serve` after a pull because `encryption.json` came from the snapshot; every computer needs the same `FORMMD_KEY_FILE`, as `ops.Restore` already requires. A snapshot written by a newer form.md is not applied by an older one (`older`): migrations only go forward, and an older binary would open a newer schema without complaint.
 
-`Final` runs after `srv.Run` returns and before the store closes: one more tick with a 90 second budget on a context detached from the cancelled one, so quitting the desktop app sends the last edits. It does nothing during a conflict or with a pull pending. The desktop shell kills its server after `STOP_WAIT` (8 s, src-tauri/src/main.rs); a push cut short leaves only a `.part-` file in the folder, which `prune` clears, and a `.cloud-sync-*` working folder in the data directory, which `Run` removes at the next start, and the change is still dirty, so the next tick sends it.
+`Final` runs after `srv.Run` returns and before the store closes: one more tick with a 90 second budget on a context detached from the cancelled one, so quitting the desktop app sends the last edits. It does nothing during a conflict or with a pull pending. The desktop shell kills its server after `STOP_WAIT` (115 s since v0.71.2, 8 s before, src-tauri/src/main.rs); a push cut short leaves only a `.part-` file in the folder, which `prune` clears, and a `.cloud-sync-*` working folder in the data directory, which `Run` removes at the next start, and the change is still dirty, so the next tick sends it.
 
 `cloud-sync.json` holds the derived key (hex), never the passphrase; it is sealed with the at-rest key when encryption is on and is not part of any backup or snapshot, so each computer keeps its own device id. The routes are owner-only and session-only like `GET /api/admin/backup`, and turning sync on, off and settling a conflict are audited as `instance.cloud_sync_on`, `instance.cloud_sync_off` and `instance.cloud_sync_resolve`. `ready` asks `brctl download` (through `nowindow.CommandContext`, 10 s) for an iCloud placeholder (`.<name>.icloud`) and reports not ready, so the next tick reads the real file.
 
@@ -3032,3 +3033,121 @@ The desktop app takes another port when 8750 is in use, and the bridge then aske
 - logged: v0.71.0 · 2026-12-21
 
 `mcp.launch` names the installed app's program and `["run", "mcp"]`, written by the same test that writes the tool list.
+
+## v0.71.2 · who can open what, and work that is kept {#access-and-kept-work-0-71-2}
+
+### internal/auth/confirm.go · sign-up by email domain
+- refers-to: internal/auth/confirm.go :: `sendSignupConfirm`, `signupClaimEmail`, `handleAcceptConfirm`; internal/auth/users.go :: `handleSignup`; internal/auth/invites.go :: `handleGetInvite`, `handleAcceptInvite`
+- kind: fix
+- kind: warning-context
+- logged: v0.71.2 · 2026-12-25
+
+With `auth.signup` on `domain` the account is made when the mailed link is opened. The link carries the address and its end, sealed with the instance's box, so there is no table of people who never confirmed; it works once because the account then exists. It is built from `instance.public_url` only, never from the request's Host, which the sender chooses. Without mail or a public address there is no way to confirm, so sign-up is refused rather than let through. The name and password typed on the form are not kept: whoever opens the link sets them, because only that person is known to read the address. The link uses the invitation's page and routes, told apart by the prefix `c~`. A mail that cannot be sent has a code of its own; `mail_failed` is the sentence of the mail test.
+
+### internal/page/write.go · changing who a page belongs to
+- refers-to: internal/page/write.go :: `Update`, `Move`, `moveAcross`, `mayRehome`, `reach`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+Visibility and a move to another workspace need full access, or being the maker with no other person's private page above. A move inside the workspace needs the same only when it changes who is reached: `reach` writes down the shared space, the private owners and the running shares above the old and the new place and compares the two. Putting pages in order and moving them among pages the same people see stay at edit. `owner_id` is written only when the page becomes private.
+
+### internal/workspace/workspace.go, internal/page/access.go · leaving a workspace
+- refers-to: internal/workspace/workspace.go :: `dropMember`, `RemoveMember`, `SetAccess`; internal/page/access.go :: `viewer`, `Readers`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+Every way out of a workspace (the member list, an administrator, SCIM) goes through `dropMember`, which also takes the person out of its groups and shared spaces. The group part of `viewer` and `Readers` joins `workspace_members` as well, so data folders from earlier versions need no migration. Shares given by name are guest access and stay.
+
+### internal/page/shares.go · shares that ended, and links
+- refers-to: internal/page/shares.go :: `Share`, `GrantLink`, `AcceptGuest`, `Sharing`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+`created_by` says where a share came from, and turning a link off deletes the shares it made. A share by name therefore takes over `created_by`. A link replaces only a share that has ended, or one from a link with a lower level; it never lowers or shortens a share given by name. `Sharing` leaves out what the reader may not see: guests get their own entry, members without full access get names without addresses, and a title above the page is replaced by `from_hidden`.
+
+### internal/page/write.go, teams.go · private pages through the trash
+- refers-to: internal/page/write.go :: `Restore`; internal/page/teams.go :: `DeleteTeamspace`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+`visibility` is stored on the page that was made private, and pages below it rely on it. A page restored to the top level takes the nearest private page's owner and the shared space of its old root. Deleting a shared space that is not open makes its trashed pages private to their maker, or to the person who deletes it when the maker has left, because the foreign key would otherwise leave them with the workspace.
+
+### internal/collection/eval.go, results.go · private rows
+- refers-to: internal/collection/eval.go :: `visible`, `evaluator.snap`; internal/collection/results.go :: `ordered`; internal/collection/service.go :: `Get`, `SearchRows`, `unseenBy`, `keepLinks`
+- kind: fix
+- kind: warning-context
+- logged: v0.71.2 · 2026-12-25
+
+Each request works on a copy of the snapshot without the private rows the person may not open, so views, counts, charts, relations, rollups and exports need no check of their own. `withheld` is part of the result cache's key. If the list of private rows cannot be read, every row is withheld. A nil principal is the server's own indexing and sees all; anything that answers a person must pass one. Because a person is not shown every link of a relation cell, saving it puts back the ones they could not see.
+
+### internal/collection/cache.go · a snapshot is never changed
+- refers-to: internal/collection/cache.go :: `snap.clone`, `refresh`, `setSchema`, `refreshMu`
+- kind: fix
+- kind: warning-context
+- logged: v0.71.2 · 2026-12-25
+
+Readers held a lock on each database they touched, and two related databases could wait for each other for good. A write now clones the snapshot (the rows are shared, only the map and the order are copied) and swaps it in; readers take no lock. `refreshMu` lets one refresh run at a time, or an older read could be stored over a newer one.
+
+### internal/collection/schemaops.go · relations to other databases
+- refers-to: internal/collection/schemaops.go :: `mayLink`, `mayChange`, `addPair`, `dropPair`; internal/collection/service.go :: `cleanSchema`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+A new relation needs read access to its target, a pair the right to change the target's columns. The refusal uses the words for a database outside the workspace, so it does not say that the database exists.
+
+### internal/site/published.go · what a published database shows
+- refers-to: internal/site/published.go :: `narrow`, `embeds`, `underRow`; internal/collection/public.go :: `Published`, `publicRows`, `PublicProps`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+Row pages, the site map and files follow `sc.pages`, so rows that no published view returns leave it, with the pages below them. Published views are each database's first view and the views placed on published pages that are not rows. The placed views are found by rendering the pages once and kept per site under a stamp of the pages' `updated_at` and the edits still in memory (`doc.Unwritten`).
+
+### internal/files/files.go · files of copies, and files without a page
+- refers-to: internal/files/files.go :: `CopyFor`, `copyStored`, `canRead`, `shownTo`, `MayOpen`, `List`; internal/page/page.go :: `SetFileCheck`, `fileInWorkspace`; internal/site/site.go :: `Publish`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+A duplicated page gets its own copies of the files that belong to the copied pages (a hard link where the disk allows it); a file of any other page keeps its id, so a copy never opens a file to more people. Ids have one length, so replacing them inside the stored document keeps it valid. Deleting a page for good sets `files.page_id` to NULL: such a file is read by its uploader and by members who can open a page that shows it, the same references `Sweep` goes by. A cover, an icon and a site's preview picture are accepted only from a person who can open the file; the present value may be sent again by anyone who may edit the page.
+
+### internal/webhook/webhook.go · events about pages that are not open to every member
+- refers-to: internal/webhook/webhook.go :: `enqueue`, `attach`, `openToMembers`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+`attach` looked at the page alone; a page below a private one now counts as private. `detail` and `changes` come from the audit log and hold titles and text, so they are left out by the same question, asked through `Readers`. Pages of an open shared space keep them. A page that is gone cannot be asked and counts as closed. A `siem` hook gets the full entry: it is the audit log, which the workspace's admins read in full.
+
+### internal/search/search.go · migration 0032, words typed before a stop
+- refers-to: internal/search/search.go :: `prepare`, `drain`, `write`, `path`; internal/store/migrations/0032_search_pages.sql
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+The list of pages to index lived in memory. `search_pages` keeps the `updated_at` each page was indexed at, and a start indexes the pages that differ, which covers a crash too. The first start after the update finds the table empty and indexes everything once. The table's name starts with `search_`, so the cloud sync digest leaves it out like the others.
+
+### internal/doc · saving that fails, copies, offline text and migration 0033
+- refers-to: internal/doc/room.go :: `flush`, `planFlush`, `setUnsaved`; internal/doc/service.go :: `unload`, `Copy`, `lockSoon`; internal/doc/versions.go :: `KeepOffline`; internal/doc/conn.go :: `open`, `syncMessage`; internal/store/migrations/0033_version_label.sql
+- kind: fix
+- kind: warning-context
+- logged: v0.71.2 · 2026-12-25
+
+A room with unsaved updates stays in memory and tries again every five seconds, and tells its windows (`unsaved`). `Copy` runs inside a transaction that holds the only writer, while lock holders here wait for that writer: it must never block on `s.mu` or `r.mu`, so it tries for a tenth of a second and then copies what is stored. Compaction starts a new document generation that old copies cannot merge into; `POST /api/pages/{id}/offline-copy` stores such a copy as a version with the label `offline`, and `dropped` in the `opened` message says that updates sent during the change of generation did not count.
+
+### internal/collection/query.go, formula/funcs.go · days, months and weeks
+- refers-to: internal/collection/formula/funcs.go :: `AddMonths`, `between`, `wall`, `monthsBetween`; internal/collection/query.go :: `WeekStart`, `firstDay`, `filterVal.blank`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+Days and weeks count what the clock shows, hours and shorter count real time. Month steps stay in the month they land in. The window sends the first day of its week in the cookie `formmd_week`, because without a setting it follows the locale, which the server does not know; a chosen setting wins, and Monday is the default without either. A filter whose value is not filled in yet still lets every row through.
+
+### internal/transfer/export.go, internal/collection/csv.go · whole exports, decimal commas
+- refers-to: internal/transfer/export.go :: `leave`, `writeLeft`; internal/collection/csv.go :: `ExportAll`, `decimalComma`, `wholeHead`; internal/transfer/markdown.go :: `dropPageProps`, `frontMatter`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+An export is a copy to keep, so it does not follow a view; the button on a view still does. The archive is written while it is sent, so what is missing is known only at the end: it goes into `Not in this export.txt`, and an `export` event tells the person's window. Whether a comma is a decimal mark is decided per column: one value such as 1,234 is unclear, a column rarely is.
+
+### internal/doc/html.go, internal/ops/backup.go, internal/automation/exec.go · smaller ones
+- refers-to: internal/doc/html.go :: `cellSpan`, `maxSpan`; internal/ops/backup.go :: `swapInPlace`; internal/automation/exec.go :: `zoneOf`, `Env.now`
+- kind: fix
+- logged: v0.71.2 · 2026-12-25
+
+A cell's span is a number from the document and counts as 1 to 1000 wherever a table is written. An in-place restore undoes its moves in reverse when one fails, and names the folder with the earlier files if that fails too. Today and Now use the zone of the schedule, else of the person who acted, else the server's.

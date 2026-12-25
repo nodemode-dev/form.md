@@ -2,6 +2,57 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.71.2
+
+A fix release of 25 December 2026, about who can open what and about keeping what you typed. If you run form.md for other people, read Changed first: it says what they will notice. The first start brings the data folder up to date by itself and indexes every page for search once.
+
+### Changed
+
+- Sign-up with **Email domain allowed** needs mail and a **Public address** in the admin settings. form.md mails a link to the address, good for 24 hours, and makes the account only when the link is opened. A server without both refuses this kind of sign-up and says why: set them up, invite people, or use single sign-on. Invitations, single sign-on and the accounts you have are not affected.
+- A person who is removed from a workspace loses what its groups and shared spaces gave them. This also holds for people removed before this version. Added again, they are in no group until someone puts them in one. A page shared with them by name stays shared until you remove that share.
+- A private row is private. People who cannot open it no longer find it in the database's views, counts, charts, search, feed, relations or exports. Whoever made it private sees it everywhere as before.
+- **Make private** says what is still open. When the page has a web site, share links or shares, the message says that they still work and where to turn them off; form.md does not turn them off for you.
+- Making a page private, sharing it with the workspace, or moving it to where other people see it takes Full access, or being the person who made the page. With Can edit you still write, rename and put pages in order.
+- A guest sees only their own entry in a page's sharing list, and no names of pages above theirs, there or in search. Members who cannot share a page see who has access without the email addresses.
+- A published database shows only what its published views show, also on the pages of its rows, in its site map and for its pictures.
+- A relation needs a database you can open, and a two-way relation one whose columns you may change.
+- A picture you use as a cover, an icon or a site's preview must be one you can open yourself.
+- A file whose page was deleted for good opens only for the person who uploaded it and for members who can open a page that shows it.
+- Webhook events about pages that not every member can open leave out the title and what was changed, and say so with `data_omitted`. The page's id is still there, and a stream to a SIEM stays complete.
+- Markdown and CSV exports hold every column and every row you can open, also those a view hides. When something is left out, the window says so and `Not in this export.txt` in the zip lists it.
+- Deleting a user says how many of their private pages in shared workspaces stay behind closed.
+
+### Fixed
+
+- Text the server could not save, for example on a full disk, is kept and saved again, and the window says so meanwhile. It was dropped when the page closed.
+- Text written offline is no longer lost when the server tidies the page up in the meantime. It is in **Page history** as Offline changes.
+- Database cells and page titles changed while the connection or the server is gone are kept and sent later, also after a reload.
+- Two databases that relate to each other no longer lock up under load, which only a restart cured.
+- A database shows the latest value after several quick changes to one row.
+- Saving a linked cell keeps its links to pages you cannot open.
+- A page restored from the trash stays private when the page above it was private, and so do the trashed pages of a deleted shared space that was not open.
+- With Can edit content you can undo deleting a row.
+- A new share link or invitation works for a person whose earlier share has ended, and an ended share gets no more live updates.
+- Turning off a share link no longer takes the page from a person you shared it with by name later.
+- Sign-in works with Microsoft, Auth0, Keycloak and other providers whose keys carry a certificate chain.
+- The address you return to after signing in, or after a site's password, is always on the same site.
+- A duplicated page keeps its Style, and its pictures and files open for the people you share the copy with. Duplicating no longer holds up the server.
+- Rows made from a template go to the end, in the order you make them.
+- Importing a CSV keeps decimal commas: 2,50 is 2.5 and no longer 250. Numbers imported earlier are not changed.
+- Importing a CSV accepts longer files in Chinese, Japanese, Korean and other scripts.
+- Importing from Notion keeps a page's first lines when they read like "Note: call Ann".
+- Days and weeks between two dates are right across the spring clock change, and one month after 31 January is the last day of February.
+- Today and Now in buttons and automations follow your time zone.
+- "This week" in filters and groups starts on the day your calendar starts on.
+- Number and date filters on a formula or rollup leave out rows without a result.
+- Search finds the words typed just before the server stopped.
+- A table cell that claims an enormous span no longer uses up the server's memory.
+- Uploaded fonts load on a site with its own domain.
+- A restore that fails half way puts the data folder back as it was.
+- Quitting the desktop app waits up to 115 seconds, instead of 8, for the last cloud sync to finish.
+
+Not tried for this version: Windows, macOS, Android and the packaged apps.
+
 ## 0.71.1
 
 A small fix release.
