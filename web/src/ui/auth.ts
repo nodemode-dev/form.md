@@ -30,6 +30,14 @@ export function rememberWorkspace(id: string): void {
   }
 }
 
+export function rememberWeek(first: number): void {
+  try {
+    document.cookie = `formmd_week=${first}; path=/; max-age=31536000; samesite=lax`;
+  } catch {
+    return;
+  }
+}
+
 function panel(name: string): HTMLFormElement {
   const el = document.querySelector<HTMLFormElement>(`.auth__panel[data-panel="${name}"]`);
   if (!el) throw new Error(`missing auth panel ${name}`);

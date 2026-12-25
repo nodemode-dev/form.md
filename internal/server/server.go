@@ -252,7 +252,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	s.Harness = harness
 	s.Deps = &app.Deps{
 		Config: cfg, Store: st, Log: log, Dist: dist, Notices: notices, InstanceID: instanceID,
-		Middleware: []httpx.Middleware{s.Tunnel.Middleware, sites.Host, prov.Middleware, authSvc.Middleware},
+		Middleware: []httpx.Middleware{s.Tunnel.Middleware, sites.Host, prov.Middleware, authSvc.Middleware, collection.WeekStart},
 	}
 	s.Modules = []app.Module{
 		app.Health(),
