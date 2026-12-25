@@ -29,6 +29,8 @@ type Share struct {
 	Guest     bool   `json:"guest,omitempty"`
 	Inherited bool   `json:"inherited,omitempty"`
 	FromTitle string `json:"from_title,omitempty"`
+
+	FromHidden bool `json:"from_hidden,omitempty"`
 }
 
 type ShareLink struct {
@@ -74,7 +76,11 @@ func (s *Service) Sharing(ctx context.Context, p *policy.Principal, id string) (
 		}
 	}
 	titles := map[string]string{}
-	for _, n := range a.chain {
+	level := LevelNone
+	for i, n := range a.chain {
+		if level = a.viewer.step(level, n, i == 0); level < LevelView {
+			continue
+		}
 		var t string
 		if s.st.R.QueryRowContext(ctx, "SELECT title FROM pages WHERE id = ?", n.id).Scan(&t) == nil {
 			titles[n.id] = t
@@ -98,8 +104,15 @@ func (s *Service) Sharing(ctx context.Context, p *policy.Principal, id string) (
 				return nil, err
 			}
 			sh.Guest = guest == 1
+			if a.level < LevelFull && (sh.Kind != "user" || sh.SubjectID != p.UserID) {
+				if !a.viewer.member {
+					continue
+				}
+				sh.Email = ""
+			}
 			if sh.Inherited {
-				sh.FromTitle = titles[n.id]
+				title, ok := titles[n.id]
+				sh.FromTitle, sh.FromHidden = title, !ok
 			}
 			out.Shares = append(out.Shares, sh)
 		}
