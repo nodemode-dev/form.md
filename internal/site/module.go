@@ -335,8 +335,8 @@ func (s *Service) unlockPost(w http.ResponseWriter, r *http.Request, sc *scope, 
 	if home == "" {
 		home = "/"
 	}
-	next := r.PostForm.Get("next")
-	if next == "" || (next != home && !strings.HasPrefix(next, sc.base+"/")) || strings.HasPrefix(next, "//") {
+	next := auth.SafeNext(r.PostForm.Get("next"))
+	if next != home && !strings.HasPrefix(next, sc.base+"/") {
 		next = home
 	}
 	key := s.cookieName(sc) + "|" + httpx.ClientIP(r, s.auth.TrustProxy())

@@ -290,6 +290,9 @@ type ssoState struct {
 	Exp      int64  `json:"e"`
 }
 
+// SafeNext returns next when it is an address on this site, and the start page when it is not.
+func SafeNext(next string) string { return safeNext(next) }
+
 func safeNext(next string) string {
 	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.IndexFunc(next, func(r rune) bool { return r == '\\' || r < ' ' || r == 0x7f }) >= 0 {
 		return "/"
