@@ -259,6 +259,13 @@ func (s *Service) DeleteTeamspace(ctx context.Context, p *policy.Principal, id s
 		return httpx.Fail(http.StatusConflict, "teamspace_not_empty", "move or trash the teamspace's pages first")
 	}
 	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
+		if t.Access != "open" {
+			if _, err := tx.ExecContext(ctx, `UPDATE pages SET visibility = 'private', owner_id = CASE WHEN EXISTS (
+					SELECT 1 FROM workspace_members wm WHERE wm.workspace_id = pages.workspace_id AND wm.user_id = pages.created_by) THEN created_by ELSE ? END
+				WHERE teamspace_id = ? AND trashed_at > 0 AND visibility != 'private'`, p.UserID, id); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM teamspaces WHERE id = ?", id); err != nil {
 			return err
 		}

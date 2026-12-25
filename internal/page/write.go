@@ -797,7 +797,12 @@ func (s *Service) Restore(ctx context.Context, p *policy.Principal, id string) (
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.check(ctx, s.st.R, p, m, LevelEdit); err != nil {
+	need := LevelEdit
+	if m.Row {
+		need = LevelContent
+	}
+	a, err := s.check(ctx, s.st.R, p, m, need)
+	if err != nil {
 		return nil, err
 	}
 	if m.TrashedAt == 0 {
@@ -827,7 +832,14 @@ func (s *Service) Restore(ctx context.Context, p *policy.Principal, id string) (
 			if err != nil {
 				return err
 			}
-			if _, err := tx.ExecContext(ctx, "UPDATE pages SET parent_id = NULL, sort_key = ? WHERE id = ?", key, id); err != nil {
+			visibility, owner := m.Visibility, m.OwnerID
+			for i := len(a.chain) - 2; i >= 0 && visibility != "private"; i-- {
+				if a.chain[i].visibility == "private" {
+					visibility, owner = "private", a.chain[i].owner
+				}
+			}
+			if _, err := tx.ExecContext(ctx, "UPDATE pages SET parent_id = NULL, sort_key = ?, visibility = ?, owner_id = ?, teamspace_id = ? WHERE id = ?",
+				key, visibility, nullable(owner), nullable(a.chain[0].teamspace), id); err != nil {
 				return err
 			}
 		}
