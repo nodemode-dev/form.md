@@ -1,0 +1,3 @@
+{
+  "{count} private page in shared workspaces is kept and stays private. After this, only someone it was shared with can open it. An admin cannot.|{count} private pages in shared workspaces are kept and stay private. After this, only someone they were shared with can open them. An admin cannot.": "หน้าส่วนตัว {count} หน้าในพื้นที่ทำงานแบบแชร์จะยังอยู่และเป็นส่วนตัวต่อไป หลังจากนี้มีเพียงคนที่เคยได้รับการแชร์เท่านั้นที่เปิดได้ ผู้ดูแลเปิดไม่ได้|หน้าส่วนตัว {count} หน้าในพื้นที่ทำงานแบบแชร์จะยังอยู่และเป็นส่วนตัวต่อไป หลังจากนี้มีเพียงคนที่เคยได้รับการแชร์เท่านั้นที่เปิดได้ ผู้ดูแลเปิดไม่ได้"
+}

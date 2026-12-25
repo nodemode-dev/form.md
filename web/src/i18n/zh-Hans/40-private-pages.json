@@ -1,0 +1,3 @@
+{
+  "{count} private page in shared workspaces is kept and stays private. After this, only someone it was shared with can open it. An admin cannot.|{count} private pages in shared workspaces are kept and stay private. After this, only someone they were shared with can open them. An admin cannot.": "共享工作区中的 {count} 个私人页面会保留，并继续保持私人状态。此后只有曾被共享的人能打开，管理员也不能打开。|共享工作区中的 {count} 个私人页面会保留，并继续保持私人状态。此后只有曾被共享的人能打开，管理员也不能打开。"
+}

@@ -780,6 +780,9 @@ function usersTab(engine: Engine): Tab {
         for (const p of plan.promote) items.push(h("li", { text: t("{user} becomes an admin of {name}.", { user: p.user_name, name: p.name }) }));
         for (const p of plan.hand_to_owner) items.push(h("li", { text: t("{name} is left with nobody in charge, so you take it on.", { name: p.name }) }));
         items.push(h("li", { text: t("Pages they made in shared workspaces stay where they are.") }));
+        if (plan.private_pages > 0) {
+          items.push(h("li", { text: plural(plan.private_pages, "{count} private page in shared workspaces is kept and stays private. After this, only someone it was shared with can open it. An admin cannot.", "{count} private pages in shared workspaces are kept and stay private. After this, only someone they were shared with can open them. An admin cannot.") }));
+        }
         const body = h("div", { class: "form-grid" }, h("p", { class: "section__lead", text: t("Deactivating is usually enough. Nothing is lost that way. Deleting does this:") }), h("ul", { class: "plan" }, ...items));
         const ok = await confirmDialog({ title: t("Permanently delete {name}?", { name: u.name }), body, confirm: t("Continue"), variant: "danger" });
         if (!ok) return;

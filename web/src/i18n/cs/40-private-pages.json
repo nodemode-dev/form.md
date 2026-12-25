@@ -1,0 +1,3 @@
+{
+  "{count} private page in shared workspaces is kept and stays private. After this, only someone it was shared with can open it. An admin cannot.|{count} private pages in shared workspaces are kept and stay private. After this, only someone they were shared with can open them. An admin cannot.": "Soukromé stránky ve sdílených pracovních prostorech, které zůstanou zachované a soukromé: {count}. Potom je otevře jen ten, s kým byly sdíleny. Správce ne.|Soukromé stránky ve sdílených pracovních prostorech, které zůstanou zachované a soukromé: {count}. Potom je otevře jen ten, s kým byly sdíleny. Správce ne."
+}
