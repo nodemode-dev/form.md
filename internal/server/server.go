@@ -145,6 +145,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		return f.ID, nil
 	})
 	cols := collection.New(st, pages, al, hub, log)
+	pages.OnDuplicated(fsvc.CopyFor)
 	comments := comment.New(st, pages, al, hub, log)
 	notes, err := inbox.New(ctx, st, pages, hub, mailer, set, fetcher, log)
 	if err != nil {
