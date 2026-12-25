@@ -65,7 +65,7 @@ func (c *resultCache) ordered(ev *evaluator, sn *snap, cfg ViewConfig, in QueryI
 	if usesNow || cfg.Filter != nil || in.narrow != nil {
 		stamp = strconv.FormatInt(ev.now.Unix()/60, 10)
 	}
-	key := sn.id + "|" + ev.p.UserID + "|" + strconv.FormatInt(ev.s.epoch.Load(), 10) + "|" + stamp + "|" + hex.EncodeToString(h.Sum(nil))
+	key := sn.id + "|" + ev.p.UserID + "|" + strconv.FormatInt(ev.s.epoch.Load(), 10) + "|" + stamp + "|" + hex.EncodeToString(h.Sum(nil)) + "|" + sn.withheld
 	if rows, ok := c.lookup(key); ok {
 		return rows
 	}

@@ -551,6 +551,7 @@ func (s *Service) Get(ctx context.Context, p *policy.Principal, id string) (*Out
 	if err != nil {
 		return nil, err
 	}
+	sn = s.visible(ctx, p, sn)
 	views, err := s.views(ctx, id)
 	if err != nil {
 		return nil, err
@@ -720,6 +721,7 @@ func (s *Service) SearchRows(ctx context.Context, p *policy.Principal, collectio
 	if err != nil {
 		return nil, err
 	}
+	sn = s.visible(ctx, p, sn)
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}

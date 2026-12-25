@@ -72,7 +72,49 @@ func (ev *evaluator) snap(collectionID string) *snap {
 	if err != nil {
 		return nil
 	}
-	return ev.use(sn)
+	return ev.use(ev.s.visible(ev.ctx, ev.p, sn))
+}
+
+// visible takes out the private rows p may not read. A nil p is the server's own indexing.
+func (s *Service) visible(ctx context.Context, p *policy.Principal, sn *snap) *snap {
+	if p == nil {
+		return sn
+	}
+	var private []string
+	rows, err := s.st.R.QueryContext(ctx, "SELECT id FROM pages WHERE parent_id = ? AND is_row = 1 AND visibility = 'private' ORDER BY id", sn.id)
+	if err == nil {
+		for rows.Next() {
+			var id string
+			if err = rows.Scan(&id); err != nil {
+				break
+			}
+			private = append(private, id)
+		}
+		if err == nil {
+			err = rows.Err()
+		}
+		rows.Close()
+	}
+	out := sn
+	withhold := func(id string) {
+		if out == sn {
+			out = sn.clone()
+		}
+		out.drop(id)
+		out.withheld += id + " "
+	}
+	if err != nil {
+		for id := range sn.rows {
+			withhold(id)
+		}
+		return out
+	}
+	for _, id := range private {
+		if _, ok := sn.rows[id]; ok && s.pages.CanRead(ctx, p, id) != nil {
+			withhold(id)
+		}
+	}
+	return out
 }
 
 func (ev *evaluator) person(id string) person {

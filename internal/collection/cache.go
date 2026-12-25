@@ -49,6 +49,7 @@ type snap struct {
 	programs map[string]*formula.Program
 	progErr  map[string]string
 	used     time.Time
+	withheld string
 }
 
 func (s *snap) clone() *snap {
@@ -127,6 +128,8 @@ type cache struct {
 	mu    sync.Mutex
 	snaps map[string]*snap
 	gen   uint64
+
+	refreshMu sync.Mutex
 }
 
 func (c *cache) bump() {
@@ -262,6 +265,9 @@ func (c *cache) refresh(ctx context.Context, q store.Querier, collectionID strin
 	if s == nil || len(ids) == 0 {
 		return nil
 	}
+	// One refresh at a time, or an older read can be stored over a newer one.
+	c.refreshMu.Lock()
+	defer c.refreshMu.Unlock()
 	fresh := map[string]*Row{}
 	const chunk = 400
 	for start := 0; start < len(ids); start += chunk {
