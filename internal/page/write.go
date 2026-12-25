@@ -709,10 +709,10 @@ func (s *Service) Duplicate(ctx context.Context, p *policy.Principal, id string,
 				team = x.TeamspaceID
 			}
 			if _, err := tx.ExecContext(ctx, `INSERT INTO pages (id, workspace_id, parent_id, kind, sort_key, title, icon, cover, description, tags,
-				visibility, owner_id, is_template, snippet, thumb, created_at, created_by, updated_at, updated_by, is_row, teamspace_id)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				visibility, owner_id, is_template, snippet, thumb, created_at, created_by, updated_at, updated_by, is_row, teamspace_id, style)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				nid, x.WorkspaceID, nullable(parent), x.Kind, key, name, x.Icon, x.Cover, x.Description, string(tags),
-				x.Visibility, p.UserID, x.Snippet, x.Thumb, now, p.UserID, now, p.UserID, store.Bool(x.Row), nullable(team)); err != nil {
+				x.Visibility, p.UserID, x.Snippet, x.Thumb, now, p.UserID, now, p.UserID, store.Bool(x.Row), nullable(team), string(x.Style)); err != nil {
 				return err
 			}
 			for _, fn := range s.copiers {
