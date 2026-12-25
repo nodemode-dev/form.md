@@ -414,6 +414,8 @@ func (s *Service) Host(next http.Handler) http.Handler {
 			}
 		case path == "sitemap.xml":
 			s.sitemap(w, r, sc, err)
+		case path == "fonts.css":
+			s.fontsSheet(w, r, sc, err)
 		case strings.HasPrefix(path, "files/"):
 			s.file(w, r, sc, err, strings.TrimPrefix(path, "files/"))
 		case strings.Contains(path, "/"):
