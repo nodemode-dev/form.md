@@ -6,7 +6,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## At a glance
 
-**Current version:** v0.71.1 · every version is on [[Releases]]
+**Current version:** v0.71.2 · every version is on [[Releases]]
 
 | | |
 |---|---|
@@ -67,6 +67,7 @@ For the person using form.md: [[User-Manual]], then [[Manual-Workspace]] · [[Ma
 
 ## What's new
 
+- **v0.71.2** is a fix release about who can open what and about keeping what you typed: sign-up by email domain confirms the address by mail (it needs mail and a Public address), a person removed from a workspace loses its groups' access, private rows are private, Make private says what is still open, published databases show only what their views show, and text, cells and titles survive a lost connection or a failed save.
 - **v0.71.1** is a small fix release: right-clicking the window no longer opens the browser's menu, and a meeting recording is no longer lost by a refresh or a closed window.
 - **v0.71.0** brings the Form family's window: Settings as two joined panels, menus by keyboard, an arrow on the sidebar's edge, the terminal panel's tour once, and all 26 family themes; and `form-md run mcp`, which answers agents even when form.md is closed and can keep your token in the computer's password store.
 - **v0.70.0** finishes the 0.69.0 follow-ups: database edits undo and redo with Mod+Z, Shift+Mod+Z and the Edit menu; group labels such as "No Status", Checked and To do show in your language; collapsed groups and board lanes stay collapsed; a property rename saves when you click away; the sidebar's Tags list includes tags only database rows carry; custom option colours show in charts, the graph view and published boards.
