@@ -25,6 +25,7 @@ const (
 	indexVersion = "2"
 	batchSize    = 100
 	debounce     = 400 * time.Millisecond
+	retryDelay   = 30 * time.Second
 	maxLimit     = 50
 	candidates   = 200
 	recent       = 5000
@@ -83,6 +84,10 @@ func (s *Service) Touch(ids ...string) {
 		}
 	}
 	s.mu.Unlock()
+	s.poke()
+}
+
+func (s *Service) poke() {
 	select {
 	case s.wake <- struct{}{}:
 	default:
@@ -172,15 +177,20 @@ func (s *Service) prepare(ctx context.Context) {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM search_fts WHERE rowid IN (SELECT id FROM search_parts WHERE page_id NOT IN (SELECT id FROM pages))"); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, "DELETE FROM search_parts WHERE page_id NOT IN (SELECT id FROM pages)")
+		if _, err := tx.ExecContext(ctx, "DELETE FROM search_parts WHERE page_id NOT IN (SELECT id FROM pages)"); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, "DELETE FROM search_pages WHERE page_id NOT IN (SELECT id FROM pages)")
 		return err
 	})
 	var v string
 	_ = s.st.R.QueryRowContext(ctx, "SELECT value FROM search_meta WHERE key = 'version'").Scan(&v)
+	q := "SELECT id FROM pages WHERE trashed_at = 0"
 	if v == indexVersion {
-		return
+		q = `SELECT p.id FROM pages p LEFT JOIN search_pages i ON i.page_id = p.id
+			WHERE p.trashed_at = 0 AND (i.page_id IS NULL OR i.updated_at != p.updated_at)`
 	}
-	rows, err := s.st.R.QueryContext(ctx, "SELECT id FROM pages WHERE trashed_at = 0")
+	rows, err := s.st.R.QueryContext(ctx, q)
 	if err != nil {
 		s.log.Warn("search: rebuild", "err", err)
 		return
@@ -193,6 +203,13 @@ func (s *Service) prepare(ctx context.Context) {
 		}
 	}
 	rows.Close()
+	if v == indexVersion {
+		if len(ids) > 0 {
+			s.log.Info("search: catching up", "pages", len(ids))
+			s.Touch(ids...)
+		}
+		return
+	}
 	s.mu.Lock()
 	s.rebuilding = true
 	s.mu.Unlock()
@@ -256,8 +273,17 @@ func (s *Service) drain(ctx context.Context) bool {
 		}
 		return nil
 	})
-	if err != nil && !errors.Is(err, context.Canceled) {
-		s.log.Warn("search: write", "err", err)
+	if err != nil {
+		if !errors.Is(err, context.Canceled) {
+			s.log.Warn("search: write", "err", err)
+		}
+		s.mu.Lock()
+		for _, id := range batch {
+			s.dirty[id] = struct{}{}
+		}
+		s.mu.Unlock()
+		time.AfterFunc(retryDelay, func() { s.poke() })
+		return false
 	}
 	if !more {
 		s.finishRebuild(ctx)
@@ -272,20 +298,22 @@ type source struct {
 	extra string
 	parts []passage
 	props string
+
+	updated int64
 }
 
 func (s *Service) load(ctx context.Context, id string) (*source, error) {
 	var ws, title, desc, tags string
-	var trashed int64
+	var trashed, updated int64
 	var row int
-	err := s.st.R.QueryRowContext(ctx, "SELECT workspace_id, title, description, tags, trashed_at, is_row FROM pages WHERE id = ?", id).Scan(&ws, &title, &desc, &tags, &trashed, &row)
+	err := s.st.R.QueryRowContext(ctx, "SELECT workspace_id, title, description, tags, trashed_at, is_row, updated_at FROM pages WHERE id = ?", id).Scan(&ws, &title, &desc, &tags, &trashed, &row, &updated)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && trashed > 0) {
 		return &source{gone: true}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	src := &source{ws: ws, title: title}
+	src := &source{ws: ws, title: title, updated: updated}
 	var list []string
 	_ = json.Unmarshal([]byte(tags), &list)
 	src.extra = strings.TrimSpace(desc + "\n" + strings.Join(list, " "))
@@ -308,7 +336,11 @@ func write(ctx context.Context, tx *sql.Tx, id string, src *source) error {
 		return err
 	}
 	if src.gone {
-		return nil
+		_, err := tx.ExecContext(ctx, "DELETE FROM search_pages WHERE page_id = ?", id)
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "INSERT INTO search_pages (page_id, updated_at) VALUES (?, ?) ON CONFLICT (page_id) DO UPDATE SET updated_at = excluded.updated_at", id, src.updated); err != nil {
+		return err
 	}
 	add := func(part int, kind, title, heading, body string) error {
 		res, err := tx.ExecContext(ctx, "INSERT INTO search_parts (page_id, part, kind, heading) VALUES (?, ?, ?, ?)", id, part, kind, heading)
@@ -544,7 +576,7 @@ func (s *Service) Search(ctx context.Context, p *policy.Principal, in Query) (*R
 		return nil, err
 	}
 	for _, h := range res.Hits {
-		h.Path = s.path(ctx, h.parentID)
+		h.Path = s.path(ctx, h.parentID, visible)
 	}
 	res.TookMS = ms(start)
 	s.log.Debug("search", "ms", res.TookMS, "hits", len(res.Hits))
@@ -622,7 +654,7 @@ func (s *Service) templates(ctx context.Context, workspaceID string) (map[string
 	return out, rows.Err()
 }
 
-func (s *Service) path(ctx context.Context, parentID string) []page.Crumb {
+func (s *Service) path(ctx context.Context, parentID string, visible func(id string) bool) []page.Crumb {
 	out := []page.Crumb{}
 	if parentID == "" {
 		return out
@@ -637,7 +669,7 @@ func (s *Service) path(ctx context.Context, parentID string) []page.Crumb {
 	defer rows.Close()
 	for rows.Next() {
 		var c page.Crumb
-		if rows.Scan(&c.ID, &c.Title, &c.Icon) == nil {
+		if rows.Scan(&c.ID, &c.Title, &c.Icon) == nil && visible(c.ID) {
 			out = append(out, c)
 		}
 	}
