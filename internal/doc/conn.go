@@ -307,6 +307,9 @@ func (c *conn) open(id string) {
 	}
 	sb.write, sb.checked, sb.refused, sb.stale = write, time.Now(), false, false
 	c.send(controlFrame(map[string]any{"t": "opened", "id": id, "gen": r.gen, "write": write}))
+	if r.unsaved {
+		c.send(r.unsavedFrame())
+	}
 	c.send(r.step1Frame())
 	if snap := r.awarenessSnapshot(); snap != nil {
 		c.send(snap)

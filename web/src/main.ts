@@ -24,7 +24,7 @@ import { prefetchPageDialogs } from "./ui/page-actions";
 import { mountPageView } from "./ui/page-view";
 import { mountHome, mountRoutes } from "./ui/routes";
 import { mountSession } from "./ui/session";
-import { toast } from "./ui/toast";
+import { dismissToast, toast } from "./ui/toast";
 import { mountTopbar } from "./ui/topbar";
 import { mountTree } from "./ui/tree";
 import { wipeLocalData } from "./engine/doc/docs";
@@ -190,6 +190,10 @@ async function start(): Promise<void> {
     const app = engine;
     engine.collections.onQueued = (n) =>
       toast({ id: "row-outbox", message: n ? plural(n, "{count} database change is saved on this device and will be sent when the connection is back", "{count} database changes are saved on this device and will be sent when the connection is back") : t("Database changes made offline were sent") });
+    engine.docs.onUnsaved = (on) => {
+      if (on) toast({ id: "doc-unsaved", tone: "danger", message: t("The server could not save your latest text and keeps trying. Keep form.md open until this message goes away."), durationMs: 0 });
+      else dismissToast("doc-unsaved");
+    };
     engine.state.watch("exportMissing", (m) => {
       if (m) toast({ id: "export-missing", tone: "warning", message: plural(m.count, "{count} item is missing from the export. See {file} in the zip.", "{count} items are missing from the export. See {file} in the zip.", { file: "Not in this export.txt" }) });
     });

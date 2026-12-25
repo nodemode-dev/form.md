@@ -14,6 +14,7 @@ export interface Control {
   gen?: number;
   write?: boolean;
   code?: string;
+  on?: boolean;
 }
 
 export interface Channel {

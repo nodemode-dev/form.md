@@ -20,6 +20,7 @@ export class DocSession {
   write = false;
   synced = false;
   local = false;
+  unsaved = false;
   denied = "";
   gen = 0;
   refs = 0;
@@ -198,12 +199,19 @@ export class DocSession {
     } else if (c.t === "refused") {
       this.write = false;
       this.emit("write");
-    }
+    } else if (c.t === "unsaved") this.setUnsaved(!!c.on);
+  }
+
+  private setUnsaved(on: boolean): void {
+    if (this.unsaved === on) return;
+    this.unsaved = on;
+    this.store.unsavedChanged();
   }
 
   private disconnected(): void {
     this.live = false;
     this.gate = null;
+    this.setUnsaved(false);
     const others = [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID);
     if (others.length) awarenessProtocol.removeAwarenessStates(this.awareness, others, this);
   }
@@ -218,6 +226,7 @@ export class DocSession {
     this.store.sync.leave(this.id);
     this.listeners.clear();
     this.detach();
+    this.setUnsaved(false);
   }
 }
 
@@ -231,9 +240,18 @@ export class DocStore {
   readonly sync: DocSync;
   private sessions = new Map<string, DocSession>();
   private hidden = false;
+  private warned = false;
+  onUnsaved: ((on: boolean) => void) | null = null;
 
   constructor(private readonly deps: DocStoreDeps) {
     this.sync = deps.sync;
+  }
+
+  unsavedChanged(): void {
+    const on = [...this.sessions.values()].some((s) => s.unsaved && s.write);
+    if (on === this.warned) return;
+    this.warned = on;
+    this.onUnsaved?.(on);
   }
 
   dbName(id: string): string {
