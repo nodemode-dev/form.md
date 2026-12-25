@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -34,11 +36,11 @@ type Row struct {
 	Template  bool
 }
 
+// A snap in the cache is read without a lock: never change it, clone it and swap.
 type snap struct {
 	id          string
 	workspaceID string
 
-	mu       sync.RWMutex
 	schema   Schema
 	inline   bool
 	rows     map[string]*Row
@@ -47,6 +49,13 @@ type snap struct {
 	programs map[string]*formula.Program
 	progErr  map[string]string
 	used     time.Time
+}
+
+func (s *snap) clone() *snap {
+	next := *s
+	next.rows = maps.Clone(s.rows)
+	next.order = slices.Clone(s.order)
+	return &next
 }
 
 func (s *snap) compile() {
@@ -284,27 +293,35 @@ func (c *cache) refresh(ctx context.Context, q store.Querier, collectionID strin
 		}
 		rows.Close()
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	have := c.snaps[collectionID]
+	if have == nil {
+		return nil
+	}
+	next := have.clone()
 	for _, id := range ids {
 		if r, ok := fresh[id]; ok {
-			s.put(r)
+			next.put(r)
 		} else {
-			s.drop(id)
+			next.drop(id)
 		}
 	}
-	s.ordered()
+	next.ordered()
+	c.snaps[collectionID] = next
 	return nil
 }
 
 func (c *cache) setSchema(collectionID string, schema Schema) {
-	c.bump()
-	s := c.peek(collectionID)
-	if s == nil {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.gen++
+	have := c.snaps[collectionID]
+	if have == nil {
 		return
 	}
-	s.mu.Lock()
-	s.schema = schema
-	s.compile()
-	s.mu.Unlock()
+	next := have.clone()
+	next.schema = schema
+	next.compile()
+	c.snaps[collectionID] = next
 }

@@ -25,7 +25,6 @@ type evaluator struct {
 	loc      *time.Location
 	now      time.Time
 	snaps    map[string]*snap
-	order    []*snap
 	memo     map[cellKey]formula.Value
 	errs     map[cellKey]string
 	visiting map[cellKey]bool
@@ -43,10 +42,6 @@ func (s *Service) evaluator(ctx context.Context, p *policy.Principal) *evaluator
 }
 
 func (ev *evaluator) close() {
-	for _, s := range ev.order {
-		s.mu.RUnlock()
-	}
-	ev.order = nil
 	ev.snaps = map[string]*snap{}
 }
 
@@ -54,9 +49,7 @@ func (ev *evaluator) use(sn *snap) *snap {
 	if have, ok := ev.snaps[sn.id]; ok {
 		return have
 	}
-	sn.mu.RLock()
 	ev.snaps[sn.id] = sn
-	ev.order = append(ev.order, sn)
 	return sn
 }
 

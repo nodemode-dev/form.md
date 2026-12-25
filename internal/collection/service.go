@@ -555,7 +555,6 @@ func (s *Service) Get(ctx context.Context, p *policy.Principal, id string) (*Out
 	if err != nil {
 		return nil, err
 	}
-	sn.mu.RLock()
 	schema := sn.schema.Clone()
 	inline := sn.inline
 	n := 0
@@ -564,7 +563,6 @@ func (s *Service) Get(ctx context.Context, p *policy.Principal, id string) (*Out
 			n++
 		}
 	}
-	sn.mu.RUnlock()
 	if !canWrite {
 		for i := range views {
 			views[i].FormToken = ""
@@ -726,8 +724,6 @@ func (s *Service) SearchRows(ctx context.Context, p *policy.Principal, collectio
 		limit = 50
 	}
 	q = strings.ToLower(strings.TrimSpace(q))
-	sn.mu.RLock()
-	defer sn.mu.RUnlock()
 	out := []SearchHit{}
 	for _, r := range sn.ordered() {
 		if r.Template || (q != "" && !strings.Contains(strings.ToLower(r.Title), q)) {
