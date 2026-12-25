@@ -131,6 +131,19 @@ func (s *Service) attach(ctx context.Context, e *Event) {
 	e.Data = json.RawMessage(raw)
 }
 
+// openToMembers reports whether every member of the workspace can open the page. A page that is gone counts as closed.
+func (s *Service) openToMembers(ctx context.Context, pageID string) bool {
+	if s.pages == nil {
+		return false
+	}
+	m, err := s.pages.Load(ctx, pageID)
+	if err != nil {
+		return false
+	}
+	scope, _, err := s.pages.Readers(ctx, m)
+	return err == nil && scope == "workspace"
+}
+
 func (s *Service) OnEvent(fn func(ctx context.Context, e Event)) {
 	s.subs = append(s.subs, fn)
 }
@@ -185,9 +198,16 @@ func (s *Service) enqueue(ctx context.Context, e Event) {
 		return
 	}
 	s.attach(ctx, &e)
-	body, err := json.Marshal(e)
+	full, err := json.Marshal(e)
 	if err != nil {
 		return
+	}
+	body := full
+	if e.PageID != "" && (e.Detail != "" || len(e.Changes) > 0) && !s.openToMembers(ctx, e.PageID) {
+		e.Detail, e.Changes, e.DataOmitted = "", nil, "restricted"
+		if body, err = json.Marshal(e); err != nil {
+			return
+		}
 	}
 	now := store.NowMS()
 	queued := false
@@ -197,8 +217,12 @@ func (s *Service) enqueue(ctx context.Context, e Event) {
 		if !matches(pats, e.Type, e.Audit, h.kind) {
 			continue
 		}
+		payload := body
+		if h.kind == "siem" {
+			payload = full
+		}
 		if _, err := s.st.W.ExecContext(ctx, `INSERT INTO webhook_deliveries (id, webhook_id, event, event_id, payload, next_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			ids.New(), h.id, e.Type, e.ID, string(body), now, now); err != nil {
+			ids.New(), h.id, e.Type, e.ID, string(payload), now, now); err != nil {
 			s.log.Warn("webhook: enqueue", "err", err)
 			continue
 		}
