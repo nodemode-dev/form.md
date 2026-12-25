@@ -68,15 +68,6 @@ func (s *Service) location(ctx context.Context, p *policy.Principal) *time.Locat
 	return time.Local
 }
 
-func (s *Service) mondayFirst(ctx context.Context, p *policy.Principal) bool {
-	if p == nil {
-		return true
-	}
-	var ws string
-	_ = s.st.R.QueryRowContext(ctx, "SELECT week_start FROM users WHERE id = ?", p.UserID).Scan(&ws)
-	return ws != "sunday"
-}
-
 type View struct {
 	ID           string     `json:"id"`
 	CollectionID string     `json:"collection_id"`
