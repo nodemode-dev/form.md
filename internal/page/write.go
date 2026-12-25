@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -274,7 +276,13 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, id string, in
 			if v == "private" && a.ws.Personal {
 				return nil, httpx.Fail(http.StatusConflict, "personal_space", "everything in a personal space is already private")
 			}
-			sets, args = append(sets, "visibility = ?", "owner_id = ?"), append(args, v, p.UserID)
+			if !mayRehome(a, m, p) {
+				return nil, httpx.ErrForbidden
+			}
+			sets, args = append(sets, "visibility = ?"), append(args, v)
+			if v == "private" {
+				sets, args = append(sets, "owner_id = ?"), append(args, p.UserID)
+			}
 			changes = append(changes, audit.Change{Field: "visibility", Before: m.Visibility, After: v})
 			movedPrivacy = true
 		}
@@ -306,6 +314,51 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, id string, in
 	}
 	s.emit(ctx, out)
 	return out, nil
+}
+
+func mayRehome(a access, m *Meta, p *policy.Principal) bool {
+	if a.level >= LevelFull {
+		return true
+	}
+	if m.CreatedBy != p.UserID {
+		return false
+	}
+	for _, n := range a.chain {
+		if n.visibility == "private" && n.owner != p.UserID {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *Service) reach(ctx context.Context, q store.Querier, above []chainNode, team string) (string, error) {
+	if len(above) > 0 {
+		team = above[0].teamspace
+	}
+	seen := map[string]bool{"team " + team: true}
+	for _, n := range above {
+		if n.visibility == "private" {
+			seen["private "+n.owner] = true
+		}
+		rows, err := q.QueryContext(ctx, `SELECT subject_kind || ' ' || subject_id || ' ' || level FROM page_shares
+			WHERE page_id = ? AND (expires_at = 0 OR expires_at > ?)`, n.id, store.NowMS())
+		if err != nil {
+			return "", err
+		}
+		for rows.Next() {
+			var k string
+			if err := rows.Scan(&k); err != nil {
+				rows.Close()
+				return "", err
+			}
+			seen[k] = true
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return "", err
+		}
+	}
+	return strings.Join(slices.Sorted(maps.Keys(seen)), "\n"), nil
 }
 
 func (s *Service) subtree(ctx context.Context, q store.Querier, id string, liveOnly bool) ([]*Meta, error) {
@@ -383,6 +436,9 @@ func (s *Service) Move(ctx context.Context, p *policy.Principal, id string, in M
 		return nil, errTrashed
 	}
 	if in.WorkspaceID != "" && in.WorkspaceID != m.WorkspaceID {
+		if !mayRehome(a, m, p) {
+			return nil, httpx.ErrForbidden
+		}
 		return s.moveAcross(ctx, p, m, in)
 	}
 	parentID := m.ParentID
@@ -418,6 +474,25 @@ func (s *Service) Move(ctx context.Context, p *policy.Principal, id string, in M
 			if err := s.teamWritable(ctx, p, m.WorkspaceID, teamspace); err != nil {
 				return nil, err
 			}
+		}
+	}
+	if !mayRehome(a, m, p) {
+		var above []chainNode
+		if parentID != "" {
+			if above, err = s.chain(ctx, s.st.R, parentID); err != nil {
+				return nil, err
+			}
+		}
+		was, err := s.reach(ctx, s.st.R, a.chain[:len(a.chain)-1], a.chain[0].teamspace)
+		if err != nil {
+			return nil, err
+		}
+		will, err := s.reach(ctx, s.st.R, above, teamspace)
+		if err != nil {
+			return nil, err
+		}
+		if was != will {
+			return nil, httpx.ErrForbidden
 		}
 	}
 	before, err := s.Audience(ctx, m)
@@ -494,7 +569,7 @@ func (s *Service) moveAcross(ctx context.Context, p *policy.Principal, m *Meta, 
 	seen := v.levels(all)
 	ids := make([]string, len(pages))
 	for i, x := range pages {
-		if seen[x.ID] < LevelEdit {
+		if seen[x.ID] < LevelEdit || (x.Visibility == "private" && x.OwnerID != p.UserID && seen[x.ID] < LevelFull) {
 			return nil, httpx.Fail(http.StatusConflict, "hidden_subpages", "this page holds pages you cannot edit, so it cannot change workspace")
 		}
 		ids[i] = x.ID
