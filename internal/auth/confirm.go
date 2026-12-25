@@ -52,7 +52,7 @@ func (s *Service) sendSignupConfirm(w http.ResponseWriter, r *http.Request, emai
 	body := i18n.T(lang, "Open this link to finish creating your account on %s:\n%s\n\nThe link works for 24 hours. If you did not ask for it, ignore this message.\n", name, link)
 	if err := s.mailer.Send(r.Context(), email, i18n.T(lang, "Confirm your email for %s", name), body); err != nil {
 		s.log.Warn("signup confirmation email failed", "err", err)
-		return httpx.Fail(http.StatusBadGateway, "mail_failed", "the confirmation email could not be sent")
+		return httpx.Fail(http.StatusBadGateway, "confirm_mail_failed", "the confirmation email could not be sent")
 	}
 	httpx.JSON(w, http.StatusAccepted, map[string]any{"confirm": true})
 	return nil
