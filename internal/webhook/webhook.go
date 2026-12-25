@@ -115,7 +115,8 @@ func (s *Service) attach(ctx context.Context, e *Event) {
 	if err != nil || m.TrashedAt > 0 {
 		return
 	}
-	if m.Visibility != "workspace" || m.TeamspaceID != "" {
+	scope, _, err := s.pages.Readers(ctx, m)
+	if err != nil || scope != "workspace" || m.Visibility != "workspace" || m.TeamspaceID != "" {
 		e.DataOmitted = "restricted"
 		return
 	}
