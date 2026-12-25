@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/mail"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -41,6 +42,8 @@ type stashed struct {
 	at      time.Time
 	name    string
 	ids     *[]string
+
+	semicolons bool
 }
 
 type stash struct {
@@ -104,12 +107,56 @@ func sniffDelimiter(head []byte) rune {
 	return best
 }
 
-func readCSV(r io.Reader) ([]string, [][]string, error) {
+var commaDecimal = regexp.MustCompile(`^[+-]?(\d+|\d{1,3}(\.\d{3})+)?(,\d+)?$`)
+
+func decimalComma(values []string, semicolons bool) bool {
+	decisive, comma, dot := false, false, false
+	for _, v := range values {
+		v = strings.TrimSpace(v)
+		isNum := v != "" && commaDecimal.MatchString(v)
+		if strings.Contains(v, ".") {
+			if _, err := strconv.ParseFloat(strings.ReplaceAll(v, ",", ""), 64); err == nil && !isNum {
+				return false
+			}
+			dot = dot || isNum
+		}
+		if isNum && strings.Contains(v, ",") {
+			comma = true
+			decisive = decisive || !formula.GroupedNumber(v)
+		}
+	}
+	return decisive || (semicolons && comma && !dot)
+}
+
+func fromComma(v string) string {
+	if !commaDecimal.MatchString(v) {
+		return v
+	}
+	return strings.ReplaceAll(strings.ReplaceAll(v, ".", ""), ",", ".")
+}
+
+func wholeHead(head []byte) []byte {
+	if len(head) <= 4096 {
+		return head
+	}
+	head = head[:4096]
+	for i := len(head) - 1; i >= len(head)-3; i-- {
+		if utf8.RuneStart(head[i]) {
+			if !utf8.FullRune(head[i:]) {
+				return head[:i]
+			}
+			break
+		}
+	}
+	return head
+}
+
+func readCSV(r io.Reader) ([]string, [][]string, bool, error) {
 	br := bufio.NewReaderSize(io.LimitReader(r, maxCSVBytes+1), 64<<10)
 	head, _ := br.Peek(8192)
 	head = bytes.TrimPrefix(head, []byte("\xef\xbb\xbf"))
-	if len(head) > 0 && !utf8.Valid(head[:min(len(head), 4096)]) && !utf8.Valid(head[:min(len(head), 4093)]) {
-		return nil, nil, httpx.Fail(http.StatusBadRequest, "bad_csv", "the file is not UTF-8 text")
+	if !utf8.Valid(wholeHead(head)) {
+		return nil, nil, false, httpx.Fail(http.StatusBadRequest, "bad_csv", "the file is not UTF-8 text")
 	}
 	if bom, _ := br.Peek(3); bytes.Equal(bom, []byte("\xef\xbb\xbf")) {
 		_, _ = br.Discard(3)
@@ -121,10 +168,10 @@ func readCSV(r io.Reader) ([]string, [][]string, error) {
 	cr.ReuseRecord = false
 	headers, err := cr.Read()
 	if err != nil {
-		return nil, nil, httpx.Fail(http.StatusBadRequest, "bad_csv", "the file has no header row")
+		return nil, nil, false, httpx.Fail(http.StatusBadRequest, "bad_csv", "the file has no header row")
 	}
 	if len(headers) > maxCSVCols {
-		return nil, nil, httpx.Fail(http.StatusBadRequest, "bad_csv", "up to 200 columns")
+		return nil, nil, false, httpx.Fail(http.StatusBadRequest, "bad_csv", "up to 200 columns")
 	}
 	var rows [][]string
 	for {
@@ -133,10 +180,10 @@ func readCSV(r io.Reader) ([]string, [][]string, error) {
 			break
 		}
 		if err != nil {
-			return nil, nil, httpx.Fail(http.StatusBadRequest, "bad_csv", "the file could not be read: "+err.Error())
+			return nil, nil, false, httpx.Fail(http.StatusBadRequest, "bad_csv", "the file could not be read: "+err.Error())
 		}
 		if len(rows) >= maxCSVRows {
-			return nil, nil, httpx.Fail(http.StatusBadRequest, "bad_csv", "up to 100,000 rows")
+			return nil, nil, false, httpx.Fail(http.StatusBadRequest, "bad_csv", "up to 100,000 rows")
 		}
 		empty := true
 		for _, f := range rec {
@@ -163,7 +210,7 @@ func readCSV(r io.Reader) ([]string, [][]string, error) {
 		}
 		headers[i] = trimText(h, maxName)
 	}
-	return headers, rows, nil
+	return headers, rows, cr.Comma == ';', nil
 }
 
 func parseDateCell(v string) (DateVal, bool) {
@@ -208,20 +255,25 @@ func truthyWord(s string) (bool, bool) {
 	return false, false
 }
 
-func guessType(values []string, first bool) string {
+func guessType(values []string, first, semicolons bool) string {
 	if first {
 		return TTitle
 	}
 	n, nums, bools, dates, urls, emails := 0, 0, 0, 0, 0, 0
 	distinct := map[string]int{}
 	commas := 0
+	comma := decimalComma(values, semicolons)
 	for _, v := range values {
 		v = strings.TrimSpace(v)
 		if v == "" {
 			continue
 		}
 		n++
-		if _, ok := formula.Text(v).ToNumber(); ok {
+		num := v
+		if comma {
+			num = fromComma(v)
+		}
+		if _, ok := formula.Text(num).ToNumber(); ok {
 			nums++
 		}
 		if _, ok := truthyWord(v); ok {
@@ -286,7 +338,7 @@ func guessType(values []string, first bool) string {
 }
 
 func (s *Service) PreviewCSV(ctx context.Context, p *policy.Principal, name string, r io.Reader) (*Preview, error) {
-	headers, rows, err := readCSV(r)
+	headers, rows, semi, err := readCSV(r)
 	if err != nil {
 		return nil, err
 	}
@@ -301,7 +353,7 @@ func (s *Service) PreviewCSV(ctx context.Context, p *policy.Principal, name stri
 				col = append(col, rec[i])
 			}
 		}
-		g := ColumnGuess{Name: h, Type: guessType(col, i == 0), Samples: []string{}}
+		g := ColumnGuess{Name: h, Type: guessType(col, i == 0, semi), Samples: []string{}}
 		for _, v := range col {
 			if strings.TrimSpace(v) != "" {
 				g.Samples = append(g.Samples, trimText(v, 80))
@@ -312,7 +364,7 @@ func (s *Service) PreviewCSV(ctx context.Context, p *policy.Principal, name stri
 		}
 		out.Columns = append(out.Columns, g)
 	}
-	out.Token = s.stash.put(&stashed{user: p.UserID, headers: headers, rows: rows, at: time.Now(), name: out.Name})
+	out.Token = s.stash.put(&stashed{user: p.UserID, headers: headers, rows: rows, at: time.Now(), name: out.Name, semicolons: semi})
 	return out, nil
 }
 
@@ -442,6 +494,19 @@ func (s *Service) ImportCSV(ctx context.Context, p *policy.Principal, in ImportI
 		rows.Close()
 	}
 	count := 0
+	commas := make([]bool, len(cols))
+	for i, prop := range cols {
+		if prop == nil || prop.Type != TNumber {
+			continue
+		}
+		col := make([]string, 0, len(x.rows))
+		for _, rec := range x.rows {
+			if i < len(rec) {
+				col = append(col, rec[i])
+			}
+		}
+		commas[i] = decimalComma(col, x.semicolons)
+	}
 	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
 		var last sql.NullString
 		if err := tx.QueryRowContext(ctx, "SELECT MAX(sort_key) FROM pages WHERE parent_id = ? AND is_row = 1", collectionID).Scan(&last); err != nil {
@@ -517,6 +582,9 @@ func (s *Service) ImportCSV(ctx context.Context, p *policy.Principal, in ImportI
 					}
 					in = mustJSON(files)
 				default:
+					if commas[i] {
+						cell = fromComma(cell)
+					}
 					in = mustJSON(cell)
 				}
 				v, err := nc.normalize(prop, in)

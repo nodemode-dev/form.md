@@ -62,7 +62,7 @@ func (s *Service) ImportTable(ctx context.Context, p *policy.Principal, in Table
 				col = append(col, rec[i])
 			}
 		}
-		kinds[i] = guessType(col, i == 0)
+		kinds[i] = guessType(col, i == 0, false)
 	}
 	title := strings.TrimSpace(in.Title)
 	if title == "" {
