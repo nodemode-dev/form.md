@@ -476,6 +476,23 @@ func (s *Service) LiveFile(pageID, fileID string) bool {
 	return false
 }
 
+// Unwritten numbers the edits of the given pages that their page record does not show yet.
+func (s *Service) Unwritten(ids []string) map[string]int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := map[string]int64{}
+	for _, id := range ids {
+		if r := s.rooms[id]; r != nil {
+			r.mu.Lock()
+			if r.dirty {
+				out[id] = r.nextSeq + int64(len(r.pending))
+			}
+			r.mu.Unlock()
+		}
+	}
+	return out
+}
+
 func (s *Service) Markdown(ctx context.Context, p *policy.Principal, id string) (string, error) {
 	if err := s.pages.CanRead(ctx, p, id); err != nil {
 		return "", err

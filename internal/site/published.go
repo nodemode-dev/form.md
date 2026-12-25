@@ -33,10 +33,9 @@ func (s *Service) embeds(ctx context.Context, sc *scope) []embed {
 		}
 	}
 	slices.Sort(docs)
+	unwritten := s.docs.Unwritten(docs)
 	for _, id := range docs {
-		var seq, at int64
-		_ = s.st.R.QueryRowContext(ctx, "SELECT next_seq, updated_at FROM doc_state WHERE page_id = ?", id).Scan(&seq, &at)
-		stamp.WriteString(id + ":" + strconv.FormatInt(seq, 10) + ":" + strconv.FormatInt(at, 10) + ";")
+		stamp.WriteString(id + ":" + strconv.FormatInt(sc.pages[id].UpdatedAt, 10) + ":" + strconv.FormatInt(unwritten[id], 10) + ";")
 	}
 	if have, ok := s.embedded.Load(sc.root); ok && have.(embedEntry).stamp == stamp.String() {
 		return have.(embedEntry).list
