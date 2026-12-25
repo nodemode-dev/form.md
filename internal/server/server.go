@@ -286,7 +286,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		flows.Module(),
 		feed.New(st, authSvc, cols, docs, comments).Module(),
 		templates.New(st, authSvc, gate, pages, docs, cols).Module(),
-		transfer.New(st, authSvc, gate, pages, docs, cols, fsvc, sites, log, cfg.DataDir).Module(),
+		transfer.New(st, authSvc, gate, pages, docs, cols, fsvc, sites, hub, log, cfg.DataDir).Module(),
 		apidoc.New(authSvc.BaseURL).Module(),
 		graph.New(st, authSvc, pages).Module(),
 		answer.New(st, authSvc, finder, brain, set, fetcher).Module(),

@@ -1,0 +1,3 @@
+{
+  "{count} item is missing from the export. See {file} in the zip.|{count} items are missing from the export. See {file} in the zip.": "내보내기에서 {count}개 항목이 빠졌습니다. zip 안의 {file}을 확인하세요.|내보내기에서 {count}개 항목이 빠졌습니다. zip 안의 {file}을 확인하세요."
+}

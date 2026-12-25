@@ -1,0 +1,3 @@
+{
+  "{count} item is missing from the export. See {file} in the zip.|{count} items are missing from the export. See {file} in the zip.": "V exportu chybí položky: {count}. Viz {file} v souboru zip.|V exportu chybí položky: {count}. Viz {file} v souboru zip."
+}

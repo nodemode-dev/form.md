@@ -725,6 +725,36 @@ func (s *Service) ExportCSV(ctx context.Context, p *policy.Principal, viewID str
 			props = append(props, p)
 		}
 	}
+	name := m.Title
+	if name == "" {
+		name = "Untitled"
+	}
+	return name + " - " + v.Name, ev.writeCSV(sn, props, rows, w)
+}
+
+// ExportAll writes every column and every row p may read, whatever the views show.
+func (s *Service) ExportAll(ctx context.Context, p *policy.Principal, collectionID string, w io.Writer) error {
+	if _, _, err := s.readable(ctx, p, collectionID); err != nil {
+		return err
+	}
+	ev := s.evaluator(ctx, p)
+	defer ev.close()
+	sn := ev.snap(collectionID)
+	if sn == nil {
+		return store.ErrNotFound
+	}
+	var props []*Property
+	for _, p := range sn.schema {
+		if p.Type == TTitle {
+			props = append([]*Property{p}, props...)
+		} else if p.Type != TButton {
+			props = append(props, p)
+		}
+	}
+	return ev.writeCSV(sn, props, s.results.ordered(ev, sn, ViewConfig{}, QueryInput{}), w)
+}
+
+func (ev *evaluator) writeCSV(sn *snap, props []*Property, rows []*Row, w io.Writer) error {
 	_, _ = w.Write([]byte("\xef\xbb\xbf"))
 	cw := csv.NewWriter(w)
 	head := make([]string, len(props))
@@ -732,7 +762,7 @@ func (s *Service) ExportCSV(ctx context.Context, p *policy.Principal, viewID str
 		head[i] = p.Name
 	}
 	if err := cw.Write(head); err != nil {
-		return "", err
+		return err
 	}
 	rec := make([]string, len(props))
 	for _, r := range rows {
@@ -744,13 +774,9 @@ func (s *Service) ExportCSV(ctx context.Context, p *policy.Principal, viewID str
 			rec[i] = ev.displayCell(sn, r, p)
 		}
 		if err := cw.Write(rec); err != nil {
-			return "", err
+			return err
 		}
 	}
 	cw.Flush()
-	name := m.Title
-	if name == "" {
-		name = "Untitled"
-	}
-	return name + " - " + v.Name, cw.Error()
+	return cw.Error()
 }

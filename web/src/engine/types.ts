@@ -701,6 +701,7 @@ export interface Share {
   guest?: boolean;
   inherited?: boolean;
   from_title?: string;
+  from_hidden?: boolean;
 }
 
 export interface ShareLink {
@@ -818,6 +819,7 @@ export interface PageVersion {
   page_id: string;
   created_at: number;
   kind: "auto" | "manual" | "restore";
+  label?: string;
   title: string;
   editors: string[];
   names: string[];
@@ -1138,6 +1140,7 @@ export type LiveEvent =
   | { type: "page_removed"; seq: number; workspace_id: string; ids: string[] }
   | { type: "workspace"; seq: number; workspace_id: string; what: string }
   | { type: "user"; seq: number; what: string }
+  | { type: "export"; seq: number; missing: number }
   | { type: "comments"; seq: number; workspace_id: string; page_id: string }
   | { type: "command.run"; seq: number; call_id: string; id: string; params: Record<string, unknown>; workspaces?: string[] }
   | { type: "collection"; seq: number; workspace_id: string; collection_id: string; what: "rows" | "schema" | "views"; ids?: string[]; epoch: number };
@@ -1265,6 +1268,7 @@ export interface DeletionPlan {
   purge: { id: string; name: string }[];
   promote: { id: string; name: string; user_id: string; user_name: string }[];
   hand_to_owner: { id: string; name: string }[];
+  private_pages: number;
 }
 
 export interface BreakGlassGrant {

@@ -20,6 +20,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/auth"
 	"github.com/nodemode-ai/form.md/internal/collection"
 	"github.com/nodemode-ai/form.md/internal/doc"
+	"github.com/nodemode-ai/form.md/internal/events"
 	"github.com/nodemode-ai/form.md/internal/files"
 	"github.com/nodemode-ai/form.md/internal/httpx"
 	"github.com/nodemode-ai/form.md/internal/ids"
@@ -45,6 +46,7 @@ type Service struct {
 	cols  *collection.Service
 	files *files.Service
 	site  *site.Service
+	hub   *events.Hub
 	log   *slog.Logger
 	dir   string
 
@@ -53,10 +55,10 @@ type Service struct {
 	sem  chan struct{}
 }
 
-func New(st *store.Store, a *auth.Service, gate *policy.Gate, pages *page.Service, docs *doc.Service, cols *collection.Service, fs *files.Service, sites *site.Service, log *slog.Logger, dataDir string) *Service {
+func New(st *store.Store, a *auth.Service, gate *policy.Gate, pages *page.Service, docs *doc.Service, cols *collection.Service, fs *files.Service, sites *site.Service, hub *events.Hub, log *slog.Logger, dataDir string) *Service {
 	dir := filepath.Join(dataDir, "tmp")
 	_ = os.MkdirAll(dir, 0o700)
-	return &Service{st: st, auth: a, gate: gate, pages: pages, docs: docs, cols: cols, files: fs, site: sites, log: log, dir: dir, jobs: map[string]*Job{}, sem: make(chan struct{}, maxRunning)}
+	return &Service{st: st, auth: a, gate: gate, pages: pages, docs: docs, cols: cols, files: fs, site: sites, hub: hub, log: log, dir: dir, jobs: map[string]*Job{}, sem: make(chan struct{}, maxRunning)}
 }
 
 type Job struct {
