@@ -14,11 +14,21 @@ type embedEntry struct {
 	list  []embed
 }
 
+// underRow reports whether a page is a row of a published database or lies below one.
+func (sc *scope) underRow(n *node) bool {
+	for ; n != nil && n.ID != sc.root; n = sc.pages[n.Parent] {
+		if n.Row {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Service) embeds(ctx context.Context, sc *scope) []embed {
 	var docs []string
 	var stamp strings.Builder
 	for id, n := range sc.pages {
-		if n.Kind == "doc" && !n.Row {
+		if n.Kind == "doc" && !sc.underRow(n) {
 			docs = append(docs, id)
 		}
 	}
@@ -37,12 +47,16 @@ func (s *Service) embeds(ctx context.Context, sc *scope) []embed {
 		list = append(list, embed{collectionID, viewID})
 		return ""
 	}
+	complete := true
 	for _, id := range docs {
 		if _, err := s.docs.RenderPublic(ctx, id, pub); err != nil {
+			complete = false
 			s.log.Warn("site: embeds", "page", id, "err", err)
 		}
 	}
-	s.embedded.Store(sc.root, embedEntry{stamp: stamp.String(), list: list})
+	if complete {
+		s.embedded.Store(sc.root, embedEntry{stamp: stamp.String(), list: list})
+	}
 	return list
 }
 

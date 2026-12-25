@@ -95,7 +95,53 @@ func publicView(views []View, viewID string) *View {
 			}
 		}
 	}
+	if v != nil && v.Type == "form" {
+		return nil
+	}
 	return v
+}
+
+var groupedViews = map[string]bool{"table": true, "list": true, "gallery": true, "board": true}
+
+// publicRows returns the rows a view shows, without those that are only in groups it hides.
+func (s *Service) publicRows(ev *evaluator, sn *snap, v *View) []*Row {
+	rows := s.results.ordered(ev, sn, v.Config, QueryInput{})
+	g, lanes := v.Config.Group, v.Config.SubGroup
+	if !groupedViews[v.Type] || g == nil || sn.schema.ByID(g.Prop) == nil {
+		return rows
+	}
+	if lanes != nil && sn.schema.ByID(lanes.Prop) == nil {
+		lanes = nil
+	}
+	inShownGroup := func(r *Row, g *Grouping) bool {
+		if g == nil || (len(g.Hidden) == 0 && !g.HideNone) {
+			return true
+		}
+		hidden := hiddenSet(g.Hidden)
+		keys := ev.groupKeys(sn, r, g)
+		// The related database may not be public, and then groupKeys cannot name the row's groups.
+		if p := sn.schema.ByID(g.Prop); p.Type == TRelation {
+			if ids := ev.rawOption(r, p); len(ids) > 0 {
+				keys = nil
+				for _, id := range ids {
+					keys = append(keys, groupKey{key: id})
+				}
+			}
+		}
+		for _, k := range keys {
+			if !hidden[k.key] && !g.skip(k.key, 1) {
+				return true
+			}
+		}
+		return false
+	}
+	out := make([]*Row, 0, len(rows))
+	for _, r := range rows {
+		if inShownGroup(r, g) && inShownGroup(r, lanes) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // Published returns the rows and columns that the given views of a database show to the public.
@@ -116,7 +162,7 @@ func (s *Service) Published(ctx context.Context, collectionID string, viewIDs []
 		if v == nil {
 			continue
 		}
-		for _, r := range s.results.ordered(ev, sn, v.Config, QueryInput{}) {
+		for _, r := range s.publicRows(ev, sn, v) {
 			rows[r.ID] = true
 		}
 		hidden := map[string]bool{}
@@ -151,7 +197,7 @@ func (s *Service) PublicTable(ctx context.Context, collectionID, viewID string, 
 	if sn == nil {
 		return nil, store.ErrNotFound
 	}
-	rows := s.results.ordered(ev, sn, v.Config, QueryInput{})
+	rows := s.publicRows(ev, sn, v)
 	hidden := map[string]bool{}
 	order := []*Property{}
 	placed := map[string]bool{}
