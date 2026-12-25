@@ -108,6 +108,12 @@ func (s *Service) unload(r *room) {
 		r.mu.Unlock()
 		return
 	}
+	if len(r.pending) > 0 {
+		s.log.Warn("doc: keeping the page in memory until it can be saved", "page", r.id)
+		r.scheduleIdle()
+		r.mu.Unlock()
+		return
+	}
 	if r.matTimer != nil {
 		r.matTimer.Stop()
 	}
@@ -275,16 +281,29 @@ func (s *Service) Drain(ctx context.Context) {
 	}
 }
 
+func lockSoon(mu *sync.Mutex) bool {
+	for i := 0; i < 50; i++ {
+		if mu.TryLock() {
+			return true
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+	return false
+}
+
 func (s *Service) Copy(ctx context.Context, tx *sql.Tx, from, to string) error {
-	s.mu.Lock()
-	r := s.rooms[from]
-	s.mu.Unlock()
+	// The caller holds the database writer, and lock holders here wait for it: never block on s.mu or r.mu.
+	var r *room
+	if lockSoon(&s.mu) {
+		r = s.rooms[from]
+		s.mu.Unlock()
+	}
 	var state []byte
-	if r != nil {
-		r.mu.Lock()
+	if r != nil && lockSoon(&r.mu) {
 		state = crdt.EncodeStateAsUpdateV1(r.doc, nil)
 		r.mu.Unlock()
 	} else {
+		r = nil
 		d := crdt.New()
 		var snap []byte
 		var snapSeq int64
