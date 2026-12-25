@@ -190,11 +190,16 @@ async function start(): Promise<void> {
     const app = engine;
     engine.collections.onQueued = (n) =>
       toast({ id: "row-outbox", message: n ? plural(n, "{count} database change is saved on this device and will be sent when the connection is back", "{count} database changes are saved on this device and will be sent when the connection is back") : t("Database changes made offline were sent") });
+    engine.state.watch("exportMissing", (m) => {
+      if (m) toast({ id: "export-missing", tone: "warning", message: plural(m.count, "{count} item is missing from the export. See {file} in the zip.", "{count} items are missing from the export. See {file} in the zip.", { file: "Not in this export.txt" }) });
+    });
     if (navigator.onLine && engine.collections.queued()) void engine.collections.replay();
     window.addEventListener("online", () => {
+      app.pages.flushAll();
       if (engine.collections.queued()) void engine.collections.replay();
     });
     engine.state.watch("live", (s) => {
+      if (s === "live") app.pages.flushAll();
       if (s === "live" && app.collections.queued()) void app.collections.replay();
     });
     setTimeout(() => void import("./ui/offline").then((m) => m.startOffline(app)).catch(() => undefined), 2500);

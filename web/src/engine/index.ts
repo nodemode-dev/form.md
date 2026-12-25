@@ -48,6 +48,7 @@ export interface EngineState {
   detail: PageDetail | null;
   live: LiveStatus;
   newVersion: string;
+  exportMissing: { count: number } | null;
   tagFilter: string;
 }
 
@@ -144,6 +145,7 @@ export function createEngine(deps: EngineDeps): Engine {
     detail: bootPage,
     live: "connecting",
     newVersion: "",
+    exportMissing: null,
     tagFilter: "",
   });
   state.watch("themePref", (v) => deps.storage.set(PREF_KEYS.theme, v));
@@ -186,6 +188,7 @@ export function createEngine(deps: EngineDeps): Engine {
   const pages = new PageStore(api, reportError);
   const collections = new CollectionStore(api, reportError);
   state.watch("me", (me) => collections.setOwner(me?.user.id ?? ""), { immediate: true });
+  state.watch("me", (me) => pages.setOwner(me?.user.id ?? ""), { immediate: true });
   const comments = new CommentStore(api, reportError);
   const inbox = new InboxStore(api, reportError, () => typeof document !== "undefined" && document.visibilityState === "visible", deps.boot.inbox_unread ?? 0);
   if (bootPage && deps.boot.comments) comments.seed(bootPage.id, deps.boot.comments);
@@ -308,6 +311,10 @@ export function createEngine(deps: EngineDeps): Engine {
         (result) => answer({ result }),
         (err: unknown) => answer({ error: err instanceof Error ? err.message : String(err) }),
       );
+      return;
+    }
+    if (e.type === "export") {
+      state.set("exportMissing", { count: e.missing });
       return;
     }
     pages.apply(e);
