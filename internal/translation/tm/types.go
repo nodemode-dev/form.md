@@ -1,8 +1,8 @@
 package tm
 
 import (
-	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/nodemode-ai/form.md/internal/store"
 )
@@ -23,6 +23,9 @@ const (
 	StatusAllowed   = "allowed"
 	StatusForbidden = "forbidden"
 
+	CaseAny   = "any"
+	CaseExact = "exact"
+
 	RuleEmpty          = "empty"
 	RuleSameAsSource   = "same-as-source"
 	RulePlaceholder    = "placeholder"
@@ -33,20 +36,47 @@ const (
 	RuleEndPunctuation = "end-punctuation"
 	RuleLength         = "length"
 
-	KindText  = "text"
-	KindSpace = "space"
+	KindSentence = "sentence"
+	KindSpace    = "space"
+	KindBreak    = "break"
 
-	Floor = 0.70
+	CodeOpen  = "open"
+	CodeClose = "close"
+	CodeEmpty = "empty"
+
+	Floor       = 0.70
+	MaxText     = 100_000
+	MaxDocument = 64 << 20
+	MaxTMX      = 4 << 30
 )
 
 var (
 	ErrWorkspace = errors.New("a workspace is required")
-	ErrLanguage  = errors.New("a source and a target language are required")
-	ErrEmpty     = errors.New("both the source and the target text are required")
-	ErrTooLong   = errors.New("the text is too long for one entry")
+	ErrLanguage  = errors.New("both languages must be named")
+	ErrTooLong   = fmt.Errorf("a text is longer than %d characters", MaxText)
 	ErrTooLarge  = errors.New("the file is too large")
-	ErrFormat    = errors.New("the file is not in the expected format")
+	ErrFormat    = errors.New("the file cannot be read")
 )
+
+type FileError struct {
+	Msg  string
+	Line int
+	Err  error
+}
+
+func (e *FileError) Error() string {
+	if e.Line > 0 {
+		return fmt.Sprintf("%s (line %d)", e.Msg, e.Line)
+	}
+	return e.Msg
+}
+
+func (e *FileError) Unwrap() error {
+	if e.Err != nil {
+		return e.Err
+	}
+	return ErrFormat
+}
 
 type Store struct {
 	db *store.Store
@@ -64,17 +94,18 @@ type Segment struct {
 }
 
 type Meta struct {
-	Prev    string `json:"prev,omitempty"`
-	Next    string `json:"next,omitempty"`
-	Origin  string `json:"origin,omitempty"`
-	Note    string `json:"note,omitempty"`
-	By      string `json:"by,omitempty"`
-	Created int64  `json:"created,omitempty"`
-	Updated int64  `json:"updated,omitempty"`
+	Who      string `json:"who"`
+	When     string `json:"when"`
+	Document string `json:"document"`
+	Note     string `json:"note"`
+	Creator  string `json:"creator"`
+	Created  string `json:"created"`
+	Uses     int    `json:"uses"`
+	Before   string `json:"before,omitempty"`
+	After    string `json:"after,omitempty"`
 }
 
 type Entry struct {
-	ID     string `json:"id"`
 	Source string `json:"source"`
 	Target string `json:"target"`
 	Src    string `json:"src"`
@@ -91,19 +122,19 @@ type Match struct {
 }
 
 type Term struct {
-	ID            string `json:"id"`
-	Source        string `json:"source"`
-	Target        string `json:"target"`
-	Src           string `json:"src"`
-	Tgt           string `json:"tgt"`
-	Status        string `json:"status"`
-	Domain        string `json:"domain"`
-	Definition    string `json:"definition"`
-	Note          string `json:"note"`
-	CaseSensitive bool   `json:"case_sensitive"`
-	By            string `json:"by,omitempty"`
-	Created       int64  `json:"created,omitempty"`
-	Updated       int64  `json:"updated,omitempty"`
+	ID          string   `json:"id"`
+	Concept     string   `json:"concept"`
+	Source      string   `json:"source"`
+	Target      string   `json:"target"`
+	Src         string   `json:"src"`
+	Tgt         string   `json:"tgt"`
+	Status      string   `json:"status"`
+	Case        string   `json:"case"`
+	Forms       []string `json:"forms"`
+	SourceForms []string `json:"source_forms"`
+	Note        string   `json:"note"`
+	Definition  string   `json:"definition"`
+	Subject     string   `json:"subject"`
 }
 
 type TermHit struct {
@@ -123,7 +154,7 @@ type TermQuery struct {
 type ImportOptions struct {
 	Src string
 	Tgt string
-	By  string
+	Who string
 }
 
 type ExportOptions struct {
@@ -132,47 +163,45 @@ type ExportOptions struct {
 }
 
 type ImportResult struct {
-	Read    int `json:"read"`
-	Added   int `json:"added"`
-	Updated int `json:"updated"`
-	Skipped int `json:"skipped"`
+	Read     int      `json:"read"`
+	Added    int      `json:"added"`
+	Merged   int      `json:"merged"`
+	Skipped  int      `json:"skipped"`
+	Problems []string `json:"problems"`
 }
 
-type File struct {
-	ID       string    `json:"id"`
-	Original string    `json:"original"`
-	Segments []Segment `json:"segments"`
+type Code struct {
+	Kind    string `json:"kind"`
+	Pair    int    `json:"pair,omitempty"`
+	Data    string `json:"data,omitempty"`
+	Equiv   string `json:"equiv,omitempty"`
+	Type    string `json:"type,omitempty"`
+	Subtype string `json:"subtype,omitempty"`
+}
+
+type Place struct {
+	Unit  string `json:"unit"`
+	After string `json:"after"`
 }
 
 type Document struct {
-	Version string `json:"version"`
-	Src     string `json:"src"`
-	Tgt     string `json:"tgt"`
-	Files   []File `json:"files"`
-}
-
-func (d *Document) Segments() []Segment {
-	var out []Segment
-	for _, f := range d.Files {
-		out = append(out, f.Segments...)
-	}
-	return out
+	Src      string                  `json:"src"`
+	Tgt      string                  `json:"tgt"`
+	Document string                  `json:"document"`
+	Segments []Segment               `json:"segments"`
+	Codes    map[string]map[int]Code `json:"codes,omitempty"`
+	Places   map[string]Place        `json:"places,omitempty"`
 }
 
 type Finding struct {
-	ID      string `json:"id"`
-	Rule    string `json:"rule"`
-	Message string `json:"message"`
-	Args    []any  `json:"args,omitempty"`
+	ID      string   `json:"id"`
+	Rule    string   `json:"rule"`
+	Message string   `json:"message"`
+	Values  []string `json:"values"`
 }
 
 type Piece struct {
 	Kind  string `json:"kind"`
 	Text  string `json:"text"`
 	After string `json:"after"`
-}
-
-func (f Finding) String() string {
-	b, _ := json.Marshal(f)
-	return string(b)
 }
