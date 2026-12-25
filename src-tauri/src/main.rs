@@ -33,7 +33,7 @@ const PREFERRED_ADDR: &str = "127.0.0.1:8750";
 const FALLBACK_LOGICAL: (f64, f64) = (1280.0, 840.0);
 const MIN_LOGICAL: (f64, f64) = (980.0, 640.0);
 const SCREEN_FRACTION: f64 = 0.9;
-const STOP_WAIT: Duration = Duration::from_secs(8);
+const STOP_WAIT: Duration = Duration::from_secs(115);
 
 #[cfg(target_os = "linux")]
 const DESKTOP: desktop_entry::Spec = desktop_entry::Spec {
