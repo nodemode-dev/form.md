@@ -69,6 +69,15 @@ interface OutboxEntry {
   at: number;
 }
 
+interface RowBody {
+  title?: string;
+  values?: Record<string, unknown>;
+}
+
+const RETRY_MAX = 60_000;
+
+const unsent = (e: unknown): e is ApiError => e instanceof ApiError && (e.status === 0 || e.status >= 500);
+
 export function groupLabels<T extends GroupLabel>(list: T[] | undefined): T[] | undefined {
   for (const g of list ?? []) {
     const k = g.label_key;
@@ -718,27 +727,70 @@ export class CollectionStore {
     const p = this.pending.get(rowId);
     if (!p || p.inflight) return;
     clearTimeout(p.timer);
-    const body: { title?: string; values?: Record<string, unknown> } = {};
+    const body: RowBody = {};
     if (p.title !== undefined) body.title = p.title;
     if (Object.keys(p.values).length) body.values = p.values;
+    if (this.outbox()[rowId] || this.creates()[rowId]) {
+      this.pending.delete(rowId);
+      this.queue(colId, rowId, body);
+      void this.replay(true);
+      return;
+    }
     p.values = {};
     delete p.title;
     p.inflight = true;
     try {
-      const r = await this.api.collections.updateRow(rowId, body);
+      const row = await this.sendRow(rowId, body);
       p.inflight = false;
       if (!Object.keys(p.values).length && p.title === undefined) this.pending.delete(rowId);
       else void this.flushRow(colId, rowId);
-      if (!this.pending.has(rowId)) this.patchSessions(r.row);
+      if (!this.pending.has(rowId)) this.patchSessions(row);
     } catch (e) {
-      this.pending.delete(rowId);
-      if (e instanceof ApiError && e.status === 0) {
-        this.queue(colId, rowId, body);
+      p.inflight = false;
+      if (unsent(e)) {
+        clearTimeout(p.timer);
+        this.pending.delete(rowId);
+        const title = p.title ?? body.title;
+        this.queue(colId, rowId, { values: { ...body.values, ...p.values }, ...(title !== undefined ? { title } : {}) });
+        this.retryLater();
         return;
       }
+      if (!Object.keys(p.values).length && p.title === undefined) this.pending.delete(rowId);
+      else void this.flushRow(colId, rowId);
       this.onError(e);
       for (const s of this.sessions) if (s.collectionId === colId) s.scheduleRefresh([rowId]);
     }
+  }
+
+  private async sendRow(rowId: string, body: RowBody): Promise<RowData> {
+    try {
+      return (await this.api.collections.updateRow(rowId, body)).row;
+    } catch (e) {
+      const parts: RowBody[] = Object.entries(body.values ?? {}).map(([k, v]) => ({ values: { [k]: v } }));
+      if (body.title !== undefined) parts.push({ title: body.title });
+      if (!(e instanceof ApiError && e.status === 400) || parts.length < 2) throw e;
+      let row: RowData | undefined;
+      let refused: unknown = e;
+      for (const part of parts) {
+        try {
+          row = (await this.api.collections.updateRow(rowId, part)).row;
+        } catch (x) {
+          if (unsent(x)) throw x;
+          refused = x;
+        }
+      }
+      if (!row) throw refused;
+      this.onError(refused);
+      return row;
+    }
+  }
+
+  private retries = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+  private retryLater(): void {
+    clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => void this.replay(true), Math.min(RETRY_MAX, 2000 * 2 ** this.retries++));
   }
 
   private owner = "";
@@ -816,20 +868,40 @@ export class CollectionStore {
     return { ...row, values, ...(q.title !== undefined ? { title: q.title } : {}) };
   }
 
-  async replay(): Promise<void> {
-    if (this.replaying) return this.replaying;
+  private settle(rowId: string, sent: OutboxEntry): void {
+    const box = this.outbox();
+    const q = box[rowId];
+    if (!q) return;
+    const left: OutboxEntry = { col: q.col, values: Object.fromEntries(Object.entries(q.values).filter(([k, v]) => !(k in sent.values) || v !== sent.values[k])), at: q.at };
+    if (q.title !== undefined && q.title !== sent.title) left.title = q.title;
+    if (Object.keys(left.values).length || left.title !== undefined) box[rowId] = left;
+    else delete box[rowId];
+    this.saveOutbox(box);
+  }
+
+  private again = false;
+
+  async replay(quiet = false): Promise<void> {
+    if (this.replaying) {
+      this.again = true;
+      return this.replaying;
+    }
     this.replaying = (async () => {
+      const had = this.queued();
       const box = this.outbox();
       let offline = false;
+      let held = false;
       const made = this.creates();
       for (const [id, c] of Object.entries(made).sort(([, a], [, b]) => a.at - b.at)) {
         try {
           const r = await this.api.collections.createRow(c.col, c.body);
           for (const s of this.sessions) if (s.collectionId === c.col) s.scheduleRefresh([r.row.id]);
         } catch (e) {
-          if (e instanceof ApiError && e.status === 0) {
-            offline = true;
-            break;
+          if (unsent(e)) {
+            held = true;
+            offline = !e.status;
+            if (offline) break;
+            continue;
           }
           this.onError(e);
         }
@@ -839,23 +911,24 @@ export class CollectionStore {
       const ids = offline ? [] : Object.keys(box).sort((a, b) => (box[a]?.at ?? 0) - (box[b]?.at ?? 0));
       for (const rowId of ids) {
         const q = box[rowId];
-        if (!q) continue;
-        const body: { title?: string; values?: Record<string, unknown> } = {};
+        if (!q || made[rowId]) continue;
+        const body: RowBody = {};
         if (q.title !== undefined) body.title = q.title;
         if (Object.keys(q.values).length) body.values = q.values;
         try {
-          const r = await this.api.collections.updateRow(rowId, body);
-          this.patchSessions(r.row);
+          const row = await this.sendRow(rowId, body);
+          this.settle(rowId, q);
+          this.patchSessions(this.overlay(row));
         } catch (e) {
-          if (e instanceof ApiError && e.status === 0) {
-            offline = true;
-            break;
+          if (unsent(e)) {
+            held = true;
+            offline = !e.status;
+            if (offline) break;
+            continue;
           }
+          this.settle(rowId, q);
           this.onError(e);
         }
-        const now = this.outbox();
-        delete now[rowId];
-        this.saveOutbox(now);
       }
       const dels = this.deletes();
       const byCol = new Map<string, string[]>();
@@ -864,16 +937,30 @@ export class CollectionStore {
         try {
           await this.api.collections.deleteRows(col, list);
         } catch (e) {
-          if (e instanceof ApiError && e.status === 0) break;
+          if (unsent(e)) {
+            held = true;
+            if (!e.status) break;
+            continue;
+          }
           this.onError(e);
         }
         for (const id of list) delete dels[id];
         this.saveDeletes();
         for (const s of this.sessions) if (s.collectionId === col) s.scheduleRefresh([]);
       }
-      this.onQueued?.(this.queued());
+      if (held) this.retryLater();
+      else {
+        this.retries = 0;
+        clearTimeout(this.retryTimer);
+      }
+      const left = this.queued();
+      if (had && (!quiet || !left)) this.onQueued?.(left);
     })().finally(() => {
       this.replaying = null;
+      if (this.again) {
+        this.again = false;
+        void this.replay(true);
+      }
     });
     return this.replaying;
   }
@@ -899,6 +986,7 @@ export class CollectionStore {
     if (target.before_id) body.before_id = target.before_id;
     if (target.after_id) body.after_id = target.after_id;
     if (target.values) body.values = target.values;
+    if (this.outbox()[rowId]) await this.replay(true);
     const r = await this.api.collections.updateRow(rowId, body);
     this.patchSessions(r.row);
     const moved = (to: RowTarget) => () => this.moveRow(colId, rowId, to).then(() => this.refreshCol(colId));
