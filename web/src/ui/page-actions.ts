@@ -68,8 +68,18 @@ export function canRehome(engine: Engine, p: Page): boolean {
 }
 
 export async function setVisibility(engine: Engine, id: string, priv: boolean): Promise<void> {
-  engine.pages.edit(id, { visibility: priv ? "private" : "workspace" }, false);
-  toast({ id: `vis-${id}`, message: priv ? t("Only you can see this page now.") : t("Everyone in the workspace can see this page now.") });
+  try {
+    const r = await engine.api.http.patch<{ page: Page; still_open?: boolean }>(`/api/pages/${encodeURIComponent(id)}`, { visibility: priv ? "private" : "workspace" });
+    engine.pages.upsert(r.page);
+    const message = !priv
+      ? t("Everyone in the workspace can see this page now.")
+      : r.still_open
+        ? t("This page is private now, but its web site, links or shares still work. Turn them off in Share and Publish to the web.")
+        : t("Only you can see this page now.");
+    toast({ id: `vis-${id}`, message });
+  } catch (e) {
+    toast({ tone: "danger", message: errorMessage(e) });
+  }
 }
 
 export async function moveToWorkspace(engine: Engine, id: string, workspaceId: string): Promise<void> {

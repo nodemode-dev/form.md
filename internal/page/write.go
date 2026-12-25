@@ -316,6 +316,21 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, id string, in
 	return out, nil
 }
 
+func (s *Service) stillOpen(ctx context.Context, id, me string) (bool, error) {
+	now := store.NowMS()
+	var n int
+	err := s.st.R.QueryRowContext(ctx, `WITH RECURSIVE sub(id, depth) AS (
+			SELECT ?, 0
+			UNION ALL
+			SELECT c.id, s.depth + 1 FROM pages c JOIN sub s ON c.parent_id = s.id WHERE s.depth < 512 AND c.trashed_at = 0
+		) SELECT EXISTS (SELECT 1 FROM sites x JOIN workspaces w ON w.id = x.workspace_id WHERE w.publishing = 1 AND x.page_id IN (SELECT id FROM sub))
+			OR EXISTS (SELECT 1 FROM share_links WHERE revoked_at = 0 AND (expires_at = 0 OR expires_at > ?) AND page_id IN (SELECT id FROM sub))
+			OR EXISTS (SELECT 1 FROM page_shares WHERE (expires_at = 0 OR expires_at > ?) AND NOT (subject_kind = 'user' AND subject_id = ?) AND page_id IN (SELECT id FROM sub))
+			OR EXISTS (SELECT 1 FROM invites WHERE accepted_at = 0 AND expires_at > ? AND page_id IN (SELECT id FROM sub))`,
+		id, now, now, me, now).Scan(&n)
+	return n != 0, err
+}
+
 func mayRehome(a access, m *Meta, p *policy.Principal) bool {
 	if a.level >= LevelFull {
 		return true
