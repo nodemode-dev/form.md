@@ -179,8 +179,8 @@ export class DocSession {
     if (moved) {
       const lost = since < 0 ? this.unsent : dropped || this.edits !== since;
       if (lost && !(await this.keepCopy(turn, write))) return;
-      await this.reset();
       this.write = write;
+      await this.reset();
     }
     this.gen = gen;
     try {
