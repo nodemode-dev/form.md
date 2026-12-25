@@ -190,6 +190,9 @@ func (s *Service) lookupInvite(ctx context.Context, token string) (*pendingInvit
 }
 
 func (s *Service) handleGetInvite(w http.ResponseWriter, r *http.Request) error {
+	if token := r.PathValue("token"); strings.HasPrefix(token, confirmPrefix) {
+		return s.handleGetConfirm(w, r, token)
+	}
 	i, err := s.lookupInvite(r.Context(), r.PathValue("token"))
 	if err != nil {
 		return err
@@ -231,6 +234,9 @@ func (s *Service) handleAcceptInvite(w http.ResponseWriter, r *http.Request) err
 		return httpx.Fail(http.StatusTooManyRequests, "rate_limited", "too many attempts, wait a minute")
 	}
 	ctx := r.Context()
+	if token := r.PathValue("token"); strings.HasPrefix(token, confirmPrefix) {
+		return s.handleAcceptConfirm(w, r, token)
+	}
 	inv, err := s.lookupInvite(ctx, r.PathValue("token"))
 	if err != nil {
 		return err

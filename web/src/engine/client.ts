@@ -176,7 +176,7 @@ export function createClient(f: FetchFn) {
         get<{ setup_required: boolean; signup: "open" | "invite"; sso: { id: string; name: string }[]; instance_name: string }>("/api/auth/policy"),
       setup: (name: string, email: string, password: string) => post<Me>("/api/setup", { name, email, password }),
       login: (email: string, password: string, code = "", recovery = "") => post<Me>("/api/auth/login", { email, password, code, recovery }),
-      signup: (name: string, email: string, password: string) => post<Me>("/api/auth/signup", { name, email, password }),
+      signup: (name: string, email: string, password: string) => post<Me | { confirm: true }>("/api/auth/signup", { name, email, password }),
       logout: () => post<void>("/api/auth/logout"),
       invite: (token: string) => get<InviteInfo>(`/api/invites/${enc(token)}`),
       acceptInvite: (token: string, body: { name?: string; email?: string; password?: string; code?: string; recovery?: string }) =>

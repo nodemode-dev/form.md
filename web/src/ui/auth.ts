@@ -143,7 +143,11 @@ function bindSignup(engine: Engine): void {
     e.preventDefault();
     st.clear();
     try {
-      await busy(submitButton(form), () => engine.api.auth.signup(value(form, "name"), value(form, "email"), value(form, "password")));
+      const res = await busy(submitButton(form), () => engine.api.auth.signup(value(form, "name"), value(form, "email"), value(form, "password")));
+      if ("confirm" in res) {
+        st.say(t("Check your email and open the link to finish creating your account."), "success");
+        return;
+      }
       go("/");
     } catch (err) {
       st.error(err);
