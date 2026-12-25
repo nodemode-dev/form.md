@@ -103,7 +103,12 @@ type Service struct {
 	creators []func(ctx context.Context, tx *sql.Tx, p *policy.Principal, id, workspaceID, kind string, extra json.RawMessage) error
 	sharers  []func(ctx context.Context, m *Meta, kind, subject string)
 	visitors []func(ctx context.Context, p *policy.Principal, pageID, workspaceID string)
+	mayOpen  func(ctx context.Context, p *policy.Principal, ref string) bool
 	auth     *auth.Service
+}
+
+func (s *Service) SetFileCheck(fn func(ctx context.Context, p *policy.Principal, ref string) bool) {
+	s.mayOpen = fn
 }
 
 func (s *Service) OnVisit(fn func(ctx context.Context, p *policy.Principal, pageID, workspaceID string)) {
@@ -285,16 +290,16 @@ func validCover(v string) bool {
 	return icon.Valid(v) && strings.HasPrefix(v, "f:")
 }
 
-func (s *Service) fileInWorkspace(ctx context.Context, q store.Querier, ref, workspaceID string) error {
+func (s *Service) fileInWorkspace(ctx context.Context, q store.Querier, p *policy.Principal, ref, current, workspaceID string) error {
 	id, ok := strings.CutPrefix(ref, "f:")
-	if !ok {
+	if !ok || ref == current {
 		return nil
 	}
 	var n int
 	if err := q.QueryRowContext(ctx, "SELECT COUNT(*) FROM files WHERE id = ? AND workspace_id = ?", id, workspaceID).Scan(&n); err != nil {
 		return err
 	}
-	if n == 0 {
+	if n == 0 || (s.mayOpen != nil && !s.mayOpen(ctx, p, ref)) {
 		return httpx.Fail(http.StatusBadRequest, "bad_file", "that file is not in this workspace")
 	}
 	return nil

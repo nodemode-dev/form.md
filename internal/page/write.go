@@ -219,7 +219,7 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, id string, in
 		if !icon.Valid(v) {
 			return nil, httpx.Fail(http.StatusBadRequest, "bad_icon", "an icon is a name from the icon set or an uploaded image")
 		}
-		if err := s.fileInWorkspace(ctx, s.st.R, v, m.WorkspaceID); err != nil {
+		if err := s.fileInWorkspace(ctx, s.st.R, p, v, m.Icon, m.WorkspaceID); err != nil {
 			return nil, err
 		}
 		sets, args = append(sets, "icon = ?"), append(args, v)
@@ -230,7 +230,7 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, id string, in
 		if !validCover(v) {
 			return nil, httpx.Fail(http.StatusBadRequest, "bad_cover", "a cover is one of the gradients or an uploaded image")
 		}
-		if err := s.fileInWorkspace(ctx, s.st.R, v, m.WorkspaceID); err != nil {
+		if err := s.fileInWorkspace(ctx, s.st.R, p, v, m.Cover, m.WorkspaceID); err != nil {
 			return nil, err
 		}
 		sets, args = append(sets, "cover = ?"), append(args, v)

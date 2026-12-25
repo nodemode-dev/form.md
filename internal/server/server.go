@@ -221,6 +221,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	ws.SetFontCheck(func(ctx context.Context, ref, workspaceID string) bool {
 		return fsvc.FontInWorkspace(ctx, ref, workspaceID)
 	})
+	pages.SetFileCheck(fsvc.MayOpen)
 	authSvc.SetAvatarCheck(func(ctx context.Context, ref, userID string) bool {
 		return fsvc.Owned(ctx, ref, userID, "avatar")
 	})

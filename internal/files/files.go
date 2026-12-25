@@ -393,6 +393,16 @@ func (s *Service) canRead(ctx context.Context, p *policy.Principal, f *File) err
 	return s.shownTo(ctx, p, f)
 }
 
+// MayOpen reports whether p can open the file a cover, icon or preview image names.
+func (s *Service) MayOpen(ctx context.Context, p *policy.Principal, ref string) bool {
+	id, ok := strings.CutPrefix(ref, "f:")
+	if !ok {
+		return false
+	}
+	f, err := s.lookup(ctx, id)
+	return err == nil && s.canRead(ctx, p, f) == nil
+}
+
 // shownTo guards a file that belongs to no page, also because its page was deleted for good:
 // the person who uploaded it may read it, and so may anyone who can open a page that shows it.
 func (s *Service) shownTo(ctx context.Context, p *policy.Principal, f *File) error {
