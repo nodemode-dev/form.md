@@ -22,7 +22,7 @@ main ──●──────────●──────────●
 ## Workflow
 
 1. `git switch main && git pull`, then `git switch -c fix/[slug]`.
-2. Commit with Conventional Commits, one author and committer `nodemode-ai <mackin@nodemode.ai>`, no attribution trailer, no emoji, no em dash.
+2. Commit with Conventional Commits, no attribution trailer, no emoji, no em dash. nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits.
 3. A release series ends with `chore(release): X.Y.Z`, holding every version site (the wiki's Releasing page lists them).
 4. Open a pull request into `main`. The owner merges it with a **merge commit** through `fpush`. Never squash, never rebase-merge.
 
