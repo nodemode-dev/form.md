@@ -160,7 +160,7 @@ func (s *Service) Create(ctx context.Context, p *policy.Principal, in CreateInpu
 			return err
 		}
 		for _, fn := range s.creators {
-			if err := fn(ctx, tx, id, workspaceID, kind, in.Extra); err != nil {
+			if err := fn(ctx, tx, p, id, workspaceID, kind, in.Extra); err != nil {
 				return err
 			}
 		}

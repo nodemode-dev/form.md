@@ -77,6 +77,7 @@ type normCtx struct {
 	members  map[string]bool
 	fileOK   func(id string) bool
 	targets  func(collectionID string, ids []string) []string
+	unseen   func(collectionID string, ids []string) []string
 	changed  bool
 	assigned []string
 }

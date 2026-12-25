@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -143,7 +144,7 @@ type createExtra struct {
 	Schema Schema `json:"schema"`
 }
 
-func (s *Service) onCreate(ctx context.Context, tx *sql.Tx, id, workspaceID, kind string, extra json.RawMessage) error {
+func (s *Service) onCreate(ctx context.Context, tx *sql.Tx, p *policy.Principal, id, workspaceID, kind string, extra json.RawMessage) error {
 	if kind != "collection" {
 		return nil
 	}
@@ -155,7 +156,7 @@ func (s *Service) onCreate(ctx context.Context, tx *sql.Tx, id, workspaceID, kin
 	}
 	schema := DefaultSchema()
 	if len(ex.Schema) > 0 {
-		cleaned, err := s.cleanSchema(ctx, tx, workspaceID, id, ex.Schema)
+		cleaned, err := s.cleanSchema(ctx, tx, p, workspaceID, id, ex.Schema)
 		if err != nil {
 			return err
 		}
@@ -189,7 +190,7 @@ func (s *Service) insertCollection(ctx context.Context, tx *sql.Tx, id, workspac
 	return err
 }
 
-func (s *Service) cleanSchema(ctx context.Context, q store.Querier, workspaceID, selfID string, in Schema) (Schema, error) {
+func (s *Service) cleanSchema(ctx context.Context, q store.Querier, who *policy.Principal, workspaceID, selfID string, in Schema) (Schema, error) {
 	out := Schema{}
 	seen := map[string]bool{}
 	hasTitle := false
@@ -213,8 +214,8 @@ func (s *Service) cleanSchema(ctx context.Context, q store.Querier, workspaceID,
 			}
 			if c.Collection != selfID {
 				var ws string
-				if err := q.QueryRowContext(ctx, "SELECT workspace_id FROM collections WHERE page_id = ?", c.Collection).Scan(&ws); err != nil || ws != workspaceID {
-					return nil, badSchema("a relation must point to a database in this workspace")
+				if err := q.QueryRowContext(ctx, "SELECT workspace_id FROM collections WHERE page_id = ?", c.Collection).Scan(&ws); err != nil || ws != workspaceID || s.pages.CanRead(ctx, who, c.Collection) != nil {
+					return nil, errTarget
 				}
 			}
 			c.Pair = ""
@@ -745,6 +746,44 @@ type rowWrite struct {
 	nc     *normCtx
 }
 
+// unseenBy lists the linked rows p is never shown, so that saving a cell does not drop them.
+func (s *Service) unseenBy(ctx context.Context, p *policy.Principal, nc *normCtx) func(string, []string) []string {
+	if p == nil {
+		return nil
+	}
+	return func(collectionID string, list []string) []string {
+		list = nc.targets(collectionID, list)
+		if len(list) == 0 || s.pages.CanRead(ctx, p, collectionID) != nil {
+			return list
+		}
+		var out []string
+		for _, id := range list {
+			if s.pages.CanRead(ctx, p, id) != nil {
+				out = append(out, id)
+			}
+		}
+		return out
+	}
+}
+
+func keepLinks(before, now, held []string) []string {
+	out := slices.Clone(now)
+	for i, id := range before {
+		if !slices.Contains(held, id) || slices.Contains(out, id) {
+			continue
+		}
+		at := 0
+		for j := i - 1; j >= 0; j-- {
+			if k := slices.Index(out, before[j]); k >= 0 {
+				at = k + 1
+				break
+			}
+		}
+		out = slices.Insert(out, at, id)
+	}
+	return out
+}
+
 func (s *Service) normCtx(ctx context.Context, workspaceID string) *normCtx {
 	members := map[string]bool{}
 	rows, err := s.st.R.QueryContext(ctx, "SELECT user_id FROM workspace_members WHERE workspace_id = ?", workspaceID)
@@ -945,7 +984,7 @@ func setList(m map[string]json.RawMessage, key string, list []string) {
 	m[key] = mustJSON(list)
 }
 
-func (s *Service) syncPairs(ctx context.Context, tx *sql.Tx, rowID string, changes []relChange, touched map[string]map[string]bool) error {
+func (s *Service) syncPairs(ctx context.Context, tx *sql.Tx, rowID string, nc *normCtx, changes []relChange, touched map[string]map[string]bool) error {
 	mark := func(col, id string) {
 		if touched[col] == nil {
 			touched[col] = map[string]bool{}
@@ -971,6 +1010,9 @@ func (s *Service) syncPairs(ctx context.Context, tx *sql.Tx, rowID string, chang
 			}
 			list := strList(vals[pair.ID])
 			if pair.Limit == 1 {
+				if _, gone := diff(list, []string{rowID}); nc.unseen != nil && len(nc.unseen(pair.Collection, gone)) > 0 {
+					return badValue(ch.prop, "a page you chose already links to one you cannot open")
+				}
 				for _, prev := range list {
 					if prev == rowID {
 						continue
@@ -1057,6 +1099,16 @@ func (s *Service) applyValues(ctx context.Context, tx *sql.Tx, schema Schema, nc
 		if err != nil {
 			return nil, nil, err
 		}
+		if p.Type == TRelation && nc.unseen != nil {
+			now := strList(v)
+			_, gone := diff(before, now)
+			if held := nc.unseen(p.Collection, gone); len(held) > 0 {
+				if p.Limit == 1 && len(now) > 0 {
+					return nil, nil, badValue(p, "this already links to a page you cannot open")
+				}
+				v = mustJSON(keepLinks(before, now, held))
+			}
+		}
 		if v == nil {
 			delete(vals, p.ID)
 		} else {
@@ -1141,6 +1193,7 @@ func (s *Service) CreateRow(ctx context.Context, p *policy.Principal, collection
 func (s *Service) createRow(ctx context.Context, p *policy.Principal, m *page.Meta, in RowInput, author string) (string, error) {
 	collectionID := m.ID
 	nc := s.normCtx(ctx, m.WorkspaceID)
+	nc.unseen = s.unseenBy(ctx, p, nc)
 	id := ids.New()
 	if in.ID != "" {
 		id = in.ID
@@ -1195,7 +1248,7 @@ func (s *Service) createRow(ctx context.Context, p *policy.Principal, m *page.Me
 		if _, err := tx.ExecContext(ctx, "INSERT INTO collection_rows (page_id, collection_id, vals, number, response) VALUES (?, ?, ?, ?, ?)", id, collectionID, string(vb), number, respJSON); err != nil {
 			return err
 		}
-		if err := s.syncPairs(ctx, tx, id, changes, touched); err != nil {
+		if err := s.syncPairs(ctx, tx, id, nc, changes, touched); err != nil {
 			return err
 		}
 		if nc.changed {
@@ -1264,6 +1317,7 @@ func (s *Service) UpdateRow(ctx context.Context, p *policy.Principal, rowID stri
 		return nil, err
 	}
 	nc := s.normCtx(ctx, rm.WorkspaceID)
+	nc.unseen = s.unseenBy(ctx, p, nc)
 	touched := map[string]map[string]bool{collectionID: {rowID: true}}
 	schemaChanged := false
 	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
@@ -1307,7 +1361,7 @@ func (s *Service) UpdateRow(ctx context.Context, p *policy.Principal, rowID stri
 				return err
 			}
 		}
-		if err := s.syncPairs(ctx, tx, rowID, changes, touched); err != nil {
+		if err := s.syncPairs(ctx, tx, rowID, nc, changes, touched); err != nil {
 			return err
 		}
 		if nc.changed {
