@@ -1,6 +1,6 @@
 import type MarkdownItType from "markdown-it";
 import { DOMParser as PMDOMParser, type Fragment, type Mark, type Node as PMNode, type ResolvedPos, Slice } from "prosemirror-model";
-import { schema } from "../../engine/doc/schema";
+import { type BibEntry, readList, type RichRun, schema } from "../../engine/doc/schema";
 import { t } from "../../engine/i18n";
 
 const MARK_ORDER = ["link", "strong", "em", "strike", "underline", "code"];
@@ -144,6 +144,11 @@ export class MarkdownWriter {
         return [`<!-- synced:${String(n.attrs.page)}/${String(n.attrs.key)} -->`];
       case "math_block":
         return ["$$", ...String(n.attrs.tex).split("\n"), "$$"];
+      case "bibliography":
+        return readList<BibEntry>(n.attrs.entries).flatMap((e, i) => {
+          const line = this.runs(citeRuns(e.rich, String(e.text ?? "")), false);
+          return line ? (i ? ["", line] : [line]) : [];
+        });
       case "database":
         return [`<!-- database:${String(n.attrs.collection)} -->`];
       case "columns": {
@@ -213,7 +218,12 @@ export class MarkdownWriter {
         } else if (kind === "user") runs.push({ text: `@${String(c.attrs.label)}`, marks: [] });
         else runs.push({ text: ref, marks: [] });
       } else if (c.type.name === "math_inline") runs.push({ text: `$${String(c.attrs.tex)}$`, marks: [], raw: true });
+      else if (c.type.name === "citation") runs.push(...citeRuns(c.attrs.rich ? readList<RichRun>(c.attrs.rich) : undefined, String(c.attrs.text ?? "")));
     });
+    return this.runs(runs, inTable);
+  }
+
+  private runs(runs: Run[], inTable: boolean): string {
     let out = "";
     let open: string[] = [];
     let openHref = "";
@@ -278,6 +288,17 @@ export class MarkdownWriter {
     open = [];
     return out;
   }
+}
+
+const RAISED: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "+": "⁺", "-": "⁻", "\u2013": "⁻", "(": "⁽", ")": "⁾" };
+
+function citeRuns(rich: RichRun[] | undefined, text: string): Run[] {
+  const em = schema.marks.em!.create();
+  const strong = schema.marks.strong!.create();
+  return (rich?.length ? rich : text ? [{ t: text } as RichRun] : []).map((r) => {
+    const s = String(r.t ?? "").replace(/[\r\n]+/g, " ");
+    return { text: r.v === "sup" && /^[0-9+\-\u2013(), ]+$/.test(s) ? s.replace(/./g, (c) => RAISED[c] ?? c) : s, marks: [...(r.i ? [em] : []), ...(r.b ? [strong] : [])] };
+  });
 }
 
 function delim(m: string): string {
