@@ -173,6 +173,8 @@ form.md/
 │   ├── settings/
 │   │   └── settings.go              typed instance settings table, validation, env fallback, snapshots
 │   ├── site/                        published sites, custom domains, share-link pages, public files
+│   ├── translation/
+│   │   └── tm/                      translation memory, terms, TMX, TBX and XLIFF, checks, the sentence splitter
 │   ├── tunnel/
 │   │   └── tunnel.go                supervised cloudflared (quick or token), status routes, tunnel-aware middleware
 │   ├── ops/
@@ -3032,3 +3034,38 @@ The desktop app takes another port when 8750 is in use, and the bridge then aske
 - logged: v0.71.0 · 2026-12-21
 
 `mcp.launch` names the installed app's program and `["run", "mcp"]`, written by the same test that writes the tool list.
+
+## Translation memory, terms and exchange files {#translation-memory}
+
+### internal/translation/tm · one specification, two implementations
+- refers-to: internal/translation/tm/types.go; text.go :: `normalise`, `tokenise`, `compare`, `distance`; checks.go :: `Check`; split.go :: `Split`; formai-binaries/formtranslate/SPEC.md and its `vectors/`
+- kind: feature
+- logged: unreleased · 2026-12-26
+
+The scores, checks, term finding and exchange files are those of formtranslate, which FormPDF uses in Python: a team can move a TMX, TBX or XLIFF file between the two and see the same matches and findings. The specification decides, not this code; a change starts there. Scores are worked out in whole ten-thousandths so that no rounding differs. `Split` follows the engine's `segment.py`; its language argument is not used yet, because the engine's rules do not depend on the language.
+The text of a segment holds inline codes as `{1}`, `{2}`. `Document.Codes` says which of those are codes and what they stand for, `Document.Places` which unit a segment came from and the text after it, so `Segment` keeps the shape both apps share. A `{1}` with no entry in `Codes` is written as plain text and still has to survive translation.
+A segment id goes into the file as an XML name, so `WriteXLIFF` takes only letters, digits and `._:-`.
+
+### internal/translation/tm/memory.go; internal/store/migrations/0032_translation.sql · the index
+- refers-to: `Lookup`, `search.near`, `search.postings`, `writer.put`; tables `tm_pairs`, `tm_units`, `tm_words`, `tm_counts`, `tm_contexts`
+- kind: feature
+- logged: unreleased · 2026-12-26
+
+Everything hangs on `tm_pairs`, which belongs to a workspace, and every index word starts with the pair's number, so a lookup cannot reach another workspace's entries. Deleting the workspace deletes the pairs and, by cascade and the `tm_units_gone` trigger, all the rest.
+A match of 0.70 or more shares most of its tokens with the text, so it holds at least one of the text's few rarest tokens; only their entries are read. The low eight bits of an entry's id are its length in tokens, and the index words carry a length band, so entries of an impossible length are never fetched, and a longer entry, which must share more, is looked for under fewer tokens. `probeCost` is roughly how many index rows cost as much as fetching and comparing one entry; reading a common token's list to thin out a few hundred candidates is slower than comparing them.
+The index table is contentless with `contentless_delete`, so the texts are stored once.
+
+### internal/translation/tm/tmx.go, tbx.go, xliff.go, xml.go · files from outside
+- refers-to: `stream`, `meter`, `ImportTMX`, `ImportTBX`, `ReadXLIFF`
+- kind: feature
+- logged: unreleased · 2026-12-26
+
+encoding/xml never expands declared entities; a file that declares any is refused as well, with a line number. The size, the depth, one piece of markup and one text are bounded. A TMX file can be far larger than memory, so it is read twice, once to find out that it is whole and once to store it in batches of 1,000, so other writers get their turn; a broken file stores nothing. That needs a reader that can seek; another reader is held in memory up to 64 MB. TBX and CSV files are read whole before the transaction begins.
+A context key is stored as a hash of the neighbours' texts, as the specification says, and is written into TMX as such.
+
+### internal/translation/tm/terms.go · deleting a pair
+- refers-to: `TermDelete`, `TermList`
+- kind: feature
+- logged: unreleased · 2026-12-26
+
+A concept may have several names in each language, and the list shows them in pairs. Deleting a pair removes its target name, unless that is the only target of several source names: then the source name goes, so the other rows stay. A concept left with one language is removed.
