@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -387,6 +388,14 @@ func (s *Service) Document(ctx context.Context, user string, in DocumentInput) (
 	if err != nil {
 		return nil, err
 	}
+	var about struct {
+		Features []string `json:"features"`
+	}
+	if err := s.get(ctx, user, http.MethodGet, "/status", nil, &about); err != nil {
+		return nil, err
+	}
+	takesItems := slices.Contains(about.Features, "sent-items")
+	sent := []map[string]any{}
 	out := &Document{Citations: []Formatted{}, Entries: []doc.BibliographyEntry{}, Sources: map[string]map[string]any{}, Missing: []Missing{}}
 	item := map[string]string{}
 	first := map[string]string{}
@@ -418,6 +427,12 @@ func (s *Service) Document(ctx context.Context, user string, in DocumentInput) (
 					out.Sources[src.ID] = csl
 					break
 				}
+			}
+			if !found && takesItems && len(src.CSL) > 0 && validID(src.ID) {
+				csl := trim(src.CSL, src.ID)
+				sent = append(sent, csl)
+				item[src.ID], first[src.ID], out.Sources[src.ID] = src.ID, src.ID, csl
+				found = true
 			}
 			if !found {
 				title, _ := src.CSL["title"].(string)
@@ -452,6 +467,9 @@ func (s *Service) Document(ctx context.Context, user string, in DocumentInput) (
 		groups = append(groups, g)
 	}
 	body := map[string]any{"citations": groups, "style": in.Style}
+	if len(sent) > 0 {
+		body["items"] = sent
+	}
 	if in.Locale != "" {
 		body["locale"] = in.Locale
 	}

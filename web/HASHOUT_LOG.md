@@ -3045,7 +3045,7 @@ Without FormCite the dialog opens the same way and says why sources cannot be ad
 
 A mirrored block is a document of its own with its own editor, so its citations are formatted by themselves.
 
-The panel is a chunk of its own; the start bundle has the nodes and their views only.
+The panel is a chunk of its own; the start bundle has the nodes and their views only. `cite.ts` hands it `sourceTitle` and `insertBlock`: importing them there would split the start bundle's `blocks` chunk.
 
 ### src/engine/doc/sync.ts · the schema a window has
 - refers-to: src/engine/doc/sync.ts :: `SCHEMA_VERSION`; ../internal/doc/conn.go :: `open`

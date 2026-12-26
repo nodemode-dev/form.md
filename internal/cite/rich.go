@@ -98,7 +98,11 @@ func rich(markup, plain string) []doc.RichRun {
 	for _, n := range root {
 		walk(n, doc.RichRun{})
 	}
-	if !styled {
+	var all strings.Builder
+	for _, r := range out {
+		all.WriteString(r.Text)
+	}
+	if !styled || strings.Join(strings.Fields(all.String()), "") != strings.Join(strings.Fields(plain), "") {
 		return nil
 	}
 	return out

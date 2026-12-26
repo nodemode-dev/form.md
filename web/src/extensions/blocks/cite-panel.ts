@@ -11,8 +11,7 @@ import { errorMessage } from "../../ui/errors";
 import { actions, button, busy, field, iconButton, input, select, status } from "../../ui/form";
 import { iconNode } from "../../ui/icons";
 import { toast } from "../../ui/toast";
-import { type CiteSource, sourceTitle } from "./cite";
-import { insertBlock } from "./commands";
+import type { CiteSource } from "./cite";
 import type { EditorCtx } from "./context";
 
 interface CiteStatus {
@@ -142,7 +141,7 @@ const signature = (list: Spot[]) => list.map((s) => String(s.node.attrs.items)).
 interface Change {
   at?: number | undefined;
   items?: CiteSource[] | undefined;
-  list?: boolean;
+  place?: ((node: PMNode) => void) | undefined;
 }
 
 class Gone extends Error {}
@@ -203,7 +202,7 @@ async function format(ctx: EditorCtx, view: EditorView, style: string, locale: s
       tr.setSelection(TextSelection.create(tr.doc, at + 1)).scrollIntoView();
     }
     if (tr.docChanged) view.dispatch(tr);
-    if (change.list) insertBlock(view, schema.nodes.bibliography!.create({ id: newBlockId(), style: got.style, locale: got.locale, entries: JSON.stringify(got.entries) }));
+    change.place?.(schema.nodes.bibliography!.create({ id: newBlockId(), style: got.style, locale: got.locale, entries: JSON.stringify(got.entries) }));
     lastStyle = got.style;
     lastLocale = got.locale;
     return;
@@ -381,7 +380,7 @@ function missingBox(ctx: EditorCtx, view: EditorView, extra: () => CiteSource[],
 const viewOnly = () => void toast({ id: "cite-view", tone: "info", message: t("You can view this page but not add to it.") });
 const moved = () => void toast({ id: "cite-moved", tone: "warning", message: t("The page changed while the citation was being formatted. Try again.") });
 
-export function citationDialog(ctx: EditorCtx, view: EditorView, pos?: number): void {
+export function citationDialog(ctx: EditorCtx, view: EditorView, pos: number | undefined, sourceTitle: (s: CiteSource) => string): void {
   if (!ctx.writable()) return viewOnly();
   const editing = pos === undefined ? null : view.state.doc.nodeAt(pos);
   if (pos !== undefined && editing?.type.name !== "citation") return;
@@ -574,7 +573,8 @@ export function citationDialog(ctx: EditorCtx, view: EditorView, pos?: number): 
   (link as Link | null)?.start();
 }
 
-export function bibliographyDialog(ctx: EditorCtx, view: EditorView, insert: boolean): void {
+export function bibliographyDialog(ctx: EditorCtx, view: EditorView, place?: (node: PMNode) => void): void {
+  const insert = !!place;
   if (!ctx.writable()) return viewOnly();
   let link: Link | null = null;
   simpleDialog(
@@ -593,7 +593,7 @@ export function bibliographyDialog(ctx: EditorCtx, view: EditorView, insert: boo
       const run = () => {
         gap.hide();
         st.clear();
-        void busy(save, () => format(ctx, view, picks.style(), picks.locale(), { list: insert })).then(
+        void busy(save, () => format(ctx, view, picks.style(), picks.locale(), { place })).then(
           () => {
             close();
             view.focus();

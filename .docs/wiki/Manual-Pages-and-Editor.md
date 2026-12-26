@@ -34,7 +34,7 @@ Cite sources from your own FormCite library. FormCite answers only on the comput
 
 The page keeps what each citation needs, so everyone who opens it sees the citations and the bibliography, and they are in the published page and in every export as plain formatted text. Abstracts, notes and keywords from your library are not copied to the page. Without FormCite, for example on a server that runs elsewhere, the dialog says why sources cannot be added; you can still change a locator, remove a source or write the citation's text by hand, and the next update formats it.
 
-A source someone else added may not be in your library. The dialog then names it and offers to add it to yours, or to format only the citation you are inserting. Citations inside a mirrored block are not counted with the page's own.
+A source someone else added may not be in your library; the page's own copy of it is used. FormCite 0.20.1 and older cannot do that, so the dialog names the source and offers to add it to your library, or to format only the citation you are inserting. Citations inside a mirrored block are not counted with the page's own.
 
 ## Comments and discussions
 

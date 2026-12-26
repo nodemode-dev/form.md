@@ -4,6 +4,7 @@ import type { EditorView, NodeView } from "prosemirror-view";
 import { type BibEntry, readList, type RichRun, richSpec } from "../../engine/doc/schema";
 import { t } from "../../engine/i18n";
 import { h, setAttr } from "../../ui/dom";
+import { insertBlock } from "./commands";
 import type { EditorCtx } from "./context";
 import { registerNodeView } from "./nodeviews";
 
@@ -28,18 +29,18 @@ function loadPanel(): Promise<Panel> {
 }
 
 export function openCitation(ctx: EditorCtx, view: EditorView, pos?: number): void {
-  void loadPanel().then((m) => m.citationDialog(ctx, view, pos), ctx.engine.reportError);
+  void loadPanel().then((m) => m.citationDialog(ctx, view, pos, sourceTitle),ctx.engine.reportError);
 }
 
 export function openBibliography(ctx: EditorCtx, view: EditorView, insert: boolean): void {
-  void loadPanel().then((m) => m.bibliographyDialog(ctx, view, insert), ctx.engine.reportError);
+  void loadPanel().then((m) => m.bibliographyDialog(ctx, view, insert ? (node) => void insertBlock(view, node) : undefined),ctx.engine.reportError);
 }
 
 function richNodes(runs: RichRun[] | undefined, text: string): Node[] {
   return richSpec(runs, text).map((s) => DOMSerializer.renderSpec(document, s).dom);
 }
 
-export function sourceTitle(s: CiteSource): string {
+function sourceTitle(s: CiteSource): string {
   const title = typeof s.csl?.title === "string" ? s.csl.title : "";
   const parts = (s.csl?.issued as { "date-parts"?: unknown[][] } | undefined)?.["date-parts"];
   const year = parts?.[0]?.[0];
@@ -130,7 +131,6 @@ class BibliographyView implements NodeView {
   }
 
   private edit(): void {
-    if (window.getSelection()?.isCollapsed === false) return;
     if (this.view.editable && this.ctx.writable()) openBibliography(this.ctx, this.view, false);
   }
 
