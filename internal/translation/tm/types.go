@@ -135,6 +135,9 @@ type Term struct {
 	Note        string   `json:"note"`
 	Definition  string   `json:"definition"`
 	Subject     string   `json:"subject"`
+	SourceCase  string   `json:"source_case"`
+	Gender      string   `json:"gender,omitempty"`
+	Pos         string   `json:"pos,omitempty"`
 }
 
 type TermHit struct {
