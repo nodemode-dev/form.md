@@ -58,7 +58,7 @@ export function createView(engine: Engine): TranslationsView {
   };
   tab("table", t("Table"), "table", () => setLayout("table"));
   tab("board", t("Board"), "board", () => setLayout("board"));
-  tab("memory", t("Memory"), "restore", () => engine.navigate({ name: "translations", at: "memory" }));
+  tab("memory", t("Translation memory"), "restore", () => engine.navigate({ name: "translations", at: "memory" }));
   tab("terms", t("Terms"), "tag", () => engine.navigate({ name: "translations", at: "terms" }));
 
   const search = h("input", { class: "input", attrs: { type: "search", placeholder: t("Find a translation"), "aria-label": t("Find a translation"), autocomplete: "off", spellcheck: "false" } });
