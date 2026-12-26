@@ -194,6 +194,10 @@ function mountSidebarExtras(engine: Engine): void {
     });
   link("sb-home", () => engine.navigate({ name: "home" }));
   link("sb-library", () => engine.navigate({ name: "library", view: "recent" }));
+  const translation = () => void import("../extensions/translation").then((m) => m.mountTranslation(engine), engine.reportError);
+  if (engine.state.get("route").name === "translations") translation();
+  else setTimeout(translation, 1200);
+  engine.state.watch("route", (r) => r.name === "translations" && translation());
   link("sb-translations", () => engine.navigate({ name: "translations", at: "" }));
   ref("sb-settings").addEventListener("click", () => commands.run(commands.get("prefs.open") ? "prefs.open" : "account.open"));
   mountResize(engine);

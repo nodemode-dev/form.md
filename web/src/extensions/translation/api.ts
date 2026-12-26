@@ -212,6 +212,8 @@ function translationApi(engine: Engine) {
     segments: (id: string, lang: string, from: number, count: number, cancel?: AbortSignal) =>
       request<{ segments: Segment[]; total: number }>(fetch, "GET", `${target(id, lang)}/segments${query({ from: from || "0", count })}`, undefined, 60000, cancel),
     saveSegment: (id: string, lang: string, sid: string, body: SegmentChange) => patch<{ segment: Segment }>(`${target(id, lang)}/segments/${enc(sid)}`, body).then((r) => r.segment),
+    saveLeaving: (id: string, lang: string, sid: string, body: SegmentChange) =>
+      void fetch(`${target(id, lang)}/segments/${enc(sid)}`, { method: "PATCH", keepalive: true, credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) }).catch(() => undefined),
     suggest: (id: string, lang: string, sid: string, cancel?: AbortSignal) =>
       request<{ matches: Suggestion[]; terms: TermHit[] }>(fetch, "GET", `${target(id, lang)}/segments/${enc(sid)}/suggest`, undefined, 30000, cancel),
     machine: (id: string, lang: string, sid: string, cancel?: AbortSignal) =>

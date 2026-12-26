@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "Memori menyimpan setiap terjemahan yang disetujui di ruang kerja ini dan menawarkannya lagi saat teks yang sama atau hampir sama muncul.",
   "Forget this pair": "Lupakan pasangan ini",
   "Forget this pair?": "Lupakan pasangan ini?",
-  "{count} translations in the memory": "{count} terjemahan di memori",
+  "{count} translation in the memory|{count} translations in the memory": "{count} terjemahan di memori|{count} terjemahan di memori",
   "Find a term": "Cari istilah",
   "From any language": "Dari bahasa apa pun",
   "Into any language": "Ke bahasa apa pun",

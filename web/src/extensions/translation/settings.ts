@@ -116,6 +116,7 @@ export function buildTranslationSettings(engine: Engine, panel: HTMLElement): ()
 
   const load = () => {
     void api.worker().then((d) => {
+      if (!d.models.length && d.task?.state === "running" && data) d.models = data.models;
       data = d;
       paint();
     }, engine.reportError);

@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "หน่วยความจำเก็บทุกคำแปลที่อนุมัติแล้วของพื้นที่ทำงานนี้ และเสนออีกครั้งเมื่อพบข้อความเดียวกันหรือเกือบเหมือนกัน",
   "Forget this pair": "ลืมคู่นี้",
   "Forget this pair?": "ลืมคู่นี้หรือไม่",
-  "{count} translations in the memory": "{count} คำแปลในหน่วยความจำ",
+  "{count} translation in the memory|{count} translations in the memory": "{count} คำแปลในหน่วยความจำ|{count} คำแปลในหน่วยความจำ",
   "Find a term": "ค้นหาคำศัพท์",
   "From any language": "จากภาษาใดก็ได้",
   "Into any language": "เป็นภาษาใดก็ได้",

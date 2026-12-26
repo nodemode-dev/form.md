@@ -64,8 +64,9 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
   const hints = new Map<string, Hints>();
   const failed = new Set<string>();
   const waiting = new Map<string, SegmentChange>();
-  const flying = new Set<string>();
+  const flying = new Map<string, Promise<void>>();
   const forced = new Set<string>();
+  const clash = new Set<string>();
   let draftTimer: ReturnType<typeof setTimeout> | undefined;
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
   let reloadTimer: ReturnType<typeof setTimeout> | undefined;
@@ -158,6 +159,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     update: (row, i) => {
       const s = segs[i];
       if (!s) return;
+      if (i === active && !row.contains(area)) row.parts.target.parentElement?.append(area);
       if (row.parts.source.lang !== job?.src || row.parts.target.lang !== lang) {
         for (const [el, code] of [[row.parts.source, job?.src ?? ""], [row.parts.target, lang]] as const) {
           el.lang = code;
@@ -213,10 +215,24 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
   };
 
   const setFilter = (id: Filter) => {
+    keepDraft();
     filter = id;
-    applyOrder();
     scroller.scrollTop = 0;
-    list.render();
+    const s = at();
+    if (!s || !wanted(s)) {
+      const first = segs.findIndex(wanted);
+      if (first >= 0) activate(first, false);
+      else {
+        const was = active;
+        active = -1;
+        list.pin(-1);
+        area.remove();
+        if (was >= 0) list.patch(was);
+        paintSide();
+      }
+    }
+    applyOrder();
+    if (active >= 0) list.reveal(active);
     paintCounts();
   };
 
@@ -373,18 +389,26 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     paintCounts();
   };
 
-  const flush = async (id: string): Promise<void> => {
+  const flush = (id: string): void => {
     if (flying.has(id)) return;
-    const change = waiting.get(id);
+    const body = waiting.get(id);
     const i = index.get(id);
-    if (!change || i === undefined || !jobId) return;
+    if (!body || i === undefined || !jobId) return;
     waiting.delete(id);
-    flying.add(id);
+    const sent = send(id, i, body).finally(() => {
+      flying.delete(id);
+      if (waiting.has(id) && !failed.has(id)) flush(id);
+    });
+    flying.set(id, sent);
+  };
+
+  const send = async (id: string, i: number, change: SegmentChange): Promise<void> => {
     const mine = run.signal;
     ownSave = performance.now();
     try {
       const saved = await api.saveSegment(jobId, lang, id, { ...change, ...(forced.has(id) ? {} : { updated_at: segs[i]?.updated_at ?? 0 }) });
       forced.delete(id);
+      clash.delete(id);
       if (mine.aborted) return;
       ownSave = performance.now();
       failed.delete(id);
@@ -400,9 +424,10 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
       else waiting.set(id, { ...change, ...waiting.get(id) });
       list.patch(i);
       const conflict = e instanceof ApiError && e.code === "segment_changed";
+      if (conflict) clash.add(id);
       const again = () => {
         if (conflict) forced.add(id);
-        void flush(id);
+        flush(id);
       };
       toast({
         id: "tr-save",
@@ -415,11 +440,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
         failed.delete(id);
         void refresh();
       }
-      return;
-    } finally {
-      flying.delete(id);
     }
-    if (waiting.has(id)) void flush(id);
   };
 
   const change = (i: number, body: SegmentChange) => {
@@ -439,7 +460,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
       list.patch(i);
       paintSide();
     }
-    void flush(s.id);
+    flush(s.id);
   };
 
   const from = (): SegmentChange => (placed && placed.target === area.value ? { origin: placed.origin, score: placed.score } : {});
@@ -496,8 +517,6 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
       area.lang = lang;
       area.dir = direction(lang);
       setAttr(area, "readonly", editable(s) ? null : "");
-      const row = list.row(i);
-      row?.parts.target.parentElement?.append(area);
       list.patch(i);
       autosize();
       list.reveal(i, centre);
@@ -656,8 +675,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     list.pin(active);
     applyOrder();
     list.patchAll();
-    if (active >= 0) list.row(active)?.parts.target.parentElement?.append(area);
-    else area.remove();
+    if (active < 0) area.remove();
     paintSide();
     paintCounts();
   };
@@ -711,6 +729,8 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
 
   const reset = () => {
     keepDraft();
+    const [oldJob, oldLang] = [jobId, lang];
+    for (const [id, body] of waiting) if (!clash.has(id)) void (flying.get(id) ?? Promise.resolve()).then(() => api.saveSegment(oldJob, oldLang, id, body)).catch(engine.reportError);
     run.abort();
     run = new AbortController();
     for (const x of [draftTimer, hintTimer, reloadTimer, taskTimer]) clearTimeout(x);
@@ -728,6 +748,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     waiting.clear();
     flying.clear();
     forced.clear();
+    clash.clear();
     filter = "all";
     search.value = "";
     job = null;
@@ -928,9 +949,12 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
   });
   engine.state.watch("live", (s) => {
     if (s !== "live") return;
-    for (const id of [...waiting.keys()]) void flush(id);
+    for (const id of [...waiting.keys()]) flush(id);
   });
-  addEventListener("pagehide", keepDraft);
+  addEventListener("pagehide", () => {
+    const s = at();
+    if (s && editable(s) && area.value !== s.target) api.saveLeaving(jobId, lang, s.id, { target: area.value, state: area.value.trim() ? "draft" : "new" });
+  });
 
   return {
     open(id, code) {

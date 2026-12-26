@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "记忆库保存此工作区中每条已批准的译文，遇到相同或几乎相同的文字时再次提供。",
   "Forget this pair": "忘记这一对",
   "Forget this pair?": "要忘记这一对吗？",
-  "{count} translations in the memory": "记忆库中有 {count} 条翻译",
+  "{count} translation in the memory|{count} translations in the memory": "记忆库中有 {count} 条翻译|记忆库中有 {count} 条翻译",
   "Find a term": "查找术语",
   "From any language": "从任意语言",
   "Into any language": "译为任意语言",

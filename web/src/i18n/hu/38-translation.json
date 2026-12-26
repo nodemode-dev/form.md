@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "A memória megőrzi a munkaterület minden jóváhagyott fordítását, és újra felajánlja, ha ugyanaz vagy majdnem ugyanaz a szöveg jön elő.",
   "Forget this pair": "Pár elfelejtése",
   "Forget this pair?": "Elfelejted ezt a párt?",
-  "{count} translations in the memory": "{count} fordítás a memóriában",
+  "{count} translation in the memory|{count} translations in the memory": "{count} fordítás a memóriában|{count} fordítás a memóriában",
   "Find a term": "Szakszó keresése",
   "From any language": "Bármely nyelvről",
   "Into any language": "Bármely nyelvre",

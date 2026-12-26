@@ -75,7 +75,7 @@ export function createView(engine: Engine): TranslationsView {
   const empty = h("p", { class: "lib-empty" });
   const table = h("div", {}, head, rows);
   const cols = h("div", { class: "board__cols tr-board" });
-  const board = h("div", { class: "board" }, cols);
+  const board = h("div", {}, cols);
   const lists = h("div", { class: "tr-panel" }, toolbar, table, board, empty);
   const shelf = h("div");
   shelf.hidden = true;

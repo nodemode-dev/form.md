@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "메모리는 이 워크스페이스에서 승인된 모든 번역을 보관하고 같거나 거의 같은 텍스트가 나오면 다시 제안합니다.",
   "Forget this pair": "이 쌍 잊기",
   "Forget this pair?": "이 쌍을 잊을까요?",
-  "{count} translations in the memory": "메모리에 번역 {count}개",
+  "{count} translation in the memory|{count} translations in the memory": "메모리에 번역 {count}개|메모리에 번역 {count}개",
   "Find a term": "용어 찾기",
   "From any language": "모든 언어에서",
   "Into any language": "모든 언어로",

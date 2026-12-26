@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "Bellek, bu çalışma alanının kabul edilen her çevirisini saklar ve aynı ya da neredeyse aynı metin geldiğinde yeniden önerir.",
   "Forget this pair": "Bu çifti unut",
   "Forget this pair?": "Bu çift unutulsun mu?",
-  "{count} translations in the memory": "Bellekte {count} çeviri",
+  "{count} translation in the memory|{count} translations in the memory": "Bellekte {count} çeviri|Bellekte {count} çeviri",
   "Find a term": "Terim bul",
   "From any language": "Herhangi bir dilden",
   "Into any language": "Herhangi bir dile",

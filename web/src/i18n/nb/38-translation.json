@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "Minnet tar vare på hver godkjente oversettelse i dette arbeidsområdet og tilbyr den igjen når samme eller nesten samme tekst dukker opp.",
   "Forget this pair": "Glem dette paret",
   "Forget this pair?": "Glemme dette paret?",
-  "{count} translations in the memory": "{count} oversettelser i minnet",
+  "{count} translation in the memory|{count} translations in the memory": "{count} oversettelse i minnet|{count} oversettelser i minnet",
   "Find a term": "Finn en term",
   "From any language": "Fra alle språk",
   "Into any language": "Til alle språk",

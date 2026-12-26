@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "メモリは、このワークスペースで承認された翻訳をすべて保存し、同じまたはほぼ同じ文章が出てきたときに候補として示します。",
   "Forget this pair": "この組を忘れる",
   "Forget this pair?": "この組を忘れますか？",
-  "{count} translations in the memory": "メモリに {count} 件の翻訳",
+  "{count} translation in the memory|{count} translations in the memory": "メモリに {count} 件の翻訳|メモリに {count} 件の翻訳",
   "Find a term": "用語を探す",
   "From any language": "すべての言語から",
   "Into any language": "すべての言語へ",

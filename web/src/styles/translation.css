@@ -367,8 +367,10 @@
 }
 
 .tr-ed__main {
+  grid-row: 4;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: minmax(0, 1fr);
   min-block-size: 0;
   border-block-start: 1px solid var(--border);
 }
@@ -538,8 +540,8 @@
   font-size: var(--text-2xs);
   line-height: 16px;
   text-align: center;
-  color: var(--accent);
-  background: var(--accent-wash);
+  color: var(--text-muted);
+  background: var(--active);
   border: 0;
   border-radius: var(--radius-xs);
   vertical-align: 1px;
@@ -550,8 +552,8 @@ button.tr-tag {
 }
 
 .tr-tag[data-missing="true"] {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
 }
 
 .tr-term {
@@ -611,6 +613,11 @@ button.tr-tag {
 .tr-side__sec > .textarea,
 .tr-side__sec > .tr-problems {
   inline-size: 100%;
+}
+
+.tr-side__sec > .btn--ghost {
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
 }
 
 .tr-side__title {
@@ -821,6 +828,10 @@ button.tr-tag {
 
   .tr-ed__bar {
     flex-wrap: wrap;
+  }
+
+  .tr-ed__acts .btn .icon {
+    display: none;
   }
 
   .tr-ed__main {

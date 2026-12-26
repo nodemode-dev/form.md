@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "Muisti säilyttää tämän työtilan jokaisen hyväksytyn käännöksen ja tarjoaa sitä uudelleen, kun sama tai lähes sama teksti tulee vastaan.",
   "Forget this pair": "Unohda tämä pari",
   "Forget this pair?": "Unohdetaanko tämä pari?",
-  "{count} translations in the memory": "{count} käännöstä muistissa",
+  "{count} translation in the memory|{count} translations in the memory": "{count} käännös muistissa|{count} käännöstä muistissa",
   "Find a term": "Etsi termi",
   "From any language": "Mistä tahansa kielestä",
   "Into any language": "Mille tahansa kielelle",

@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "Bộ nhớ giữ mọi bản dịch đã phê duyệt của không gian làm việc này và gợi ý lại khi gặp văn bản giống hoặc gần giống.",
   "Forget this pair": "Quên cặp này",
   "Forget this pair?": "Quên cặp này?",
-  "{count} translations in the memory": "{count} bản dịch trong bộ nhớ",
+  "{count} translation in the memory|{count} translations in the memory": "{count} bản dịch trong bộ nhớ|{count} bản dịch trong bộ nhớ",
   "Find a term": "Tìm thuật ngữ",
   "From any language": "Từ mọi ngôn ngữ",
   "Into any language": "Sang mọi ngôn ngữ",

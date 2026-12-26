@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "Der Speicher bewahrt jede freigegebene Übersetzung dieses Arbeitsbereichs auf und bietet sie wieder an, wenn derselbe oder fast derselbe Text vorkommt.",
   "Forget this pair": "Dieses Paar vergessen",
   "Forget this pair?": "Dieses Paar vergessen?",
-  "{count} translations in the memory": "{count} Übersetzungen im Speicher",
+  "{count} translation in the memory|{count} translations in the memory": "{count} Übersetzung im Speicher|{count} Übersetzungen im Speicher",
   "Find a term": "Begriff suchen",
   "From any language": "Aus jeder Sprache",
   "Into any language": "In jede Sprache",

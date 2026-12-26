@@ -1,5 +1,5 @@
 import type { Engine } from "../../engine";
-import { t } from "../../engine/i18n";
+import { plural, t } from "../../engine/i18n";
 import { confirmDialog } from "../../ui/dialog";
 import { h, setAttr, setText } from "../../ui/dom";
 import { button, iconButton, input } from "../../ui/form";
@@ -77,7 +77,7 @@ export function memoryPanel(engine: Engine): Panel {
   };
   const show = () => {
     files.hidden = !engine.canWrite();
-    void api.memory(ws()).then((r) => setText(count, t("{count} translations in the memory", { count: r.count })), engine.reportError);
+    void api.memory(ws()).then((r) => setText(count, plural(r.count, "{count} translation in the memory", "{count} translations in the memory")), engine.reportError);
     void look();
   };
   text.addEventListener("input", () => {

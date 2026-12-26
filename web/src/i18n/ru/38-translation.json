@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "Память хранит каждый утверждённый перевод этого рабочего пространства и предлагает его снова, когда встречается тот же или почти тот же текст.",
   "Forget this pair": "Забыть эту пару",
   "Forget this pair?": "Забыть эту пару?",
-  "{count} translations in the memory": "Переводов в памяти: {count}",
+  "{count} translation in the memory|{count} translations in the memory": "Переводов в памяти: {count}|Переводов в памяти: {count}",
   "Find a term": "Найти термин",
   "From any language": "С любого языка",
   "Into any language": "На любой язык",

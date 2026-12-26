@@ -142,7 +142,7 @@
   "The memory keeps every approved translation of this workspace and offers it again when the same or nearly the same text comes up.": "Paměť uchovává každý schválený překlad z tohoto pracovního prostoru a znovu jej nabídne, když se objeví stejný nebo téměř stejný text.",
   "Forget this pair": "Zapomenout tuto dvojici",
   "Forget this pair?": "Zapomenout tuto dvojici?",
-  "{count} translations in the memory": "Překlady v paměti: {count}",
+  "{count} translation in the memory|{count} translations in the memory": "Překlady v paměti: {count}|Překlady v paměti: {count}",
   "Find a term": "Najít termín",
   "From any language": "Z libovolného jazyka",
   "Into any language": "Do libovolného jazyka",
