@@ -159,6 +159,12 @@ export default defineConfig({
         sandbox: resolve(import.meta.dirname, "sandbox.html"),
         site: resolve(import.meta.dirname, "src/site/main.ts"),
       },
+      output: {
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [{ name: "kit", test: /[\\/]src[\\/](ui[\\/](dom|icons|floating|form|dialog|layers|list|toast|menu|popover|avatar|pageicon)|engine[\\/](i18n|format|api))\.ts$/ }],
+        },
+      },
     },
   },
 });

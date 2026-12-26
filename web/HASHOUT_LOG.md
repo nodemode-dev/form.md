@@ -79,7 +79,9 @@ web/
     │       ├── lightbox.ts          full-size image viewer
     │       ├── math.ts, mathml.ts   equation node view and panel, MathML sanitiser
     │       ├── math-render.ts       KaTeX to MathML with mhchem (its own chunk)
-    │       ├── cite.ts              citation and bibliography node views, opens the panel
+    │       ├── cite.ts              citation and bibliography node view, opens the panel
+    │       ├── cite-view.ts         tooltip and empty state of a citation (its own chunk)
+    │       ├── cite-commands.ts     the three citation commands (their own chunk)
     │       ├── cite-panel.ts        FormCite connection, search, styles, formatting a page (its own chunk)
     │       ├── columns.ts           column view with resize, side drop, column commands, normalising
     │       ├── links.ts             link previews, media imports, paste choice, embed choice
@@ -3045,7 +3047,14 @@ Without FormCite the dialog opens the same way and says why sources cannot be ad
 
 A mirrored block is a document of its own with its own editor, so its citations are formatted by themselves.
 
-The panel is a chunk of its own; the start bundle has the nodes and their views only. `cite.ts` hands it `sourceTitle` and `insertBlock`: importing them there would split the start bundle's `blocks` chunk.
+The start bundle has the nodes and one small view that draws them with the schema's `toDOM`. Three chunks come later: `cite-view.ts` (the tooltip and the words shown for an empty one) with the first citation on a page, `cite-commands.ts` 1.2 s after the start, and the panel when it is opened. `cite.ts` hands the panel `insertBlock` and the commands their two functions: importing them there would split the start bundle's `blocks` chunk.
+
+### vite.config.ts · the `kit` chunk
+- refers-to: vite.config.ts :: `codeSplitting`; tools/bundlecheck
+- kind: perf
+- logged: after v0.71.1 · 2026-12-26
+
+The small parts every view uses (dom, icons, form, menu, dialog, i18n and the like) were a file each, split again whenever a new lazy part shared some of them. They are one file now: 17 files up front where there were 25, and each compresses better. `includeDependenciesRecursively` is off, or the chunk would take in what those parts import. The published pages load none of them. Checked: 270.5 KB with Go 1.26.9, the version go.mod names, where 0.71.1 is 271.4. Go 1.27 compresses less and gives 278.6 and 279.5 for the same files, so compare with the version CI uses.
 
 ### src/engine/doc/sync.ts · the schema a window has
 - refers-to: src/engine/doc/sync.ts :: `SCHEMA_VERSION`; ../internal/doc/conn.go :: `open`
@@ -3084,7 +3093,7 @@ Rows differ in height and 10,000 of them in the page would be over 100,000 nodes
 
 There is one textarea, moved into the active row, not one per row. Target text goes in through `execCommand("insertText")` when a suggestion, a placeholder or a term is inserted, because only that keeps the browser's undo. Missing placeholders are marked on the source's own chips, so nothing under the caret changes size while someone types.
 
-A change is applied to the row at once and sent after; per segment one request flies at a time and later changes wait and are merged. The request carries `updated_at`; when the server answers `segment_changed` the text stays in the row, marked Not saved, and Use my text sends it again without the stamp. `ownSave` ignores the server's own announcement of a change this window made; other people's changes refetch the segments and patch only the rows whose `updated_at` moved, never the one being typed in.
+A change is applied to the row at once and sent after; per segment one request flies at a time and later changes wait and are merged. The request carries `updated_at`; when the server answers `segment_changed` the text stays in the row, marked Not saved, and Use my text sends it again without the stamp. `ownSave` ignores the server's own announcement of a change this window made; other people's changes refetch the segments and patch only the rows whose `updated_at` moved. The row being typed in keeps its text and its old `updated_at`, so the save that follows is refused and not written over the other person's text; a box that has the focus and was not typed in takes the new text, or leaving it would send the old one back. When the server answers `"page": "kept"`, somebody typed into the translated page: Use my text sends the segment again with `replace`.
 
 A segment confirmed without one of its placeholders is accepted with a warning, not refused: dropping a bold pair is often right, and Check lists it.
 
@@ -3113,4 +3122,4 @@ The server reads terms from CSV and writes TBX only, so the CSV export is made h
 - kind: i18n
 - logged: unreleased · 2026-12-26
 
-158 strings in each of the 25 languages. Slavic plurals use the "Noun: {count}" form for the second half, because `plural` knows only one and other.
+159 strings in each of the 25 languages. Slavic plurals use the "Noun: {count}" form for the second half, because `plural` knows only one and other.

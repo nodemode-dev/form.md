@@ -11,7 +11,7 @@ import { errorMessage } from "../../ui/errors";
 import { actions, button, busy, field, iconButton, input, select, status } from "../../ui/form";
 import { iconNode } from "../../ui/icons";
 import { toast } from "../../ui/toast";
-import type { CiteSource } from "./cite";
+import { type CiteSource, sourceTitle } from "./cite-view";
 import type { EditorCtx } from "./context";
 
 interface CiteStatus {
@@ -380,7 +380,7 @@ function missingBox(ctx: EditorCtx, view: EditorView, extra: () => CiteSource[],
 const viewOnly = () => void toast({ id: "cite-view", tone: "info", message: t("You can view this page but not add to it.") });
 const moved = () => void toast({ id: "cite-moved", tone: "warning", message: t("The page changed while the citation was being formatted. Try again.") });
 
-export function citationDialog(ctx: EditorCtx, view: EditorView, pos: number | undefined, sourceTitle: (s: CiteSource) => string): void {
+export function citationDialog(ctx: EditorCtx, view: EditorView, pos: number | undefined): void {
   if (!ctx.writable()) return viewOnly();
   const editing = pos === undefined ? null : view.state.doc.nodeAt(pos);
   if (pos !== undefined && editing?.type.name !== "citation") return;
