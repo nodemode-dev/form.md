@@ -29,6 +29,7 @@ An empty value counts as unset and gives the default.
 | `FORMMD_HTTP_ADDR` | `:80` | With ACME on, the plain HTTP listener that answers challenges and redirects to HTTPS |
 | `FORMMD_CLOUDFLARED` | unset | Path to `cloudflared` for the public tunnel; looked up on `PATH` when unset. See [[Tunnel]] |
 | `FORMMD_UPDATE_URL` | unset | Where the daily update check reads the latest release; `https://dl.formai.studio/form.md/updates/latest.json` when unset. Point it at a mirror on a closed network. See [[Operations]] |
+| `FORMMD_TRANSLATE_WORKER` | unset | The machine translation program: its path, a Python that has formtranslate installed, or a folder holding one of them. Unset means the `translate` folder in the data folder; without it everything but machine translation works. See [[Translation]] |
 | `FORMMD_FAMILY` | unset | Where the other form family apps run on this computer, as `product=url` pairs separated by commas. `formlit=http://127.0.0.1:8390,formvis=http://127.0.0.1:8190` are assumed. Loopback addresses only; anything else is ignored. `off` stops the lookups. See [Form family](Form-family) |
 | `FORMMD_TERMINAL` | unset | `on` (`1`, `true`) allows the terminal and Claude Code panel on a server that listens beyond this computer; `off` (`0`, `false`) turns it off even locally. Unset, it is on only when `FORMMD_ADDR` is a loopback address. See [Terminal and Claude Code](Terminal-and-Claude-Code) |
 | `FORMMD_CLAUDE_BIN` | unset | Path to the `claude` executable, used before `PATH`, the usual install folders and your shell's PATH are looked in |
