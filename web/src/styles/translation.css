@@ -396,7 +396,7 @@
   inset-inline: 0;
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr) 118px;
-  contain: layout style;
+  contain: content;
   border-block-end: 1px solid var(--border);
 }
 

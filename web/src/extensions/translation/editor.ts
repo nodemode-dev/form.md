@@ -719,6 +719,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
       if (!mine.aborted) {
         loading = false;
         applyOrder();
+        list.patchAll();
         paintCounts();
         paintSide();
       }

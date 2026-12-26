@@ -17,6 +17,7 @@ export class VList<R extends HTMLElement> {
   private sums = new Float64Array(1);
   private mounted = new Map<number, R>();
   private spare: R[] = [];
+  private itemOf = new WeakMap<Element, number>();
   private pinned = -1;
   private frame = 0;
   private width = 0;
@@ -24,17 +25,24 @@ export class VList<R extends HTMLElement> {
 
   constructor(private readonly o: VListOptions<R>) {
     this.sizes = new ResizeObserver((entries) => {
-      if (entries.some((e) => e.target === this.el)) {
-        if (this.el.clientWidth && this.el.clientWidth !== this.width) {
-          this.width = this.el.clientWidth;
-          this.known.clear();
-          this.rebuild();
-        }
+      const own = entries.find((e) => e.target === this.el);
+      if (own && own.contentRect.width && own.contentRect.width !== this.width) {
+        this.width = own.contentRect.width;
+        this.known.clear();
+        this.rebuild();
+        this.settle();
+        return;
       }
-      this.settle();
+      if (entries.some((e) => e.target !== this.el && this.changed(e))) this.settle();
     });
     this.sizes.observe(this.el);
     o.scroller.addEventListener("scroll", this.onScroll, { passive: true });
+  }
+
+  private changed(e: ResizeObserverEntry): boolean {
+    const item = this.itemOf.get(e.target);
+    const size = e.borderBoxSize[0]?.blockSize ?? 0;
+    return item !== undefined && size > 0 && Math.abs(size - (this.known.get(item) ?? 0)) >= 1;
   }
 
   private readonly onScroll = (): void => {
@@ -65,6 +73,7 @@ export class VList<R extends HTMLElement> {
     order.forEach((item, i) => this.at.set(item, i));
     for (const [item, row] of [...this.mounted]) if (!this.at.has(item)) this.release(item, row);
     this.rebuild();
+    this.patchAll();
     this.render();
   }
 
@@ -122,11 +131,16 @@ export class VList<R extends HTMLElement> {
 
   private release(item: number, row: R): void {
     this.mounted.delete(item);
-    this.sizes.unobserve(row);
-    if (this.spare.length < 24 && !row.contains(document.activeElement)) {
-      row.hidden = true;
-      this.spare.push(row);
-    } else row.remove();
+    this.itemOf.delete(row);
+    if (this.spare.length < 24 && !row.contains(document.activeElement)) this.spare.push(row);
+    else {
+      this.sizes.unobserve(row);
+      row.remove();
+    }
+  }
+
+  private park(): void {
+    for (const row of this.spare) if (!row.hidden) row.hidden = true;
   }
 
   private measure(items: Iterable<number>): number {
@@ -157,10 +171,6 @@ export class VList<R extends HTMLElement> {
   }
 
   private settle(): void {
-    if (!this.el.clientHeight && this.order.length) {
-      this.render();
-      return;
-    }
     const moved = this.measure([...this.mounted.keys()]);
     this.place();
     if (moved) this.o.scroller.scrollTop += moved;
@@ -188,11 +198,15 @@ export class VList<R extends HTMLElement> {
         const old = this.spare.pop();
         const row = old ?? this.o.create();
         this.mounted.set(item, row);
+        this.itemOf.set(row, item);
         this.o.update(row, item);
-        if (old) old.hidden = false;
-        else this.el.append(row);
+        if (!old) {
+          this.el.append(row);
+          this.sizes.observe(row);
+        } else if (old.hidden) old.hidden = false;
         fresh.push(item);
       }
+      this.park();
       if (!fresh.length) {
         this.place();
         return;
@@ -200,7 +214,6 @@ export class VList<R extends HTMLElement> {
       const moved = this.measure(fresh);
       this.place();
       if (moved) this.o.scroller.scrollTop += moved;
-      for (const item of fresh) this.sizes.observe(this.mounted.get(item) as R);
     }
   }
 
