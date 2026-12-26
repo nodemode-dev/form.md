@@ -79,6 +79,7 @@
   "No translation model for this language pair is installed.": "Ehhez a nyelvpárhoz nincs telepítve modell.",
   "Not to be used": "Nem használható",
   "Someone else changed this segment. Your text is still here.": "Valaki más módosította ezt a szegmenst. A te szöveged még itt van.",
+  "Someone typed in the translated page. Your text is saved here, and the page keeps theirs.": "Valaki beleírt a lefordított oldalba. A te szöveged itt mentve van, az oldalon az övé marad.",
   "Use my text": "Az én szövegem kell",
   "Segment": "Szegmens",
   "No problems found": "Nincs hiba",

@@ -79,6 +79,7 @@
   "No translation model for this language pair is installed.": "Tälle kieliparille ei ole asennettu mallia.",
   "Not to be used": "Ei saa käyttää",
   "Someone else changed this segment. Your text is still here.": "Joku muu muutti tätä segmenttiä. Tekstisi on yhä tässä.",
+  "Someone typed in the translated page. Your text is saved here, and the page keeps theirs.": "Joku kirjoitti käännettyyn sivuun. Tekstisi on tallessa tässä, ja sivulla säilyy hänen tekstinsä.",
   "Use my text": "Käytä omaa tekstiäni",
   "Segment": "Segmentti",
   "No problems found": "Ongelmia ei löytynyt",

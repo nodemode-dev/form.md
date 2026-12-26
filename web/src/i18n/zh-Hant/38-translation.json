@@ -79,6 +79,7 @@
   "No translation model for this language pair is installed.": "沒有安裝適用於此語言組合的模型。",
   "Not to be used": "不要使用",
   "Someone else changed this segment. Your text is still here.": "其他人變更了此句段。你的文字還在這裡。",
+  "Someone typed in the translated page. Your text is saved here, and the page keeps theirs.": "有人直接在譯文頁面中輸入了文字。你的文字已儲存在這裡，頁面保留對方的文字。",
   "Use my text": "使用我的文字",
   "Segment": "句段",
   "No problems found": "沒有發現問題",

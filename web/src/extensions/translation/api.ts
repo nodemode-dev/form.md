@@ -150,7 +150,7 @@ export interface NewJob {
 }
 
 export type TargetChange = Partial<Pick<Target, "assignee" | "reviewer" | "due_at" | "state">> & { note?: string };
-export type SegmentChange = Partial<Pick<Segment, "target" | "state" | "note" | "locked" | "updated_at" | "origin" | "score">>;
+export type SegmentChange = Partial<Pick<Segment, "target" | "state" | "note" | "locked" | "updated_at" | "origin" | "score">> & { replace?: boolean };
 
 const ROOT = "/api/translation";
 const enc = encodeURIComponent;
@@ -211,7 +211,7 @@ function translationApi(engine: Engine) {
     removeTarget: (id: string, lang: string) => del(target(id, lang)),
     segments: (id: string, lang: string, from: number, count: number, cancel?: AbortSignal) =>
       request<{ segments: Segment[]; total: number }>(fetch, "GET", `${target(id, lang)}/segments${query({ from: from || "0", count })}`, undefined, 60000, cancel),
-    saveSegment: (id: string, lang: string, sid: string, body: SegmentChange) => patch<{ segment: Segment }>(`${target(id, lang)}/segments/${enc(sid)}`, body).then((r) => r.segment),
+    saveSegment: (id: string, lang: string, sid: string, body: SegmentChange) => patch<{ segment: Segment; page: string }>(`${target(id, lang)}/segments/${enc(sid)}`, body),
     saveLeaving: (id: string, lang: string, sid: string, body: SegmentChange) =>
       void fetch(`${target(id, lang)}/segments/${enc(sid)}`, { method: "PATCH", keepalive: true, credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) }).catch(() => undefined),
     suggest: (id: string, lang: string, sid: string, cancel?: AbortSignal) =>

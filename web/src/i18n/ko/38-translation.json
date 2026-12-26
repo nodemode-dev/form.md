@@ -79,6 +79,7 @@
   "No translation model for this language pair is installed.": "이 언어 쌍에 설치된 모델이 없습니다.",
   "Not to be used": "사용 금지",
   "Someone else changed this segment. Your text is still here.": "다른 사람이 이 세그먼트를 변경했습니다. 내 텍스트는 그대로 있습니다.",
+  "Someone typed in the translated page. Your text is saved here, and the page keeps theirs.": "다른 사람이 번역된 페이지에 직접 입력했습니다. 내 텍스트는 여기에 저장되고 페이지에는 그 사람의 텍스트가 남습니다.",
   "Use my text": "내 텍스트 사용",
   "Segment": "세그먼트",
   "No problems found": "문제가 없습니다",

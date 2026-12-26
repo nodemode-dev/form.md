@@ -79,6 +79,7 @@
   "No translation model for this language pair is installed.": "Ingen modell är installerad för det här språkparet.",
   "Not to be used": "Ska inte användas",
   "Someone else changed this segment. Your text is still here.": "Någon annan har ändrat segmentet. Din text finns kvar här.",
+  "Someone typed in the translated page. Your text is saved here, and the page keeps theirs.": "Någon har skrivit på den översatta sidan. Din text är sparad här och sidan behåller deras.",
   "Use my text": "Använd min text",
   "Segment": "Segment",
   "No problems found": "Inga problem hittades",

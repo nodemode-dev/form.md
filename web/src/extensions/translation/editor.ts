@@ -375,9 +375,10 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
   };
 
   const apply = (i: number, next: Segment) => {
+    const untouched = area.value === segs[i]?.target;
     segs[i] = next;
     if (i === active) {
-      if (document.activeElement !== area && area.value !== next.target) {
+      if ((document.activeElement !== area || untouched) && area.value !== next.target) {
         area.value = next.target;
         autosize();
       }
@@ -406,10 +407,17 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     const mine = run.signal;
     ownSave = performance.now();
     try {
-      const saved = await api.saveSegment(jobId, lang, id, { ...change, ...(forced.has(id) ? {} : { updated_at: segs[i]?.updated_at ?? 0 }) });
+      const { segment: saved, page } = await api.saveSegment(jobId, lang, id, { ...change, ...(forced.has(id) ? {} : { updated_at: segs[i]?.updated_at ?? 0 }) });
       forced.delete(id);
       clash.delete(id);
       if (mine.aborted) return;
+      if (page === "kept" && change.target) {
+        const s = saved.target;
+        toast({ id: "tr-kept", tone: "warning", message: t("Someone typed in the translated page. Your text is saved here, and the page keeps theirs."), action: { label: t("Use my text"), run: () => {
+          waiting.set(id, { target: s, state: saved.state, ...waiting.get(id), replace: true });
+          flush(id);
+        } } });
+      }
       ownSave = performance.now();
       failed.delete(id);
       const cur = segs[index.get(id) ?? -1];
@@ -664,7 +672,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
         if (waiting.has(s.id) || flying.has(s.id)) return;
         if (s.source !== cur.source) hints.delete(s.id);
         const typing = i === active && draftTimer !== undefined;
-        apply(i, typing ? { ...s, target: cur.target, state: cur.state } : s);
+        apply(i, typing ? { ...s, target: cur.target, state: cur.state, updated_at: cur.updated_at } : s);
       });
       return;
     }
@@ -954,7 +962,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
   });
   addEventListener("pagehide", () => {
     const s = at();
-    if (s && editable(s) && area.value !== s.target) api.saveLeaving(jobId, lang, s.id, { target: area.value, state: area.value.trim() ? "draft" : "new" });
+    if (s && editable(s) && area.value !== s.target) api.saveLeaving(jobId, lang, s.id, { target: area.value, state: area.value.trim() ? "draft" : "new", ...(forced.has(s.id) ? {} : { updated_at: s.updated_at }) });
   });
 
   return {

@@ -79,6 +79,7 @@
   "No translation model for this language pair is installed.": "No hay ningún modelo instalado para este par de idiomas.",
   "Not to be used": "No usar",
   "Someone else changed this segment. Your text is still here.": "Otra persona cambió este segmento. Tu texto sigue aquí.",
+  "Someone typed in the translated page. Your text is saved here, and the page keeps theirs.": "Alguien ha escrito en la página traducida. Tu texto está guardado aquí y la página conserva el suyo.",
   "Use my text": "Usar mi texto",
   "Segment": "Segmento",
   "No problems found": "No se encontraron problemas",

@@ -79,6 +79,7 @@
   "No translation model for this language pair is installed.": "Для этой пары языков модель не установлена.",
   "Not to be used": "Не использовать",
   "Someone else changed this segment. Your text is still here.": "Этот сегмент изменил кто-то другой. Ваш текст всё ещё здесь.",
+  "Someone typed in the translated page. Your text is saved here, and the page keeps theirs.": "Кто-то писал прямо на переведённой странице. Ваш текст сохранён здесь, а на странице остаётся чужой.",
   "Use my text": "Взять мой текст",
   "Segment": "Сегмент",
   "No problems found": "Проблем не найдено",

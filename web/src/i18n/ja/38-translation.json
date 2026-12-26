@@ -79,6 +79,7 @@
   "No translation model for this language pair is installed.": "この言語の組み合わせのモデルはインストールされていません。",
   "Not to be used": "使用しない",
   "Someone else changed this segment. Your text is still here.": "ほかの人がこの分節を変更しました。あなたの文章はここに残っています。",
+  "Someone typed in the translated page. Your text is saved here, and the page keeps theirs.": "ほかの人が翻訳ページに直接入力しました。あなたの文章はここに保存され、ページにはその人の文章が残ります。",
   "Use my text": "自分の文章を使う",
   "Segment": "分節",
   "No problems found": "問題は見つかりませんでした",
