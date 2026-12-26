@@ -61,8 +61,10 @@ func scanSegment(rows *sql.Rows) (*Segment, error) {
 		return nil, err
 	}
 	g.Locked, g.fixed, g.Changed = locked == 1, fixed == 1, g.Before != ""
-	g.Tags = []Tag{}
 	_ = json.Unmarshal([]byte(tags), &g.Tags)
+	if g.Tags == nil {
+		g.Tags = []Tag{}
+	}
 	return &g, nil
 }
 
