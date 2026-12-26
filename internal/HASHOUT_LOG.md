@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs and removed code for the Go side of the repo (`cmd/`, `embed.go`, `internal/`, `tools/`). Source files stay comment-free per dev-rules `hashout-log`; everything they would have said lives here, indexed. Read this first, then edit code surgically. Paths are relative to the repo root.
 
-Current build version: v0.71.1
-Last updated: 2026-12-23 · v0.71.1: no server change (the version only; right-click and recordings are the window's and the shell's, see web/HASHOUT_LOG.md and src-tauri/HASHOUT_LOG.md #right-click-0-71-1); 2026-12-21 · v0.71.0: `run mcp` answers its first message and its lists by itself, a token in the password store, the open app's address (#mcp-run-0-71); 2026-12-18 · v0.70.0: label_key and label_arg on the group and chart labels the server makes, a schema add that restores a deleted property under its id, custom colours on published boards under a hashed style in the CSP (#editing-followups-0-70); 2026-12-17 · v0.69.0: the tag list counts database rows, rename_tag and set_tag_color, hide_none and #rrggbb option colours, FormVis credited (#tags-0-69); the bundlecheck budget at 272 KB (#pages-editing-0-69); 2026-12-15 · v0.68.0: FormPortal's folders from internal/formportal, the family's providers and OpenCode's endpoints, seven agent programs, FormSlot over MCP on stdio, DNS on Android (#android-suite-0-68); 2026-12-14 · v0.67.1: gradient covers on published gallery cards (#covers-0-67-1); 2026-12-14 · v0.67.0: cloud sync through a Google Drive, iCloud Drive or other synced folder, `form-md sync`, the /api/admin/sync routes (#cloud-sync-0-67); 2026-12-11 · v0.66.0: terminals on Windows through ConPTY, every dock kind offered there (#conpty-0-66); 2026-12-11 · v0.65.0: the shared finder 1.2.0 with Grok and short names, a Grok tab, a Windows route for every program the dock and Chat start, the Chat message on standard input, the shell tab's fallback, Install buttons, a 271 KB start budget (#suite-0-65); 2026-12-10 · v0.64.0: a page whose stored state has grown from rewrites is compacted, with its comment and suggestion anchors moved and open editors told to reopen (#doc-compact); 2026-11-30 · v0.63.0: no server change (the version only; the menu cap and hint are in web/HASHOUT_LOG.md #menu-cap-hint, the start budget in tools/bundlecheck is 269 KB); 2026-11-29 · v0.62.0: an upload is closed before it is renamed, so uploads work on Windows; the desktop server keeps its warnings and errors in form-md.log and a 500 carries its request id, with the cause in the desktop app; POST /api/files/unzip (#p34-upload-log); with the person-only window commands of #window-person-only; 2026-11-22 · v0.61.1: an account without a password sets its first one (issue #21), and deploy/gcp for any domain (#p33-first-password); 2026-11-20 · v0.61.0: the server makes the desktop window's key and accepts it once, and make build writes the committed NOTICES.md (#p32-leftovers); 2026-11-20 · v0.60.0: nothing the server starts opens a console window on Windows, `FORMMD_ENGINE_WINDOWED=0` to see it (#p31-no-console); 2026-11-20 · v0.59.0 no server change (the version only; see web/HASHOUT_LOG.md #family-names); 2026-11-20 · v0.58.0: an ended process not yet collected counts as gone where there is no /proc; `form-md where`; Antigravity in `agents install` (#p30-sprint-finish); 2026-11-19 · v0.57.0: a folder per Antigravity tab; a lock record, a server left behind replaced, a live one refused with a sentence, and the server stopping when the app that started it is gone (#p29-windows-start); 2026-11-19 · v0.56.0: one finder for the four agent programs, an Antigravity tab, tests that can find only stand-in programs (#p28-agent-finder); 2026-11-19 · v0.55.0: no engine change; a test that checks the copied terminal panel files in web/src/dock against their manifest (see web/HASHOUT_LOG.md #family-dock); 2026-11-19 · v0.54.0: the window command tools announced as able to change the workspace, `agents install` without the token on a command line, a terminal attached only from the server's own page (#p25-batch3); `agents/manifest.json` and its check (#p26-batch5); a token per agent tab, Codex and Cursor tab kinds, `GET /api/dock` and `GET /api/dock/agents` (#p27-dock-contract); 2026-11-13 · v0.53.0: `date_range` on the query and chart routes, ANDed with the view filter and validated strictly; `today`, `past_7_days` and `past_30_days` within options (#p24-date-range); 2026-11-09 · v0.52.2: the Dockerfile's web stage copies the three demo builds the interface build packs, so the container image builds again; 2026-11-09 · v0.52.1: no engine change (the version only); 2026-11-09 · v0.52.0: pagestyle's sixth key, header (left by default, center, right), cleaned, merged and written as data-style-header in the first frame (#p23-header); 2026-11-09 · v0.51.0: static serves /demo/* and /demos/* (the in-app demos embedded from web/dist) with demoCSP, a sandboxed policy with no connect-src, and X-Frame-Options SAMEORIGIN so the window can frame them; the reasoning is in web/HASHOUT_LOG.md #src-ui-demos-ts; 2026-10-30 · v0.47.7: public hardening (automatic HTTPS order, terminal only for direct requests, MCP config file, desktop Host guard and no setup, AI key dropped on a new address, downloads from dl.formai.studio); v0.46.1: the update check reads formcompiler's form.md-updates release (update.go); v0.46.0: version only (Home's Templates side panel); v0.45.3: version only (the icon's tag); v0.45.2: version only (the icon's edge); v0.45.1: version only (the new app icon); v0.45.0: the recursive template builder (sub-pages, related databases, placeholders, relative dates, relation values by title), Data & charts and Example projects, project previews, the code block view in Markdown; v0.44.0: the template library and previews, search shared-space filter and direction, the appearance preference, /desktop/enter to /home?start=1; v0.43.0: desktop mode (FORMMD_DESKTOP_KEY, /desktop/enter, stdin stop, port fallback), desktop notices; v0.42.1: the notices tool finds the Go licence outside GOROOT; v0.42.0: Claude Code launched like formlit's, chat events for every window, form-md mcp autostart, the sparkle retired; v0.41.0: import sources by file format, PDF text in search, webhook page records, the web as an answer source, published boards and galleries, the grouped-offset fix; Phase 14: terminals, Claude Code and its chat, window commands, form-md cli, 26 languages
+Current build version: v0.72.0
+Last updated: 2026-12-26 · v0.72.0: the translation memory, terms and exchange files (#translation-memory), translation jobs, nine agent tools and `form-md cli translate` (#translation-jobs), citations from FormCite (#formcite), migrations 0032 to 0035; 2026-12-23 · v0.71.1: no server change (the version only; right-click and recordings are the window's and the shell's, see web/HASHOUT_LOG.md and src-tauri/HASHOUT_LOG.md #right-click-0-71-1); 2026-12-21 · v0.71.0: `run mcp` answers its first message and its lists by itself, a token in the password store, the open app's address (#mcp-run-0-71); 2026-12-18 · v0.70.0: label_key and label_arg on the group and chart labels the server makes, a schema add that restores a deleted property under its id, custom colours on published boards under a hashed style in the CSP (#editing-followups-0-70); 2026-12-17 · v0.69.0: the tag list counts database rows, rename_tag and set_tag_color, hide_none and #rrggbb option colours, FormVis credited (#tags-0-69); the bundlecheck budget at 272 KB (#pages-editing-0-69); 2026-12-15 · v0.68.0: FormPortal's folders from internal/formportal, the family's providers and OpenCode's endpoints, seven agent programs, FormSlot over MCP on stdio, DNS on Android (#android-suite-0-68); 2026-12-14 · v0.67.1: gradient covers on published gallery cards (#covers-0-67-1); 2026-12-14 · v0.67.0: cloud sync through a Google Drive, iCloud Drive or other synced folder, `form-md sync`, the /api/admin/sync routes (#cloud-sync-0-67); 2026-12-11 · v0.66.0: terminals on Windows through ConPTY, every dock kind offered there (#conpty-0-66); 2026-12-11 · v0.65.0: the shared finder 1.2.0 with Grok and short names, a Grok tab, a Windows route for every program the dock and Chat start, the Chat message on standard input, the shell tab's fallback, Install buttons, a 271 KB start budget (#suite-0-65); 2026-12-10 · v0.64.0: a page whose stored state has grown from rewrites is compacted, with its comment and suggestion anchors moved and open editors told to reopen (#doc-compact); 2026-11-30 · v0.63.0: no server change (the version only; the menu cap and hint are in web/HASHOUT_LOG.md #menu-cap-hint, the start budget in tools/bundlecheck is 269 KB); 2026-11-29 · v0.62.0: an upload is closed before it is renamed, so uploads work on Windows; the desktop server keeps its warnings and errors in form-md.log and a 500 carries its request id, with the cause in the desktop app; POST /api/files/unzip (#p34-upload-log); with the person-only window commands of #window-person-only; 2026-11-22 · v0.61.1: an account without a password sets its first one (issue #21), and deploy/gcp for any domain (#p33-first-password); 2026-11-20 · v0.61.0: the server makes the desktop window's key and accepts it once, and make build writes the committed NOTICES.md (#p32-leftovers); 2026-11-20 · v0.60.0: nothing the server starts opens a console window on Windows, `FORMMD_ENGINE_WINDOWED=0` to see it (#p31-no-console); 2026-11-20 · v0.59.0 no server change (the version only; see web/HASHOUT_LOG.md #family-names); 2026-11-20 · v0.58.0: an ended process not yet collected counts as gone where there is no /proc; `form-md where`; Antigravity in `agents install` (#p30-sprint-finish); 2026-11-19 · v0.57.0: a folder per Antigravity tab; a lock record, a server left behind replaced, a live one refused with a sentence, and the server stopping when the app that started it is gone (#p29-windows-start); 2026-11-19 · v0.56.0: one finder for the four agent programs, an Antigravity tab, tests that can find only stand-in programs (#p28-agent-finder); 2026-11-19 · v0.55.0: no engine change; a test that checks the copied terminal panel files in web/src/dock against their manifest (see web/HASHOUT_LOG.md #family-dock); 2026-11-19 · v0.54.0: the window command tools announced as able to change the workspace, `agents install` without the token on a command line, a terminal attached only from the server's own page (#p25-batch3); `agents/manifest.json` and its check (#p26-batch5); a token per agent tab, Codex and Cursor tab kinds, `GET /api/dock` and `GET /api/dock/agents` (#p27-dock-contract); 2026-11-13 · v0.53.0: `date_range` on the query and chart routes, ANDed with the view filter and validated strictly; `today`, `past_7_days` and `past_30_days` within options (#p24-date-range); 2026-11-09 · v0.52.2: the Dockerfile's web stage copies the three demo builds the interface build packs, so the container image builds again; 2026-11-09 · v0.52.1: no engine change (the version only); 2026-11-09 · v0.52.0: pagestyle's sixth key, header (left by default, center, right), cleaned, merged and written as data-style-header in the first frame (#p23-header); 2026-11-09 · v0.51.0: static serves /demo/* and /demos/* (the in-app demos embedded from web/dist) with demoCSP, a sandboxed policy with no connect-src, and X-Frame-Options SAMEORIGIN so the window can frame them; the reasoning is in web/HASHOUT_LOG.md #src-ui-demos-ts; 2026-10-30 · v0.47.7: public hardening (automatic HTTPS order, terminal only for direct requests, MCP config file, desktop Host guard and no setup, AI key dropped on a new address, downloads from dl.formai.studio); v0.46.1: the update check reads formcompiler's form.md-updates release (update.go); v0.46.0: version only (Home's Templates side panel); v0.45.3: version only (the icon's tag); v0.45.2: version only (the icon's edge); v0.45.1: version only (the new app icon); v0.45.0: the recursive template builder (sub-pages, related databases, placeholders, relative dates, relation values by title), Data & charts and Example projects, project previews, the code block view in Markdown; v0.44.0: the template library and previews, search shared-space filter and direction, the appearance preference, /desktop/enter to /home?start=1; v0.43.0: desktop mode (FORMMD_DESKTOP_KEY, /desktop/enter, stdin stop, port fallback), desktop notices; v0.42.1: the notices tool finds the Go licence outside GOROOT; v0.42.0: Claude Code launched like formlit's, chat events for every window, form-md mcp autostart, the sparkle retired; v0.41.0: import sources by file format, PDF text in search, webhook page records, the web as an answer source, published boards and galleries, the grouped-offset fix; Phase 14: terminals, Claude Code and its chat, window commands, form-md cli, 26 languages
 
 ---
 
@@ -3041,12 +3041,12 @@ The desktop app takes another port when 8750 is in use, and the bridge then aske
 
 `mcp.launch` names the installed app's program and `["run", "mcp"]`, written by the same test that writes the tool list.
 
-## Translation memory, terms and exchange files {#translation-memory}
+## v0.72.0 · translation memory, terms and exchange files {#translation-memory}
 
 ### internal/translation/tm · one specification, two implementations
 - refers-to: internal/translation/tm/types.go; text.go :: `normalise`, `tokenise`, `compare`, `distance`; checks.go :: `Check`; split.go :: `Split`; formai-binaries/formtranslate/SPEC.md and its `vectors/`
 - kind: feature
-- logged: unreleased · 2026-12-26
+- logged: v0.72.0 · 2026-12-26
 
 The scores, checks, term finding and exchange files are those of formtranslate, which FormPDF uses in Python: a team can move a TMX, TBX or XLIFF file between the two and see the same matches and findings. The specification decides, not this code; a change starts there. Scores are worked out in whole ten-thousandths so that no rounding differs. `Split` follows the engine's `segment.py`; its language argument is not used yet, because the engine's rules do not depend on the language.
 The text of a segment holds inline codes as `{1}`, `{2}`. `Document.Codes` says which of those are codes and what they stand for, `Document.Places` which unit a segment came from and the text after it, so `Segment` keeps the shape both apps share. A `{1}` with no entry in `Codes` is written as plain text and still has to survive translation.
@@ -3055,7 +3055,7 @@ A segment id goes into the file as an XML name, so `WriteXLIFF` takes only lette
 ### internal/translation/tm/memory.go; internal/store/migrations/0032_translation.sql · the index
 - refers-to: `Lookup`, `search.near`, `search.postings`, `writer.put`; tables `tm_pairs`, `tm_units`, `tm_words`, `tm_counts`, `tm_contexts`
 - kind: feature
-- logged: unreleased · 2026-12-26
+- logged: v0.72.0 · 2026-12-26
 
 Everything hangs on `tm_pairs`, which belongs to a workspace, and every index word starts with the pair's number, so a lookup cannot reach another workspace's entries. Deleting the workspace deletes the pairs and, by cascade and the `tm_units_gone` trigger, all the rest.
 A match of 0.70 or more shares most of its tokens with the text, so it holds at least one of the text's few rarest tokens; only their entries are read. The low eight bits of an entry's id are its length in tokens, and the index words carry a length band, so entries of an impossible length are never fetched, and a longer entry, which must share more, is looked for under fewer tokens. `probeCost` is roughly how many index rows cost as much as fetching and comparing one entry; reading a common token's list to thin out a few hundred candidates is slower than comparing them.
@@ -3064,7 +3064,7 @@ The index table is contentless with `contentless_delete`, so the texts are store
 ### internal/translation/tm/tmx.go, tbx.go, xliff.go, xml.go · files from outside
 - refers-to: `stream`, `meter`, `ImportTMX`, `ImportTBX`, `ReadXLIFF`
 - kind: feature
-- logged: unreleased · 2026-12-26
+- logged: v0.72.0 · 2026-12-26
 
 encoding/xml never expands declared entities; a file that declares any is refused as well, with a line number. The size, the depth, one piece of markup and one text are bounded. A TMX file can be far larger than memory, so it is read twice, once to find out that it is whole and once to store it in batches of 1,000, so other writers get their turn; a broken file stores nothing. That needs a reader that can seek; another reader is held in memory up to 64 MB. TBX and CSV files are read whole before the transaction begins.
 A context key is stored as a hash of the neighbours' texts, as the specification says, and is written into TMX as such.
@@ -3072,29 +3072,30 @@ A context key is stored as a hash of the neighbours' texts, as the specification
 ### internal/translation/tm/terms.go · deleting a pair
 - refers-to: `TermDelete`, `TermList`
 - kind: feature
-- logged: unreleased · 2026-12-26
+- logged: v0.72.0 · 2026-12-26
 
 A concept may have several names in each language, and the list shows them in pairs. Deleting a pair removes its target name, unless that is the only target of several source names: then the source name goes, so the other rows stay. A concept left with one language is removed.
-## unreleased · translation jobs {#translation-jobs}
+
+## v0.72.0 · translation jobs {#translation-jobs}
 
 ### internal/doc/nodes.go · text into a block in place
 - refers-to: internal/doc/nodes.go :: `PageNodes`, `SetTexts`, `setText`, `sameRuns`
 - kind: feature
-- logged: after v0.71.1 · 2026-12-25
+- logged: v0.72.0 · 2026-12-25
 
 `Apply` replaces a whole block, which moves a cursor beside it and cannot reach a toggle's title or a caption. `SetTexts` empties and refills only the inline content of one block, or sets one text attribute, and writes nothing when the content is the same. A block that holds a person's cursor is left alone for tokens and agents, as in `Apply`, and reported as busy. `PageNodes` checks no access: it is for a caller that has checked it or that follows a source page for nobody in particular (`syncDoc`).
 
 ### internal/translation/text.go · placeholders and sentences
 - refers-to: internal/translation/text.go :: `tokens`, `localise`, `pieces`, `compose`, `between`, `outline`, `render`
 - kind: feature
-- logged: after v0.71.1 · 2026-12-25
+- logged: v0.72.0 · 2026-12-25
 
 A block's runs become tokens: text, the start and end of a group of marks, an inline node, or a `{n}` typed by a person. The block is split into sentences after that, and each sentence is numbered by itself, so the same sentence has the same text in every block and the memory finds it. A typed `{n}` keeps its own number and the others pass over it, which also keeps the numbers of an imported XLIFF. A pair of marks may begin in one sentence and end in another: `Pair` joins them for the whole block and `compose` puts the block together at once. A splitter that does not give back exactly the text it was given is ignored for that block. A sentence with nothing but placeholders is stored as `fixed`, so the block can be put together, and is never shown.
 
 ### internal/translation/segments.go · following the source
 - refers-to: internal/translation/segments.go :: `reconcile`, `restructure`, `touch`, `syncDoc`, `writePage`; internal/translation/service.go :: `hold`
 - kind: feature
-- logged: after v0.71.1 · 2026-12-25
+- logged: v0.72.0 · 2026-12-25
 
 `pages.OnChange` runs under the document service's locks while a page is unloaded, so `touch` only starts a timer. Segments are matched by the same text in the same block, then by the same text elsewhere (a block that was cut and pasted), and what is left in a block is paired in order as changed. `before` keeps the text the translation was made from until it is written again; an edit that is taken back clears it. The target page follows the shape of the source top-level block by top-level block, from `outline`, the ids and shapes it last followed: a block a translator added has an id that is not in there and stays. `shape` leaves out empty attributes: a window writes the defaults that Markdown leaves out, and the first key pressed in a block would replace its translation as a whole. A block that lost its last sentence is written as the source has it (`how.bare`), or its translation would stay. Blocks are deleted last, because the first and last block of a page leave an empty paragraph behind. The page is changed as the job's creator, else the translator, else the reviewer, whoever still may; when none may, only the segments change and the next person's action (`settle`) brings the page along.
 A source edit writes to the target page only where a sentence has no translation, so a changed sentence keeps showing its old translation.
@@ -3102,7 +3103,7 @@ A source edit writes to the target page only where a sentence has no translation
 ### internal/translation/typed.go · what a person types into a target page
 - refers-to: internal/translation/typed.go :: `takeBack`, `divide`, `cuts`, `mark`, `takeTyped`, `holding`; internal/translation/segments.go :: `writePage`, `restructure`, `Edit`, `Restore`; internal/doc/nodes.go :: `SetTexts`, `TextSum`, `AtomKey`, `adopt`; internal/store/migrations/0035_translation_written.sql
 - kind: fix
-- logged: after v0.71.1 · 2026-12-26
+- logged: v0.72.0 · 2026-12-26
 
 A segment write used to put its text over whatever the block held. `translation_written` keeps two sums for each block or caption: what the page held after the last write, and what the segments said then. The page differs from the first: somebody typed. The segments differ from the second: they are ahead of the page, because a write was refused or a person's cursor was in the block. Only the first: the typed text is taken into the segments. Both: neither side may win unasked, and the block is left alone.
 
@@ -3117,7 +3118,7 @@ Undo compares `updated_at` with what the agent's write left, because the person 
 ### internal/translation/jobs.go · where a target page goes, and who may
 - refers-to: internal/translation/jobs.go :: `addTarget`, `fill`, `approver`, `able`, `advance`, `notify`; internal/translation/segments.go :: `shared`, `approved`
 - kind: decision
-- logged: after v0.71.1 · 2026-12-25
+- logged: v0.72.0 · 2026-12-25
 
 A target page is a child of its source page. Beside it, the translation of a private top-level page would be open to the workspace. A document of a job is seen with view access to both pages, because a segment shows both texts, and a job with no visible document answers 404. Approval needs edit access or being the named reviewer, so a person invited to translate cannot approve their own work.
 Memory is shared by the workspace and pages are not, so approved text goes in only when `Readers` gives the whole workspace for both pages, or the job says `share_memory`. A guest with a shared page never gets memory or terms.
@@ -3127,22 +3128,23 @@ Assigning, asking for a review and a due date use the inbox kinds `assign` and `
 ### internal/translation/worker.go · the machine translation program
 - refers-to: internal/translation/worker.go :: `find`, `argv`, `start`, `read`, `ask`, `Stop`; internal/config/config.go :: `TRANSLATE_WORKER`
 - kind: feature
-- logged: after v0.71.1 · 2026-12-25
+- logged: v0.72.0 · 2026-12-25
 
 One JSON object per line on standard input and output, one request at a time. An end during a request starts it once more; a timeout does not, since it would double the wait. A line over 32 MB ends it. The output pipe is closed on a kill, because a child of the program could keep it open and the reader would wait for ever. It gets a short list of environment variables, so no key or token of the server's reaches it. A `.bat` or `.cmd` is refused: Windows runs those through its shell. The server's shutdown does not wait for `Stop`, so `Drain` calls it again and waits for the first call to finish; without that the server could be gone before the program was. Ten idle minutes stop it, since a loaded model holds about 1 GB.
 
 ### internal/translation/undo.go, internal/mcp/tools_translation.go · agents
 - refers-to: internal/translation/undo.go :: `Snapshot`, `Undo`; internal/translation/segments.go :: `Restore`; agents/manifest.json
 - kind: feature
-- logged: after v0.71.1 · 2026-12-25
+- logged: v0.72.0 · 2026-12-25
 
 A write records the segments as they were. Undo leaves a segment that was changed since, or whose source changed. It does not take approved text back out of the memory. The manifest now lists 47 tools, 21 of them read-only.
-## after v0.71.1 · citations from FormCite {#formcite}
+
+## v0.72.0 · citations from FormCite {#formcite}
 
 ### internal/cite · the connection
 - refers-to: internal/cite/client.go :: `address`, `send`; internal/cite/service.go :: `Pair`, `Poll`, `Status`, `Forget`; internal/cite/module.go :: `near`; internal/store/migrations/0034_formcite.sql
 - kind: feature
-- logged: after v0.71.1 · 2026-12-25
+- logged: v0.72.0 · 2026-12-25
 
 Each person pairs for themselves, as host `formmd`: the library and the consent are theirs, not the instance's. FormCite hands the token out once, on the poll after the approval, so it is saved before anything else is answered; it is sealed with the same box as the other stored credentials and never sent to the browser. The request's secret is in memory only: a restart in the middle means asking again. The port comes from FormCite's `engine.json`, then `FORMCITE_ENGINE_PORT`, then 8330, and the address is always 127.0.0.1, without a proxy and without redirects. The scope asked for is `write` because of one route, adding a source the person does not have; FormCite lets the person approve reading only, and everything but that route works then.
 
@@ -3153,7 +3155,7 @@ Migration 34: the translation work of the same day has 32 and 33, and the store'
 ### internal/cite/service.go · formatting a page
 - refers-to: internal/cite/service.go :: `Document`, `trim`, `AddToLibrary`; internal/cite/rich.go :: `rich`
 - kind: feature
-- logged: after v0.71.1 · 2026-12-25
+- logged: v0.72.0 · 2026-12-25
 
 The whole page goes to FormCite's `/document` in one call, because a numeric style numbers by first citation and an author-date style tells names apart across the document. An id is known only to the library it came from, so every source is looked up first. When `/status` lists `sent-items` in its `features`, the page's own CSL-JSON is sent for the ones the library lacks. FormCite 0.20.1 and older takes ids only: there they are named in `missing` and nothing is formatted. `AddToLibrary` imports their CSL-JSON (a duplicate is matched, not added) and `cite_items` remembers which item stands for which source for that person, so the ids in the page stay as they are and two people do not rewrite each other's. The CSL-JSON goes back to the page with the abstract, notes, keywords, files and tags taken out: the page is shared, the library is not.
 
@@ -3162,7 +3164,7 @@ FormCite's HTML is not kept. `rich` reads it into runs of text with italic, bold
 ### internal/doc/cite.go · the two nodes, and windows that do not know them
 - refers-to: internal/doc/cite.go :: `holdsCitations`, `citation`, `bibliography`, `raise`; internal/doc/room.go :: `onUpdate`, `loadRoom`; internal/doc/conn.go :: `open`
 - kind: feature
-- logged: after v0.71.1 · 2026-12-25
+- logged: v0.72.0 · 2026-12-25
 
 `citation` (inline) and `bibliography` (block) are atoms: `items`, `text`, `rich`, `style`, `locale`, `stale`, and `style`, `locale`, `entries`. The formatted text is in the node, so the server renders, searches and exports them without FormCite. Markdown, and so Word and PDF, gets plain formatted text with no comment beside it; reading it back makes ordinary text. Raised numbers become the Unicode ones, as Markdown has no mark for them.
 

@@ -2,6 +2,33 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.72.0
+
+Pages can be translated in the workspace, with a memory, terms and review, and cite sources from your FormCite library.
+
+### New
+
+- Translate this page, in the page menu and Find a command, starts a translation job for one page or several, or for a Word, Markdown or XLIFF file. Each language gets a page of its own inside the source page, a translator, a reviewer and a due date, and people are told in their inbox when it is their turn.
+- The translation editor shows the text sentence by sentence, with suggestions from the memory, your terms marked in the source, notes, locks and checks for lost placeholders, numbers, terms, punctuation and length.
+- The workspace remembers approved translations and offers them again when the same or nearly the same text comes up. Text from pages that not everyone in the workspace can read stays out of the memory unless the job says to share it.
+- Terms say how a word is to be translated, or that it must not be used. The memory goes in and out as TMX, the terms as TBX and CSV, and a job's segments as XLIFF.
+- When the source page changes, only the segments whose text changed are marked to translate again, and blocks you add, move or remove follow in the translated page. Text typed straight into the translated page goes back into its segment.
+- Translations in the sidebar lists the jobs as a table or a board.
+- Citation and Bibliography in the slash menu cite from your own FormCite library, with page and chapter locators and one style and language for the page. Everyone who opens the page sees them, and Markdown, HTML and PDF exports keep them as formatted text.
+- Agents have nine translation tools, and `form-md cli translate` does the same from a terminal.
+
+### Changed
+
+- A window still open from an older version is asked to reload before it opens a page that holds a citation, because it would remove the citation for everyone.
+
+### Not there yet
+
+- Machine translation needs the separate formtranslate program, which is not published yet. form.md does not carry it; everything else in translation works without it.
+- FormCite answers only on its own computer, so sources can be added in the form.md app or in a browser on the same computer as the server, not on a server somewhere else.
+- The bibliography of a translated page keeps its language until you use Update citations there.
+
+Not tried for this version: Windows, macOS, Android and the packaged apps.
+
 ## 0.71.1
 
 A small fix release.

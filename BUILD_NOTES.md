@@ -2,6 +2,19 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.72.0 · translation and citations (2026-12-26)
+
+| Part | Where |
+| --- | --- |
+| Translation, server | `internal/translation/` (jobs, segments, files, the machine translation program's client), `internal/translation/tm/` (memory, terms, exchange files, checks), `internal/doc/nodes.go`, `internal/mcp/tools_translation.go`, `cmd/form-md/translate.go`; internal/HASHOUT_LOG.md #translation-memory and #translation-jobs |
+| Translation, window | `web/src/extensions/translation/`; web/HASHOUT_LOG.md #translation |
+| Citations | `internal/cite/`, `internal/doc/cite.go`, `web/src/extensions/blocks/cite.ts`, `cite-panel.ts`; internal/HASHOUT_LOG.md and web/HASHOUT_LOG.md #formcite |
+
+- Migrations: 0032 the memory and terms, 0033 the jobs, 0034 FormCite, 0035 what was last written to a translated page.
+- Start bundle: 270.5 KB gzip of 272 KB with Go 1.26.9, the version `go.mod` names (271.4 KB at 0.71.1). Go 1.27 compresses less and goes over the budget with the same files, so build with the version CI uses.
+- Strings: `38-translation.json` (159 keys), `38-citations.json` (46 keys) and `server-translation.json` in every language folder.
+- Machine translation: form.md only talks to the formtranslate program; it does not carry it, and the program is not published yet.
+
 ## v0.71.1 · right-click and recordings (2026-12-23)
 
 | Part | Where |

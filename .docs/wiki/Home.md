@@ -6,7 +6,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## At a glance
 
-**Current version:** v0.71.1 · every version is on [[Releases]]
+**Current version:** v0.72.0 · every version is on [[Releases]]
 
 | | |
 |---|---|
@@ -67,6 +67,7 @@ For the person using form.md: [[User-Manual]], then [[Manual-Workspace]] · [[Ma
 
 ## What's new
 
+- **v0.72.0** translates pages in the workspace: jobs with a translator, a reviewer and a due date, a memory of approved translations, terms, checks, and XLIFF, TMX, TBX and CSV files (see [[Translation]]; machine translation needs a separate program that is not published yet); and cites sources from FormCite with a bibliography, readable by everyone who opens the page and kept in its exports.
 - **v0.71.1** is a small fix release: right-clicking the window no longer opens the browser's menu, and a meeting recording is no longer lost by a refresh or a closed window.
 - **v0.71.0** brings the Form family's window: Settings as two joined panels, menus by keyboard, an arrow on the sidebar's edge, the terminal panel's tour once, and all 26 family themes; and `form-md run mcp`, which answers agents even when form.md is closed and can keep your token in the computer's password store.
 - **v0.70.0** finishes the 0.69.0 follow-ups: database edits undo and redo with Mod+Z, Shift+Mod+Z and the Edit menu; group labels such as "No Status", Checked and To do show in your language; collapsed groups and board lanes stay collapsed; a property rename saves when you click away; the sidebar's Tags list includes tags only database rows carry; custom option colours show in charts, the graph view and published boards.
