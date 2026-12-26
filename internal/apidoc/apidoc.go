@@ -281,6 +281,14 @@ func init() {
 		"POST /api/collections/{id}/feed":               "Read a feed view's posts with reactions and comment counts",
 		"POST /api/admin/stranded/{id}/adopt":           "Adopt a workspace left without an admin",
 		"POST /api/me/email":                            "Change the account's email address",
+		"GET /api/cite/status":                          "Whether FormCite can be reached from here and is connected (signed-in browser only)",
+		"POST /api/cite/pair":                           "Ask FormCite to connect this account (signed-in browser on the server's own computer only)",
+		"POST /api/cite/pair/collect":                   "Collect the connection once it is approved in FormCite",
+		"DELETE /api/cite/pair":                         "Forget this account's FormCite connection",
+		"GET /api/cite/search":                          "Search the signed-in person's FormCite library",
+		"GET /api/cite/styles":                          "List FormCite's citation styles and languages",
+		"POST /api/cite/document":                       "Format a page's citations and bibliography",
+		"POST /api/cite/library":                        "Add sources a page cites to the signed-in person's FormCite library",
 		"POST /api/files/unzip":                         "Store every image inside an uploaded zip as an attachment",
 	} {
 		overrides[k] = override{summary: v}

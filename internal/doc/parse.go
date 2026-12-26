@@ -40,6 +40,7 @@ var withID = map[string]bool{
 	"code_block": true, "horizontal_rule": true, "table": true, "image": true, "video": true, "audio": true,
 	"file": true, "bookmark": true, "embed": true, "toc": true, "columns": true, "database": true, "breadcrumb": true,
 	"math_block": true, "synced": true, "ai_block": true, "meeting": true, "button": true, "board": true,
+	"bibliography": true,
 }
 
 var md = goldmark.New(goldmark.WithExtensions(extension.Table, extension.Strikethrough, extension.TaskList, extension.Linkify, mathExtension{}))

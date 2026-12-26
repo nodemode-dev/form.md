@@ -56,6 +56,11 @@ form.md/
 │   │   └── analytics.go             page views per viewer per day, page and workspace reports, view privacy
 │   ├── answer/
 │   │   └── answer.go                POST /api/ai/answer: sources from search, cited stream
+│   ├── cite/
+│   │   ├── client.go                FormCite's cite service: where it is, one request, the refusals
+│   │   ├── service.go               pairing per person, search, styles, a page's citations, sources to add
+│   │   ├── rich.go                  FormCite's HTML to plain text runs
+│   │   └── module.go                /api/cite/*, signed-in browsers on this computer only
 │   ├── audit/
 │   │   ├── audit.go                 audit_log writer: actor kind, action, workspace, page, field changes
 │   │   └── query.go                 filtered, cursor-paged reads, facets, retention purge
@@ -3032,3 +3037,34 @@ The desktop app takes another port when 8750 is in use, and the bridge then aske
 - logged: v0.71.0 · 2026-12-21
 
 `mcp.launch` names the installed app's program and `["run", "mcp"]`, written by the same test that writes the tool list.
+
+## after v0.71.1 · citations from FormCite {#formcite}
+
+### internal/cite · the connection
+- refers-to: internal/cite/client.go :: `address`, `send`; internal/cite/service.go :: `Pair`, `Poll`, `Status`, `Forget`; internal/cite/module.go :: `near`; internal/store/migrations/0035_formcite.sql
+- kind: feature
+- logged: after v0.71.1 · 2026-12-25
+
+Each person pairs for themselves, as host `formmd`: the library and the consent are theirs, not the instance's. FormCite hands the token out once, on the poll after the approval, so it is saved before anything else is answered; it is sealed with the same box as the other stored credentials and never sent to the browser. The request's secret is in memory only: a restart in the middle means asking again. The port comes from FormCite's `engine.json`, then `FORMCITE_ENGINE_PORT`, then 8330, and the address is always 127.0.0.1, without a proxy and without redirects. The scope asked for is `write` because of one route, adding a source the person does not have; FormCite lets the person approve reading only, and everything but that route works then.
+
+FormCite answers only on its own computer. So `near` asks more than whether the server can reach it: the request must come straight from this computer (`claudecode.Direct`, the terminal's rule), and an `Origin` or `Referer` that names another host is refused too, for a proxy that forwards without saying so. On a hosted server a person would otherwise search the library of whoever runs the server. `GET /api/cite/status` answers there with `available: false`; every other route answers `cite_elsewhere`. API tokens and agents cannot reach these routes.
+
+Migration 35, not 32: other work on the same day adds migrations, and a gap is allowed where a shared number is not.
+
+### internal/cite/service.go · formatting a page
+- refers-to: internal/cite/service.go :: `Document`, `trim`, `AddToLibrary`; internal/cite/rich.go :: `rich`
+- kind: feature
+- logged: after v0.71.1 · 2026-12-25
+
+The whole page goes to FormCite's `/document` in one call, because a numeric style numbers by first citation and an author-date style tells names apart across the document. That route takes item ids only, and an id is known only to the library it came from. Every source is therefore looked up first; the ones a person's library lacks are named in `missing` and nothing is formatted. `AddToLibrary` imports their CSL-JSON (a duplicate is matched, not added) and `cite_items` remembers which item stands for which source for that person, so the ids in the page stay as they are and two people do not rewrite each other's. The CSL-JSON goes back to the page with the abstract, notes, keywords, files and tags taken out: the page is shared, the library is not.
+
+FormCite's HTML is not kept. `rich` reads it into runs of text with italic, bold, underline, small caps, raised and lowered, so nothing from the page or the library is ever written as markup.
+
+### internal/doc/cite.go · the two nodes, and windows that do not know them
+- refers-to: internal/doc/cite.go :: `holdsCitations`, `citation`, `bibliography`, `raise`; internal/doc/room.go :: `onUpdate`, `loadRoom`; internal/doc/conn.go :: `open`
+- kind: feature
+- logged: after v0.71.1 · 2026-12-25
+
+`citation` (inline) and `bibliography` (block) are atoms: `items`, `text`, `rich`, `style`, `locale`, `stale`, and `style`, `locale`, `entries`. The formatted text is in the node, so the server renders, searches and exports them without FormCite. Markdown, and so Word and PDF, gets plain formatted text with no comment beside it; reading it back makes ordinary text. Raised numbers become the Unicode ones, as Markdown has no mark for them.
+
+y-prosemirror deletes a node whose name its schema does not have, from the shared document, as soon as it draws the page. A window still running an older version would therefore strip every citation for everyone. A window now says which schema it has when it opens a page (`schema: 1`); one that says nothing is refused a page that holds either node, with `denied`, which every released window shows as "The content could not be opened. Reload to try again." When the first citation arrives while an older window has the page open, that window is refused in place of being sent the update, and what it sends after is not applied; its text stays in its own store and is sent after the reload. Pages without citations open in it as before. The test is for the node's type byte, length and name in the update's bytes: cheap, and a false match only asks an older window to reload.
