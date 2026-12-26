@@ -49,6 +49,7 @@ export interface EngineState {
   live: LiveStatus;
   newVersion: string;
   tagFilter: string;
+  translation: LiveEvent | null;
 }
 
 export interface OpenOptions {
@@ -145,6 +146,7 @@ export function createEngine(deps: EngineDeps): Engine {
     live: "connecting",
     newVersion: "",
     tagFilter: "",
+    translation: null,
   });
   state.watch("themePref", (v) => deps.storage.set(PREF_KEYS.theme, v));
   state.watch("sidebar", (v) => deps.storage.set(PREF_KEYS.sidebar, v));
@@ -314,6 +316,7 @@ export function createEngine(deps: EngineDeps): Engine {
     collections.apply(e);
     comments.apply(e);
     inbox.apply(e);
+    if (e.type === "translation") state.set("translation", e);
     if (e.type === "workspace" && (e.what === "members" || e.what === "settings" || e.what === "rules" || e.what === "deleted")) void refreshMe().catch(reportError);
     if (e.type === "user" && (e.what === "workspaces" || e.what === "break_glass" || e.what === "shares")) void refreshMe().catch(reportError);
     if (e.type === "workspace" && e.what === "shares") void refreshMe().catch(reportError);

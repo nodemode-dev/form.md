@@ -710,8 +710,18 @@ function agentsTab(engine: Engine): Tab {
   });
 }
 
+function translationTab(engine: Engine): Tab {
+  return boundTab(engine, "translation", t("Translation"), "translate", (panel) => {
+    let refresh: (() => void) | undefined;
+    void import("../extensions/translation/settings").then((m) => {
+      refresh = m.buildTranslationSettings(engine, panel);
+    }, engine.reportError);
+    return () => refresh?.();
+  });
+}
+
 export function mountWorkspaceSettings(engine: Engine): void {
-  const dlg = overlayDialog(engine, "workspace", t("Workspace settings"), [generalTab(engine), membersTab(engine), groupsTab(engine), sitesTab(engine), analyticsTab(engine), webhooksTab(engine), auditTab(engine), identityTab(engine), agentsTab(engine)]);
+  const dlg = overlayDialog(engine, "workspace", t("Workspace settings"), [generalTab(engine), membersTab(engine), groupsTab(engine), sitesTab(engine), analyticsTab(engine), webhooksTab(engine), auditTab(engine), identityTab(engine), agentsTab(engine), translationTab(engine)]);
   engine.state.watch(
     "overlay",
     (v) => {

@@ -153,6 +153,7 @@ const PATHS = {
   "arrow-right": '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>',
   help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.45 2.45 0 0 1 4.75.85c0 1.65-2.35 2.15-2.35 3.75M12 17h.01"/>',
   puzzle: '<path d="M10 4.5a2 2 0 0 1 4 0V6h3.5a1 1 0 0 1 1 1v3.5H20a2 2 0 0 1 0 4h-1.5V18a1 1 0 0 1-1 1H14v-1.5a2 2 0 0 0-4 0V19H6.5a1 1 0 0 1-1-1v-3.5H7a2 2 0 0 0 0-4H5.5V7a1 1 0 0 1 1-1H10Z"/>',
+  translate: '<path d="M3.5 6h9.5M8.2 3.8V6M11 6c-.9 3.3-3.4 6-7 7.4M5.6 8.8c1.1 2 3 3.6 5.4 4.4M11.8 20.2l4.1-9.4 4.1 9.4M13.3 17h5.3"/>',
 } as const;
 
 export type IconName = keyof typeof PATHS;

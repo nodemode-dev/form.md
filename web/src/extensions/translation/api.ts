@@ -1,0 +1,244 @@
+import type { Engine } from "../../engine";
+import { ApiError, request, upload } from "../../engine/api";
+
+export type SegState = "new" | "draft" | "translated" | "reviewed" | "approved";
+export type TargetState = "new" | "translating" | "review" | "approved";
+export type Origin = "" | "machine" | "memory" | "person" | "import";
+
+export const SEG_STATES: readonly SegState[] = ["new", "draft", "translated", "reviewed", "approved"];
+export const TARGET_STATES: readonly TargetState[] = ["new", "translating", "review", "approved"];
+
+export type Progress = Record<SegState, number> & { total: number; changed: number };
+
+export interface PageRef {
+  source_page: string;
+  target_page: string;
+  title: string;
+  target_title: string;
+  access: string;
+  progress: Progress;
+}
+
+export interface Task {
+  id: string;
+  kind: string;
+  state: string;
+  done: number;
+  total: number;
+  error?: string;
+}
+
+export interface Target {
+  lang: string;
+  state: TargetState;
+  assignee: string;
+  reviewer: string;
+  due_at: number;
+  updated_at: number;
+  pages: PageRef[];
+  progress: Progress;
+  task?: Task;
+  can_edit: boolean;
+  can_approve: boolean;
+}
+
+export interface Job {
+  id: string;
+  workspace_id: string;
+  title: string;
+  source_kind: "page" | "import";
+  format: string;
+  src: string;
+  state: TargetState;
+  note: string;
+  share_memory: boolean;
+  created_at: number;
+  created_by: string;
+  updated_at: number;
+  can_manage: boolean;
+  targets: Target[];
+}
+
+export interface Tag {
+  n: number;
+  kind: string;
+  name?: string;
+}
+
+export interface Segment {
+  id: string;
+  page: string;
+  source: string;
+  target: string;
+  state: SegState;
+  origin: Origin;
+  score: number;
+  note: string;
+  locked: boolean;
+  before?: string;
+  tags?: Tag[];
+  updated_at: number;
+}
+
+export interface Suggestion {
+  source: string;
+  target: string;
+  score: number;
+  origin: "memory" | "machine";
+  meta?: { who?: string; when?: string; document?: string };
+}
+
+export interface Term {
+  id: string;
+  source: string;
+  target: string;
+  src: string;
+  tgt: string;
+  status: "preferred" | "allowed" | "forbidden";
+  note: string;
+  definition: string;
+  subject?: string;
+}
+
+export interface TermHit extends Term {
+  start: number;
+  end: number;
+}
+
+export interface Finding {
+  id: string;
+  rule: string;
+  message: string;
+  args?: unknown[];
+}
+
+export interface Model {
+  id: string;
+  name: string;
+  size: number;
+  licence: string;
+  pairs: string;
+  installed: boolean;
+}
+
+export interface WorkerStatus {
+  installed: boolean;
+  ready: boolean;
+  reason: string;
+  can_manage: boolean;
+  models: Model[];
+  task: Task | null;
+}
+
+export interface ImportResult {
+  read: number;
+  added: number;
+  merged: number;
+  skipped: number;
+  problems: string[] | null;
+}
+
+export interface NewJob {
+  pages: string[];
+  title?: string;
+  src: string;
+  targets: string[];
+  assignee?: string;
+  reviewer?: string;
+  due_at?: number;
+  note?: string;
+}
+
+export type TargetChange = Partial<Pick<Target, "assignee" | "reviewer" | "due_at" | "state">> & { note?: string };
+export type SegmentChange = Partial<Pick<Segment, "target" | "state" | "note" | "locked" | "updated_at" | "origin" | "score">>;
+
+const ROOT = "/api/translation";
+const enc = encodeURIComponent;
+
+function query(values: Record<string, string | number | boolean | undefined>): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(values)) if (v !== undefined && v !== "" && v !== false) p.set(k, String(v));
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}
+
+export type TranslationApi = ReturnType<typeof translationApi>;
+
+const clients = new WeakMap<Engine, TranslationApi>();
+
+export function apiOf(engine: Engine): TranslationApi {
+  let c = clients.get(engine);
+  if (!c) clients.set(engine, (c = translationApi(engine)));
+  return c;
+}
+
+export function placeTerms(text: string, hits: TermHit[]): TermHit[] {
+  const at: number[] = [];
+  let i = 0;
+  let gap = -1;
+  for (const c of text) {
+    if (/\s/u.test(c)) {
+      if (at.length && gap < 0) gap = i;
+    } else {
+      if (gap >= 0) at.push(gap);
+      gap = -1;
+      at.push(i);
+    }
+    i += c.length;
+  }
+  at.push(gap >= 0 ? gap : i);
+  return hits.map((x) => ({ ...x, start: at[x.start] ?? 0, end: at[x.end] ?? 0 })).map((x) => ({ ...x, end: x.end > x.start && /\s/u.test(text[x.end - 1] ?? "") ? x.start + text.slice(x.start, x.end).trimEnd().length : x.end }));
+}
+
+function translationApi(engine: Engine) {
+  const { get, post, patch, del } = engine.api.http;
+  const target = (job: string, lang: string) => `${ROOT}/jobs/${enc(job)}/targets/${enc(lang)}`;
+  const send = <T>(path: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    return upload<T>(fetch, path, form, 600000);
+  };
+  return {
+    jobs: (q: { workspace_id?: string; page_id?: string }) => get<{ jobs: Job[] }>(`${ROOT}/jobs${query(q)}`).then((r) => r.jobs),
+    job: (id: string) => get<{ job: Job }>(`${ROOT}/jobs/${enc(id)}`).then((r) => r.job),
+    create: (body: NewJob) => request<{ job: Job }>(fetch, "POST", `${ROOT}/jobs`, body, 120000).then((r) => r.job),
+    createFrom: (ws: string, file: File, body: Omit<NewJob, "pages">) =>
+      send<{ job: Job; warnings?: string[] }>(`${ROOT}/jobs/import${query({ workspace_id: ws, title: body.title, src: body.src, targets: body.targets.join(","), assignee: body.assignee, reviewer: body.reviewer, due_at: body.due_at, note: body.note })}`, file),
+    update: (id: string, body: { title?: string; note?: string }) => patch<{ job: Job }>(`${ROOT}/jobs/${enc(id)}`, body).then((r) => r.job),
+    remove: (id: string) => del(`${ROOT}/jobs/${enc(id)}`),
+    addTarget: (id: string, lang: string) => request<{ job: Job }>(fetch, "POST", `${ROOT}/jobs/${enc(id)}/targets`, { lang }, 120000).then((r) => r.job),
+    updateTarget: (id: string, lang: string, body: TargetChange) => patch<{ job: Job }>(target(id, lang), body).then((r) => r.job),
+    removeTarget: (id: string, lang: string) => del(target(id, lang)),
+    segments: (id: string, lang: string, from: number, count: number, cancel?: AbortSignal) =>
+      request<{ segments: Segment[]; total: number }>(fetch, "GET", `${target(id, lang)}/segments${query({ from: from || "0", count })}`, undefined, 60000, cancel),
+    saveSegment: (id: string, lang: string, sid: string, body: SegmentChange) => patch<{ segment: Segment }>(`${target(id, lang)}/segments/${enc(sid)}`, body).then((r) => r.segment),
+    saveLeaving: (id: string, lang: string, sid: string, body: SegmentChange) =>
+      void fetch(`${target(id, lang)}/segments/${enc(sid)}`, { method: "PATCH", keepalive: true, credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) }).catch(() => undefined),
+    suggest: (id: string, lang: string, sid: string, cancel?: AbortSignal) =>
+      request<{ matches: Suggestion[]; terms: TermHit[] }>(fetch, "GET", `${target(id, lang)}/segments/${enc(sid)}/suggest`, undefined, 30000, cancel),
+    machine: (id: string, lang: string, sid: string, cancel?: AbortSignal) =>
+      request<{ matches: Suggestion[] }>(fetch, "POST", `${target(id, lang)}/segments/${enc(sid)}/machine`, {}, 300000, cancel),
+    pretranslate: (id: string, lang: string, body: { memory: boolean; machine: boolean }) => post<{ task: Task }>(`${target(id, lang)}/pretranslate`, body).then((r) => r.task),
+    approve: (id: string, lang: string) => request<{ approved: number }>(fetch, "POST", `${target(id, lang)}/approve`, {}, 60000),
+    stop: (id: string, lang: string) => del(`${target(id, lang)}/pretranslate`),
+    check: (id: string, lang: string) => request<{ findings: Finding[] }>(fetch, "POST", `${target(id, lang)}/check`, {}, 60000).then((r) => r.findings),
+    xliffUrl: (id: string, lang: string) => `${target(id, lang)}/xliff`,
+    xliffIn: (id: string, lang: string, file: File) => send<{ result: ImportResult }>(`${target(id, lang)}/xliff`, file).then((r) => r.result),
+    memory: (ws: string) => get<{ count: number }>(`${ROOT}/memory${query({ workspace_id: ws })}`),
+    lookup: (ws: string, text: string, src: string, tgt: string) => get<{ matches: (Suggestion & { id?: string })[] }>(`${ROOT}/memory/lookup${query({ workspace_id: ws, text, src, tgt })}`).then((r) => r.matches),
+    forget: (ws: string, id: string) => del(`${ROOT}/memory/${enc(id)}${query({ workspace_id: ws })}`),
+    fileUrl: (ws: string, kind: "tmx" | "tbx") => `${ROOT}/${kind}${query({ workspace_id: ws })}`,
+    fileIn: (ws: string, kind: "tmx" | "tbx" | "terms.csv", file: File, src: string, tgt: string) =>
+      send<{ result: ImportResult }>(`${ROOT}/${kind}${query({ workspace_id: ws, src, tgt })}`, file).then((r) => r.result),
+    terms: (ws: string, q: { src?: string; tgt?: string; search?: string; limit?: number; offset?: number }) => get<{ terms: Term[] }>(`${ROOT}/terms${query({ workspace_id: ws, ...q })}`).then((r) => r.terms),
+    saveTerm: (ws: string, body: Partial<Term>) => post<{ term: Term }>(`${ROOT}/terms${query({ workspace_id: ws })}`, body).then((r) => r.term),
+    removeTerm: (ws: string, id: string) => del(`${ROOT}/terms/${enc(id)}${query({ workspace_id: ws })}`),
+    worker: () => get<WorkerStatus>(`${ROOT}/worker`),
+    installModel: (id: string) => post<{ task: Task }>(`${ROOT}/worker/models/${enc(id)}`),
+    removeModel: (id: string) => del(`${ROOT}/worker/models/${enc(id)}`),
+  };
+}
+
+export function gone(e: unknown): boolean {
+  return e instanceof ApiError && (e.status === 404 || e.status === 403);
+}

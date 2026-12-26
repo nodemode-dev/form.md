@@ -2,7 +2,7 @@ export type LibraryView = "recent" | "favorites" | "shared" | "private" | "all" 
 
 export const LIBRARY_VIEWS: readonly LibraryView[] = ["recent", "favorites", "shared", "private", "all", "tree", "graph"];
 
-export type Route = { name: "home" } | { name: "page"; id: string } | { name: "library"; view: LibraryView } | { name: "trash" } | { name: "inbox" };
+export type Route = { name: "home" } | { name: "page"; id: string } | { name: "library"; view: LibraryView } | { name: "trash" } | { name: "inbox" } | { name: "translations"; at: string };
 
 const ID = /^[a-z2-7]{26}$/;
 
@@ -15,6 +15,8 @@ export function parseRoute(path: string, search: string): Route {
   }
   if (path === "/trash" || path === "/trash/") return { name: "trash" };
   if (path === "/inbox" || path === "/inbox/") return { name: "inbox" };
+  const tr = /^\/translations(?:\/([\w/-]*?))?\/?$/.exec(path);
+  if (tr) return { name: "translations", at: tr[1] ?? "" };
   return { name: "home" };
 }
 
@@ -28,6 +30,8 @@ export function routePath(r: Route): string {
       return "/trash";
     case "inbox":
       return "/inbox";
+    case "translations":
+      return r.at ? `/translations/${r.at}` : "/translations";
     default:
       return "/home";
   }

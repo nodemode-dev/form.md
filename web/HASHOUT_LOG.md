@@ -3059,3 +3059,58 @@ Raise it, and the server's test beside it, whenever a node or mark is added that
 - logged: after v0.71.1 · 2026-12-25
 
 46 strings in each of the 25 languages, by hand. "Line" was taken by the chart, so the locator is "Line number".
+## Unreleased · translation {#translation}
+
+The window's half of contract C4 (`/api/translation`): jobs, segments, memory, terms, files and the worker's state. The server's half is `internal/translation`.
+
+### src/extensions/translation · what loads when
+- refers-to: src/ui/shell-extras.ts :: `mountShellExtras`; src/extensions/translation/index.ts :: `mountTranslation`, `translatePage`; src/engine/router.ts :: `parseRoute`; src/engine/index.ts :: `EngineState.translation`; index.html :: `view-translations`, `sb-translations`; ../internal/server/server.go :: `renderDocument`
+- kind: feature
+- logged: unreleased · 2026-12-26
+
+The start bundle is at its budget, so only four things run at start: the route, the crumb and title, one menu entry, and an import that waits 1.2 s or goes at once on `/translations`. Everything else, the stylesheet included, is a chunk of its own. The route is one string (`at`): empty for the list, `memory`, `terms`, or `<job>/<language>` for the editor. The server sets `data-route="translations"`, or the first paint of a reload would be Home. A `translation` event from the server lands in `EngineState.translation` as a new object each time, so watching that key is the subscription; the engine needs no event bus for one feature.
+
+### src/extensions/translation/vlist.ts · 10,000 segments
+- refers-to: src/extensions/translation/vlist.ts :: `VList`
+- kind: decision
+- logged: unreleased · 2026-12-26
+
+Rows differ in height and 10,000 of them in the page would be over 100,000 nodes. The list keeps only the rows near the window, moves them with `transform`, and keeps the heights in a binary indexed tree, so finding the first row for a scroll position and changing one height are both a few steps however long the list is. Heights start as an estimate from the text length and become exact when a row is first shown; a row above the window whose height turns out different moves the scroll position by the difference, so the text being read stays still (`overflow-anchor` is off, or the browser would correct a second time). Rows that leave are kept and filled again. The active row is pinned: it is never taken out while it is active, so the caret, the undo history and an open input method survive scrolling away and back.
+
+### src/extensions/translation/editor.ts · one text box
+- refers-to: src/extensions/translation/editor.ts :: `mountEditor`, `flush`, `activate`; src/extensions/translation/row.ts :: `paintRow`, `markMissing`
+- kind: decision
+- logged: unreleased · 2026-12-26
+
+There is one textarea, moved into the active row, not one per row. Target text goes in through `execCommand("insertText")` when a suggestion, a placeholder or a term is inserted, because only that keeps the browser's undo. Missing placeholders are marked on the source's own chips, so nothing under the caret changes size while someone types.
+
+A change is applied to the row at once and sent after; per segment one request flies at a time and later changes wait and are merged. The request carries `updated_at`; when the server answers `segment_changed` the text stays in the row, marked Not saved, and Use my text sends it again without the stamp. `ownSave` ignores the server's own announcement of a change this window made; other people's changes refetch the segments and patch only the rows whose `updated_at` moved, never the one being typed in.
+
+A segment confirmed without one of its placeholders is accepted with a warning, not refused: dropping a bold pair is often right, and Check lists it.
+
+### src/extensions/translation/api.ts · term positions
+- refers-to: src/extensions/translation/api.ts :: `placeTerms`
+- kind: gotcha
+- logged: unreleased · 2026-12-26
+
+The server counts term positions in characters of the text with its white space collapsed; the window needs UTF-16 positions in the text as it is. `placeTerms` maps one to the other.
+
+### src/extensions/translation/links.ts · a page and its translations
+- refers-to: src/extensions/translation/links.ts :: `mountLinks`
+- kind: feature
+- logged: unreleased · 2026-12-26
+
+The link comes from `GET jobs?page_id=`, after the page is on screen, so it must not push the text down: the button sits in the top bar, which grows to the left, and the list is the last section of the page, under Linked from.
+
+### src/extensions/translation/shared.ts · CSV out
+- refers-to: src/extensions/translation/shared.ts :: `saveTermsCSV`
+- kind: decision
+- logged: unreleased · 2026-12-26
+
+The server reads terms from CSV and writes TBX only, so the CSV export is made here from the terms list, with the column names the import knows plus the two languages. It starts with a byte order mark, or spreadsheet programs read accents wrongly.
+
+### src/i18n/*/38-translation.json · strings
+- kind: i18n
+- logged: unreleased · 2026-12-26
+
+158 strings in each of the 25 languages. Slavic plurals use the "Noun: {count}" form for the second half, because `plural` knows only one and other.

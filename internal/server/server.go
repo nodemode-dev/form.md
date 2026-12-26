@@ -567,6 +567,8 @@ func (s *Server) renderDocument(r *http.Request) (static.Document, error) {
 			attrs["route"] = "trash"
 		case path == "/inbox" || path == "/inbox/":
 			attrs["route"] = "inbox"
+		case path == "/translations" || strings.HasPrefix(path, "/translations/"):
+			attrs["route"] = "translations"
 		}
 	}
 	var preload []string
