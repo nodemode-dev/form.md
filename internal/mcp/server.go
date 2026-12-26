@@ -27,6 +27,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/policy"
 	"github.com/nodemode-ai/form.md/internal/search"
 	"github.com/nodemode-ai/form.md/internal/store"
+	"github.com/nodemode-ai/form.md/internal/translation"
 	"github.com/nodemode-ai/form.md/internal/workspace"
 )
 
@@ -56,6 +57,8 @@ type Deps struct {
 	Log       *slog.Logger
 
 	Family Family
+
+	Translation *translation.Service
 }
 
 type Server struct {

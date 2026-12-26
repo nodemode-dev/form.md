@@ -32,6 +32,8 @@ type Config struct {
 
 	Family string
 
+	TranslateWorker string
+
 	DesktopKey string
 }
 
@@ -66,6 +68,7 @@ var Vars = []Var{
 	{"CLOUDFLARED", "", "path to cloudflared for the public tunnel (looked up on PATH when unset)"},
 	{"UPDATE_URL", "", "where the daily update check reads the latest release (GitHub's API when unset); point it at a mirror on a closed network"},
 	{"FAMILY", "", "where the other form family apps run on this computer, as product=url pairs separated by commas (formlit=http://127.0.0.1:8390,formvis=http://127.0.0.1:8190 are assumed); loopback addresses only; off stops the lookups"},
+	{"TRANSLATE_WORKER", "", "the machine translation program: its path, a Python that has formtranslate installed, or a folder holding one of them; unset means DATA/translate, and without it everything but machine translation works"},
 	{"FETCH_PRIVATE", "", "set to 1 to let link previews and media imports reach private network addresses such as intranet sites; off by default"},
 	{"KEY_PIPE", "", "set to 1 by the Android app for the server it starts: the at-rest key arrives as the first line on standard input, unwrapped by the app from the Android Keystore, never in a file or the environment. Needs FORMMD_DESKTOP and no FORMMD_KEY_FILE. Leave unset"},
 	{"DESKTOP", "", "set to 1 by the desktop app for the server it starts: the server makes a key at start and gives it once to the app's window, and stays on this computer. Leave unset"},
@@ -89,6 +92,8 @@ func Load() (Config, error) {
 		FetchPrivate: get("FETCH_PRIVATE") == "1" || get("FETCH_PRIVATE") == "true",
 
 		Family: get("FAMILY"),
+
+		TranslateWorker: get("TRANSLATE_WORKER"),
 	}
 	if get("DESKTOP") == "1" {
 		c.DesktopKey = windowKey()

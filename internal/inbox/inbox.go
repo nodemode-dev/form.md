@@ -285,6 +285,10 @@ func (s *Service) FromAutomation(ctx context.Context, name, pageID, body string,
 	return s.deliver(ctx, draft{kind: "automation", pageID: pageID, body: body, actor: &policy.Principal{Name: name}}, users)
 }
 
+func (s *Service) FromTranslation(ctx context.Context, p *policy.Principal, kind, pageID, body string, users []string) int {
+	return s.deliver(ctx, draft{kind: kind, pageID: pageID, body: body, actor: p}, users)
+}
+
 func (s *Service) fireReminders(ctx context.Context) {
 	now := store.NowMS()
 	rows, err := s.st.R.QueryContext(ctx, "SELECT page_id, user_id, ref FROM reminders WHERE fired_at = 0 AND due_at <= ? LIMIT 200", now)
@@ -539,6 +543,8 @@ func headline(lang string, n Notification) string {
 		return i18n.T(lang, "%s assigned you to %s", who, title)
 	case "reminder":
 		return i18n.T(lang, "Reminder in %s", title)
+	case "translation":
+		return i18n.T(lang, "%s updated the translation %s", who, title)
 	case "automation":
 		return i18n.T(lang, "%s ran on %s", who, title)
 	}
