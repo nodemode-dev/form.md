@@ -21,6 +21,7 @@ const (
 	fuzzyKeep = 5000
 	lengthCap = 255
 	direct    = 400
+	probeCost = 10
 	batchSize = 1000
 
 	unitColumns = "id, source, target, who, stamp, document, note, creator, created, uses"
@@ -509,9 +510,7 @@ func (q *search) near(pair int64) error {
 	if size == 0 {
 		return nil
 	}
-	need := (q.least*size + full - 1) / full
-	budget := size - need
-	low, high := min(need, lengthCap), min(full*size/q.least, lengthCap)
+	low, high := min((q.least*size+full-1)/full, lengthCap), min(full*size/q.least, lengthCap)
 	weights := map[string]int{}
 	for _, t := range q.query.folded {
 		weights[hashToken(t)]++
@@ -529,33 +528,72 @@ func (q *search) near(pair int64) error {
 		return cmp.Or(cmp.Compare(a.known, b.known), cmp.Compare(a.hashed, b.hashed))
 	})
 	hits := map[int64]int{}
-	passed := 0
+	first, last := band(low), band(high)
+	seen := make([]int, last+1)
+	open := make([]int, last+1)
+	for part := first; part <= last; part++ {
+		shortest := low
+		if part > first {
+			shortest = bands[part-1]
+		}
+		open[part] = size - (q.least*max(size, shortest)+full-1)/full
+	}
 	reach := func(id int64, shared int) int {
 		length := int(id & lengthCap)
-		shared += size - passed
+		shared += size - seen[band(length)]
 		if length < lengthCap {
 			shared = min(shared, length)
 		}
 		return full * shared / max(size, length)
 	}
-	for _, t := range order {
-		opening := passed <= budget
-		if !opening && len(hits) <= direct {
+	prune := func() {
+		for id, shared := range hits {
+			if reach(id, shared) < q.least {
+				delete(hits, id)
+			}
+		}
+	}
+	looked := make([][]bool, len(order))
+	for i, t := range order {
+		looked[i] = make([]bool, last+1)
+		var parts []int
+		for part := first; part <= last; part++ {
+			if seen[part] <= open[part] {
+				parts = append(parts, part)
+				looked[i][part] = true
+			}
+		}
+		if len(parts) == 0 {
 			break
 		}
-		if t.known > 0 {
-			if err := q.postings(pair, t, low, high, opening, hits); err != nil {
-				return err
+		if err := q.postings(pair, t, parts, low, high, true, hits); err != nil {
+			return err
+		}
+		for _, part := range parts {
+			seen[part] += t.weight
+		}
+	}
+	prune()
+	for i, t := range order {
+		if len(hits) <= direct || len(hits) <= fuzzyKeep && t.known > probeCost*len(hits) {
+			break
+		}
+		var parts []int
+		for part := first; part <= last; part++ {
+			if looked[i] == nil || !looked[i][part] {
+				parts = append(parts, part)
 			}
 		}
-		passed += t.weight
-		if passed > budget {
-			for id, shared := range hits {
-				if reach(id, shared) < q.least {
-					delete(hits, id)
-				}
-			}
+		if len(parts) == 0 {
+			continue
 		}
+		if err := q.postings(pair, t, parts, low, high, false, hits); err != nil {
+			return err
+		}
+		for _, part := range parts {
+			seen[part] += t.weight
+		}
+		prune()
 	}
 	type wait struct {
 		reach int
@@ -601,10 +639,13 @@ func (q *search) worst() int {
 	return marks[len(marks)-q.limit]
 }
 
-func (q *search) postings(pair int64, t weighted, low, high int, opening bool, hits map[int64]int) error {
-	var body []string
-	for part := band(low); part <= band(high); part++ {
-		body = append(body, indexWord(pair, part, t.hashed))
+func (q *search) postings(pair int64, t weighted, parts []int, low, high int, opening bool, hits map[int64]int) error {
+	if t.known <= 0 {
+		return nil
+	}
+	body := make([]string, len(parts))
+	for i, part := range parts {
+		body[i] = indexWord(pair, part, t.hashed)
 	}
 	rows, err := q.db.QueryContext(q.ctx, "SELECT rowid FROM tm_words WHERE tm_words MATCH ? AND (rowid & 255) BETWEEN ? AND ?", strings.Join(body, " OR "), low, high)
 	if err != nil {
