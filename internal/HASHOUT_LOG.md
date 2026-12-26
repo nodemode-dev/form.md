@@ -3096,8 +3096,23 @@ A block's runs become tokens: text, the start and end of a group of marks, an in
 - kind: feature
 - logged: after v0.71.1 · 2026-12-25
 
-`pages.OnChange` runs under the document service's locks while a page is unloaded, so `touch` only starts a timer. Segments are matched by the same text in the same block, then by the same text elsewhere (a block that was cut and pasted), and what is left in a block is paired in order as changed. `before` keeps the text the translation was made from until it is written again; an edit that is taken back clears it. The target page follows the shape of the source top-level block by top-level block, from `outline`, the ids and shapes it last followed: a block a translator added has an id that is not in there and stays. Blocks are deleted last, because the first and last block of a page leave an empty paragraph behind. The page is changed as the job's creator, else the translator, else the reviewer, whoever still may; when none may, only the segments change and the next person's action (`settle`) brings the page along.
+`pages.OnChange` runs under the document service's locks while a page is unloaded, so `touch` only starts a timer. Segments are matched by the same text in the same block, then by the same text elsewhere (a block that was cut and pasted), and what is left in a block is paired in order as changed. `before` keeps the text the translation was made from until it is written again; an edit that is taken back clears it. The target page follows the shape of the source top-level block by top-level block, from `outline`, the ids and shapes it last followed: a block a translator added has an id that is not in there and stays. `shape` leaves out empty attributes: a window writes the defaults that Markdown leaves out, and the first key pressed in a block would replace its translation as a whole. A block that lost its last sentence is written as the source has it (`how.bare`), or its translation would stay. Blocks are deleted last, because the first and last block of a page leave an empty paragraph behind. The page is changed as the job's creator, else the translator, else the reviewer, whoever still may; when none may, only the segments change and the next person's action (`settle`) brings the page along.
 A source edit writes to the target page only where a sentence has no translation, so a changed sentence keeps showing its old translation.
+
+### internal/translation/typed.go · what a person types into a target page
+- refers-to: internal/translation/typed.go :: `takeBack`, `divide`, `cuts`, `mark`, `takeTyped`, `holding`; internal/translation/segments.go :: `writePage`, `restructure`, `Edit`, `Restore`; internal/doc/nodes.go :: `SetTexts`, `TextSum`, `AtomKey`, `adopt`; internal/store/migrations/0035_translation_written.sql
+- kind: fix
+- logged: after v0.71.1 · 2026-12-26
+
+A segment write used to put its text over whatever the block held. `translation_written` keeps two sums for each block or caption: what the page held after the last write, and what the segments said then. The page differs from the first: somebody typed. The segments differ from the second: they are ahead of the page, because a write was refused or a person's cursor was in the block. Only the first: the typed text is taken into the segments. Both: neither side may win unasked, and the block is left alone.
+
+`takeBack` runs under the document's lock before every write, and about two seconds after a change of the target page. `SetTexts` compares the sum once more under the room's lock, so a key pressed between the two is safe as well. `divide` finds the one segment that holds all of the change, else splits the block again and accepts it only when there are as many sentences as segments. The result is composed and compared with the page without its white space; when it differs the block is `kept`. So a wrong guess can cost the taking back, never the words.
+
+`TextSum` leaves out what a window or FormCite fills in by itself (a formula's drawing, a mention's name, the text and style of a citation), and `adopt` keeps the page's own copy of such a node when a segment is written, unless the source's copy changed.
+
+A top-level block that holds kept text is neither replaced nor deleted when the source changes shape; its old sum stays in `outline`, so it follows later. A segment taken back in the same call refuses the write (`segment_changed`) even without `updated_at`, and is left out of an approval.
+
+Undo compares `updated_at` with what the agent's write left, because the person and the agent have the same user id.
 
 ### internal/translation/jobs.go · where a target page goes, and who may
 - refers-to: internal/translation/jobs.go :: `addTarget`, `fill`, `approver`, `able`, `advance`, `notify`; internal/translation/segments.go :: `shared`, `approved`
@@ -3106,6 +3121,7 @@ A source edit writes to the target page only where a sentence has no translation
 
 A target page is a child of its source page. Beside it, the translation of a private top-level page would be open to the workspace. A document of a job is seen with view access to both pages, because a segment shows both texts, and a job with no visible document answers 404. Approval needs edit access or being the named reviewer, so a person invited to translate cannot approve their own work.
 Memory is shared by the workspace and pages are not, so approved text goes in only when `Readers` gives the whole workspace for both pages, or the job says `share_memory`. A guest with a shared page never gets memory or terms.
+A job's title is stored only when somebody gave one. Otherwise `fill` takes the title of the first page the reader can see: the first page's own title told people about a private page in a job with several. `moveJobs` moves a job with its pages, and `shared` also asks that both pages are in the job's workspace, or a page moved away would go on feeding the memory of the workspace it left.
 Assigning, asking for a review and a due date use the inbox kinds `assign` and `reminder`, which people already have settings for. `translation` is new, for a return, an approval and a source that changed; its two sentences are in server-translation.json in 25 languages.
 
 ### internal/translation/worker.go · the machine translation program
@@ -3120,7 +3136,7 @@ One JSON object per line on standard input and output, one request at a time. An
 - kind: feature
 - logged: after v0.71.1 · 2026-12-25
 
-A write records the segments as they were. Undo leaves a segment another person changed since, or whose source changed. It does not take approved text back out of the memory. The manifest now lists 47 tools, 21 of them read-only.
+A write records the segments as they were. Undo leaves a segment that was changed since, or whose source changed. It does not take approved text back out of the memory. The manifest now lists 47 tools, 21 of them read-only.
 ## after v0.71.1 · citations from FormCite {#formcite}
 
 ### internal/cite · the connection

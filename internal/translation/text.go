@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/nodemode-ai/form.md/internal/doc"
 	"github.com/nodemode-ai/form.md/internal/translation/tm"
@@ -338,16 +339,25 @@ type part struct {
 }
 
 func compose(list []part, src, tgt string) []doc.Run {
+	out, _ := composeSpans(list, src, tgt)
+	return out
+}
+
+func composeSpans(list []part, src, tgt string) ([]doc.Run, [][2]int) {
 	var out []doc.Run
 	var open []group
+	size := 0
+	spans := make([][2]int, len(list))
 	add := func(text string, atom *doc.Node) {
 		if text == "" && atom == nil {
 			return
 		}
 		if atom != nil {
+			size++
 			out = append(out, doc.Run{Atom: atom})
 			return
 		}
+		size += utf8.RuneCountInString(text)
 		var marks map[string]any
 		for _, g := range open {
 			for k, v := range g.marks {
@@ -369,6 +379,7 @@ func compose(list []part, src, tgt string) []doc.Run {
 			tags[strconv.Itoa(t.N)] = t
 		}
 		last := 0
+		spans[i][0] = size
 		for _, m := range placeholder.FindAllStringSubmatchIndex(x.text, -1) {
 			t, ok := tags[x.text[m[2]:m[3]]]
 			if !ok {
@@ -393,9 +404,10 @@ func compose(list []part, src, tgt string) []doc.Run {
 			}
 		}
 		add(x.text[last:], nil)
+		spans[i][1] = size
 		add(between(x.after, src, tgt, i == len(list)-1), nil)
 	}
-	return out
+	return out, spans
 }
 
 func plain(runs []doc.Run) string {
@@ -444,7 +456,7 @@ func shape(n *doc.Node) *doc.Node {
 		skip[p] = true
 	}
 	for k, v := range n.Attrs {
-		if !skip[k] {
+		if !skip[k] && v != nil && v != "" && v != false {
 			c.Attrs[k] = v
 		}
 	}

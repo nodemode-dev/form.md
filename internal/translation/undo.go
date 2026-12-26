@@ -10,11 +10,12 @@ import (
 const UndoKind = "translation"
 
 type UndoData struct {
-	Job   string     `json:"job"`
-	Lang  string     `json:"lang,omitempty"`
-	State string     `json:"state,omitempty"`
-	Made  bool       `json:"made,omitempty"`
-	Prior []*Segment `json:"prior,omitempty"`
+	Job   string           `json:"job"`
+	Lang  string           `json:"lang,omitempty"`
+	State string           `json:"state,omitempty"`
+	Made  bool             `json:"made,omitempty"`
+	Prior []*Segment       `json:"prior,omitempty"`
+	Wrote map[string]int64 `json:"wrote,omitempty"`
 }
 
 func (s *Service) Snapshot(ctx context.Context, p *policy.Principal, jobID, lang string) (*UndoData, error) {
@@ -48,7 +49,7 @@ func (s *Service) Undo(ctx context.Context, p *policy.Principal, _ string, data 
 	}
 	s.CancelTask(u.Job, u.Lang)
 	if len(u.Prior) > 0 {
-		if err := s.Restore(ctx, p, u.Job, u.Lang, u.Prior); err != nil {
+		if err := s.Restore(ctx, p, u.Job, u.Lang, u.Prior, u.Wrote); err != nil {
 			return err
 		}
 	}

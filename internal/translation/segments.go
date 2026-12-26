@@ -29,6 +29,7 @@ const (
 	PageWritten = "written"
 	PageBusy    = "busy"
 	PageMissing = "missing"
+	PageKept    = "kept"
 )
 
 type Segment struct {
@@ -98,6 +99,7 @@ func sameTags(a, b []Tag) bool {
 
 type delta struct {
 	keys    map[string]bool
+	fresh   map[string]bool
 	changed int
 }
 
@@ -115,7 +117,7 @@ func pageUnits(m *page.Meta, nodes []*doc.Node, lang string, whole bool) []unit 
 }
 
 func (s *Service) reconcile(ctx context.Context, j *Job, d *document, m *page.Meta, nodes []*doc.Node, seeds map[string]seed) (delta, error) {
-	out := delta{keys: map[string]bool{}}
+	out := delta{keys: map[string]bool{}, fresh: map[string]bool{}}
 	old, err := s.rows(ctx, d)
 	if err != nil {
 		return out, err
@@ -208,6 +210,7 @@ func (s *Service) reconcile(ctx context.Context, j *Job, d *document, m *page.Me
 		n.Block, n.Part, n.pos, n.after, n.Tags = g.Block, g.Part, g.pos, g.after, g.Tags
 		if !sl.same || o.after != g.after || !sameTags(o.Tags, g.Tags) {
 			out.keys[g.key()] = true
+			out.fresh[g.key()] = out.fresh[g.key()] || !sameTags(o.Tags, g.Tags)
 		}
 		if !sl.same {
 			out.changed++
@@ -264,10 +267,13 @@ func (s *Service) first(ctx context.Context, p *policy.Principal, j *Job, d *doc
 	if _, err := s.reconcile(ctx, j, d, m, nodes, seeds); err != nil {
 		return err
 	}
+	if err := s.mark(ctx, j, d, nil); err != nil {
+		return err
+	}
 	if len(seeds) == 0 {
 		return nil
 	}
-	_, err := s.writePage(ctx, p, j, d, nil, nil)
+	_, err := s.writePage(ctx, p, j, d, nil, how{})
 	return err
 }
 
@@ -299,43 +305,59 @@ func texts(list []*Segment, src, tgt string) (map[string][]doc.Run, []string, ma
 	return out, order, filled
 }
 
-func (s *Service) writePage(ctx context.Context, p *policy.Principal, j *Job, d *document, keys map[string]bool, agent *doc.Agent) (string, error) {
+type how struct {
+	agent *doc.Agent
+	fresh map[string]bool
+	over  map[string]bool
+	bare  map[string][]doc.Run
+}
+
+func (s *Service) writePage(ctx context.Context, p *policy.Principal, j *Job, d *document, keys map[string]bool, by how) (string, error) {
 	list, err := s.rows(ctx, d)
 	if err != nil {
 		return "", err
 	}
-	runs, order, filled := texts(list, j.Src, d.lang)
+	base, err := s.written(ctx, d)
+	if err != nil {
+		return "", err
+	}
+	said := speak(list, j.Src, d.lang)
+	for k := range keys {
+		if runs, ok := by.bare[k]; ok && said.runs[k] == nil {
+			said.runs[k], said.order = runs, append(said.order, k)
+		}
+	}
+	put := map[string]sums{}
 	var edits []doc.TextEdit
+	var at []string
 	var meta page.UpdateInput
-	for _, k := range order {
+	for _, k := range said.order {
 		if keys != nil && !keys[k] {
 			continue
 		}
 		block, pt, _ := strings.Cut(k, "|")
 		if block != "" {
-			ed := doc.TextEdit{Block: block, Part: pt, Runs: runs[k]}
+			ed := doc.TextEdit{Block: block, Part: pt, Runs: said.runs[k], Keep: !by.fresh[k]}
 			if pt != "" && pt != doc.TitlePart {
-				ed.Runs, ed.Text = nil, plain(runs[k])
+				ed.Runs, ed.Text = nil, plain(said.runs[k])
 			}
-			edits = append(edits, ed)
+			if !by.over[k] {
+				last := base[k].page
+				ed.Expect = &last
+			}
+			edits, at = append(edits, ed), append(at, k)
 			continue
 		}
-		text := plain(runs[k])
-		switch pt {
-		case "title":
-			if !filled[k] {
-				text = targetTitle(text, d.lang)
-			}
-			text = clip(strings.Join(strings.Fields(text), " "), page.MaxTitle)
+		text := plain(said.runs[k])
+		if pt == "title" {
 			meta.Title = &text
-		case "description":
-			text = clip(strings.TrimSpace(text), page.MaxDescription)
+		} else {
 			meta.Description = &text
 		}
 	}
 	status := PageWritten
 	if len(edits) > 0 {
-		res, err := s.Docs.SetTexts(ctx, p, d.target, edits, agent)
+		res, err := s.Docs.SetTexts(ctx, p, d.target, edits, by.agent)
 		if err != nil {
 			return "", err
 		}
@@ -345,32 +367,55 @@ func (s *Service) writePage(ctx context.Context, p *policy.Principal, j *Job, d 
 		if len(res.Busy) > 0 {
 			status = PageBusy
 		}
+		if len(res.Kept) > 0 {
+			status = PageKept
+		}
+		for i, sum := range res.Sums {
+			if sum != "" {
+				put[at[i]] = sums{sum, doc.TextSum(said.runs[at[i]])}
+			}
+		}
 	}
 	if meta.Title != nil || meta.Description != nil {
 		now, err := s.Pages.Load(ctx, d.target)
 		if err != nil {
 			return "", err
 		}
-		if meta.Title != nil && *meta.Title == now.Title {
-			meta.Title = nil
+		same := func(k, have string, want **string) {
+			if *want == nil {
+				return
+			}
+			old, sum := doc.TextSum([]doc.Run{{Text: have}}), doc.TextSum([]doc.Run{{Text: **want}})
+			if old != sum && !by.over[k] && base[k].page != old {
+				status, *want = PageKept, nil
+				return
+			}
+			put[k] = sums{sum, sum}
+			if old == sum {
+				*want = nil
+			}
 		}
-		if meta.Description != nil && *meta.Description == now.Description {
-			meta.Description = nil
-		}
+		same("|title", now.Title, &meta.Title)
+		same("|description", now.Description, &meta.Description)
 		if meta.Title != nil || meta.Description != nil {
 			if _, err := s.Pages.Update(ctx, p, d.target, meta); err != nil {
 				return "", err
 			}
 		}
 	}
-	return status, nil
+	return status, s.wrote(ctx, d, put)
 }
 
-func (s *Service) restructure(ctx context.Context, p *policy.Principal, j *Job, d *document, nodes []*doc.Node) error {
+func (s *Service) restructure(ctx context.Context, p *policy.Principal, j *Job, d *document, nodes []*doc.Node, kept map[string]bool) error {
 	next := outline(nodes)
 	if reflect.DeepEqual(next, d.outline) || (len(next) == 0 && len(d.outline) == 0) {
 		return nil
 	}
+	held, err := s.holding(ctx, d, kept)
+	if err != nil {
+		return err
+	}
+	made := map[string]bool{}
 	if _, err := s.Pages.CanWrite(ctx, p, d.target); err != nil {
 		return err
 	}
@@ -424,12 +469,16 @@ func (s *Service) restructure(ctx context.Context, p *policy.Principal, j *Job, 
 		}
 		sum, had := was[m.ID]
 		if !had {
-			place("insert")
+			made[m.ID] = place("insert")
 			cur = slices.Insert(cur, min(i, len(cur)), m.ID)
 			continue
 		}
-		if sum != m.Sum && !try(doc.Edit{Op: "replace", Block: m.ID, Nodes: []*doc.Node{render(byID[m.ID], "", runs)}}) {
-			place("insert")
+		switch {
+		case sum == m.Sum:
+		case held[m.ID]:
+			next[i].Sum = sum
+		default:
+			made[m.ID] = try(doc.Edit{Op: "replace", Block: m.ID, Nodes: []*doc.Node{render(byID[m.ID], "", runs)}}) || place("insert")
 		}
 		if at := slices.Index(cur, m.ID); at != i {
 			cur = slices.Insert(slices.Delete(cur, at, at+1), min(i, len(cur)-1), m.ID)
@@ -437,7 +486,12 @@ func (s *Service) restructure(ctx context.Context, p *policy.Principal, j *Job, 
 		}
 	}
 	for _, id := range gone {
-		try(doc.Edit{Op: "delete", Block: id})
+		if !held[id] {
+			try(doc.Edit{Op: "delete", Block: id})
+		}
+	}
+	if err := s.mark(ctx, j, d, made); err != nil {
+		return err
 	}
 	raw, err := json.Marshal(next)
 	if err != nil {
@@ -459,6 +513,10 @@ func (s *Service) follow(ctx context.Context, p *policy.Principal, j *Job, d *do
 	if err != nil {
 		return 0, err
 	}
+	back, err := s.takeBack(ctx, j, d, nil)
+	if err != nil {
+		return 0, err
+	}
 	got, err := s.reconcile(ctx, j, d, m, nodes, nil)
 	if err != nil {
 		return 0, err
@@ -466,11 +524,13 @@ func (s *Service) follow(ctx context.Context, p *policy.Principal, j *Job, d *do
 	if p == nil {
 		return got.changed, nil
 	}
-	if err := s.restructure(ctx, p, j, d, nodes); err != nil {
+	if err := s.restructure(ctx, p, j, d, nodes, back.kept); err != nil {
 		return got.changed, err
 	}
 	if len(got.keys) > 0 {
-		_, err = s.writePage(ctx, p, j, d, got.keys, nil)
+		bare := blockTexts(nodes)
+		bare["|description"] = []doc.Run{{Text: m.Description}}
+		_, err = s.writePage(ctx, p, j, d, got.keys, how{fresh: got.fresh, bare: bare})
 	}
 	return got.changed, err
 }
@@ -478,7 +538,7 @@ func (s *Service) follow(ctx context.Context, p *policy.Principal, j *Job, d *do
 func (s *Service) touch(ids []string) {
 	for _, id := range ids {
 		var n int
-		if err := s.Store.R.QueryRowContext(s.ctx, "SELECT COUNT(*) FROM translation_docs WHERE source_page = ?", id).Scan(&n); err != nil || n == 0 {
+		if err := s.Store.R.QueryRowContext(s.ctx, "SELECT COUNT(*) FROM translation_docs WHERE source_page = ? OR target_page = ?", id, id).Scan(&n); err != nil || n == 0 {
 			continue
 		}
 		s.mu.Lock()
@@ -493,7 +553,10 @@ func (s *Service) touch(ids []string) {
 			s.mu.Lock()
 			delete(s.timers, id)
 			s.mu.Unlock()
-			s.background(func() { s.syncSource(s.ctx, id) })
+			s.background(func() {
+				s.takeTyped(s.ctx, id)
+				s.syncSource(s.ctx, id)
+			})
 		})
 		s.mu.Unlock()
 	}
@@ -612,7 +675,7 @@ func (s *Service) settle(ctx context.Context, p *policy.Principal, j *Job, d *do
 	if _, err := s.follow(ctx, p, j, now); err != nil {
 		return err
 	}
-	_, err = s.writePage(ctx, p, j, now, nil, nil)
+	_, err = s.writePage(ctx, p, j, now, nil, how{})
 	return err
 }
 
@@ -666,6 +729,7 @@ type SegmentEdit struct {
 	Note      *string `json:"note"`
 	Locked    *bool   `json:"locked"`
 	UpdatedAt int64   `json:"updated_at"`
+	Replace   bool    `json:"replace"`
 
 	origin string
 	score  float64
@@ -679,12 +743,16 @@ type EditResult struct {
 
 var states = map[string]bool{tm.StateNew: true, tm.StateDraft: true, tm.StateTranslated: true, tm.StateReviewed: true, tm.StateApproved: true}
 
+func changedNow(id string) error {
+	return httpx.Fail(http.StatusConflict, "segment_changed", "someone changed this segment; read it again").With("id", id)
+}
+
 func changeSegment(g *Segment, ed SegmentEdit, approver bool, p *policy.Principal) error {
 	if g.fixed {
 		return policy.ErrHidden
 	}
 	if ed.UpdatedAt > 0 && ed.UpdatedAt != g.UpdatedAt {
-		return httpx.Fail(http.StatusConflict, "segment_changed", "someone changed this segment; read it again").With("id", g.ID)
+		return changedNow(g.ID)
 	}
 	if ed.Locked != nil {
 		g.Locked = *ed.Locked
@@ -767,6 +835,7 @@ func (s *Service) Edit(ctx context.Context, p *policy.Principal, jobID, lang str
 		release func()
 		next    []*Segment
 		keys    map[string]bool
+		over    map[string]bool
 	}
 	var plans []*plan
 	defer func() {
@@ -778,11 +847,34 @@ func (s *Service) Edit(ctx context.Context, p *policy.Principal, jobID, lang str
 		if len(left) == 0 {
 			break
 		}
-		x := &plan{d: d, release: s.hold(d.id), keys: map[string]bool{}}
+		x := &plan{d: d, release: s.hold(d.id), keys: map[string]bool{}, over: map[string]bool{}}
 		plans = append(plans, x)
 		list, err := s.rows(ctx, d)
 		if err != nil {
 			return nil, err
+		}
+		named := map[string]bool{}
+		for _, g := range list {
+			if ed, ok := left[g.ID]; ok && (ed.Target != nil || ed.State != nil) {
+				named[g.key()] = true
+				x.over[g.key()] = x.over[g.key()] || ed.Replace
+			}
+		}
+		if len(named) > 0 && d.tgt >= page.LevelContent {
+			back, err := s.takeBack(ctx, j, d, named)
+			if err != nil {
+				return nil, err
+			}
+			if len(back.taken) > 0 {
+				if list, err = s.rows(ctx, d); err != nil {
+					return nil, err
+				}
+				for _, g := range list {
+					if ed, ok := left[g.ID]; ok && back.taken[g.ID] && (ed.Target != nil || ed.State != nil) {
+						return nil, changedNow(g.ID)
+					}
+				}
+			}
 		}
 		for _, g := range list {
 			ed, ok := left[g.ID]
@@ -800,7 +892,7 @@ func (s *Service) Edit(ctx context.Context, p *policy.Principal, jobID, lang str
 			out.Prior = append(out.Prior, &before)
 			out.Segments = append(out.Segments, g)
 			x.next = append(x.next, g)
-			if before.Target != g.Target {
+			if before.Target != g.Target || ed.Replace {
 				x.keys[g.key()] = true
 			}
 		}
@@ -842,7 +934,7 @@ func (s *Service) Edit(ctx context.Context, p *policy.Principal, jobID, lang str
 		}
 		if len(x.keys) > 0 {
 			touched = true
-			status, err := s.writePage(ctx, p, j, x.d, x.keys, agent)
+			status, err := s.writePage(ctx, p, j, x.d, x.keys, how{agent: agent, over: x.over})
 			if err != nil {
 				return nil, err
 			}
@@ -865,7 +957,7 @@ func (s *Service) Edit(ctx context.Context, p *policy.Principal, jobID, lang str
 	return out, err
 }
 
-func (s *Service) Restore(ctx context.Context, p *policy.Principal, jobID, lang string, prior []*Segment) error {
+func (s *Service) Restore(ctx context.Context, p *policy.Principal, jobID, lang string, prior []*Segment, wrote map[string]int64) error {
 	j, t, err := s.target(ctx, p, jobID, lang)
 	if err != nil {
 		return err
@@ -880,6 +972,9 @@ func (s *Service) Restore(ctx context.Context, p *policy.Principal, jobID, lang 
 	for _, d := range t.docs {
 		err := func() error {
 			defer s.hold(d.id)()
+			if _, err := s.takeBack(ctx, j, d, nil); err != nil {
+				return err
+			}
 			list, err := s.rows(ctx, d)
 			if err != nil {
 				return err
@@ -889,6 +984,9 @@ func (s *Service) Restore(ctx context.Context, p *policy.Principal, jobID, lang 
 				for _, g := range list {
 					o := byID[g.ID]
 					if o == nil || o.Source != g.Source || (g.UpdatedBy != "" && g.UpdatedBy != p.UserID) {
+						continue
+					}
+					if at, known := wrote[g.ID]; (known && at != g.UpdatedAt) || (wrote == nil && g.Target != o.Target && g.Origin == tm.OriginPerson) {
 						continue
 					}
 					if o.Target == g.Target && o.State == g.State && o.Note == g.Note && o.Locked == g.Locked {
@@ -909,7 +1007,7 @@ func (s *Service) Restore(ctx context.Context, p *policy.Principal, jobID, lang 
 			if err != nil || len(keys) == 0 {
 				return err
 			}
-			_, err = s.writePage(ctx, p, j, d, keys, nil)
+			_, err = s.writePage(ctx, p, j, d, keys, how{})
 			s.announce(ctx, d.target)
 			return err
 		}()
@@ -950,13 +1048,17 @@ func (s *Service) Approve(ctx context.Context, p *policy.Principal, jobID, lang 
 
 func (s *Service) approve(ctx context.Context, p *policy.Principal, j *Job, d *document, want map[string]bool) (int, error) {
 	defer s.hold(d.id)()
+	back, err := s.takeBack(ctx, j, d, nil)
+	if err != nil {
+		return 0, err
+	}
 	list, err := s.rows(ctx, d)
 	if err != nil {
 		return 0, err
 	}
 	var next []*Segment
 	for _, g := range list {
-		if g.fixed || g.Locked || g.Target == "" || g.State == tm.StateApproved || (want != nil && !want[g.ID]) {
+		if back.taken[g.ID] || g.fixed || g.Locked || g.Target == "" || g.State == tm.StateApproved || (want != nil && !want[g.ID]) {
 			continue
 		}
 		if want == nil && g.State != tm.StateTranslated && g.State != tm.StateReviewed {

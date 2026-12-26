@@ -309,6 +309,10 @@ func (s *Service) ImportXLIFF(ctx context.Context, p *policy.Principal, jobID, l
 			if _, err := s.Pages.CanWrite(ctx, p, d.target); err != nil {
 				return err
 			}
+			back, err := s.takeBack(ctx, j, d, nil)
+			if err != nil {
+				return err
+			}
 			list, err := s.rows(ctx, d)
 			if err != nil {
 				return err
@@ -333,6 +337,10 @@ func (s *Service) ImportXLIFF(ctx context.Context, p *policy.Principal, jobID, l
 					case strings.TrimSpace(in.Source) != strings.TrimSpace(g.Source):
 						res.Skipped++
 						problem(id + ": the source text is not the one the page has now")
+						continue
+					case back.taken[g.ID] && in.Target != g.Target:
+						res.Skipped++
+						problem(id + ": the translated page was changed just now")
 						continue
 					case g.Locked:
 						res.Skipped++
@@ -382,8 +390,12 @@ func (s *Service) ImportXLIFF(ctx context.Context, p *policy.Principal, jobID, l
 				return err
 			}
 			if len(keys) > 0 {
-				if _, err := s.writePage(ctx, p, j, d, keys, nil); err != nil {
+				status, err := s.writePage(ctx, p, j, d, keys, how{})
+				if err != nil {
 					return err
+				}
+				if status == PageKept {
+					problem("text typed into the translated page was kept there; the segments have the file's text")
 				}
 			}
 			s.announce(ctx, d.target)

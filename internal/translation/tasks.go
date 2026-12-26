@@ -273,6 +273,14 @@ func (s *Service) fillIn(ctx context.Context, p *policy.Principal, j *Job, t *Ta
 	if _, err := s.Pages.CanWrite(ctx, p, d.target); err != nil {
 		return 0, err
 	}
+	named := map[string]bool{}
+	for _, g := range put {
+		named[g.key()] = true
+	}
+	back, err := s.takeBack(ctx, j, d, named)
+	if err != nil {
+		return 0, err
+	}
 	list, err := s.rows(ctx, d)
 	if err != nil {
 		return 0, err
@@ -286,7 +294,7 @@ func (s *Service) fillIn(ctx context.Context, p *policy.Principal, j *Job, t *Ta
 	err = s.Store.Tx(ctx, func(tx *sql.Tx) error {
 		for _, c := range put {
 			g := now[c.ID]
-			if g == nil || g.Source != c.Source || g.UpdatedAt != c.UpdatedAt || !s.candidate(g, overwrite) {
+			if g == nil || g.Source != c.Source || g.UpdatedAt != c.UpdatedAt || back.kept[g.key()] || !s.candidate(g, overwrite) {
 				continue
 			}
 			g.Target, g.Origin, g.Score, g.State, g.Before, g.Changed = c.Target, c.Origin, c.Score, c.State, "", false
@@ -302,7 +310,7 @@ func (s *Service) fillIn(ctx context.Context, p *policy.Principal, j *Job, t *Ta
 	if err != nil || n == 0 {
 		return 0, err
 	}
-	if _, err := s.writePage(ctx, p, j, d, keys, nil); err != nil {
+	if _, err := s.writePage(ctx, p, j, d, keys, how{}); err != nil {
 		return n, err
 	}
 	if t.State == TargetNew {

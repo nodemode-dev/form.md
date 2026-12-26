@@ -213,13 +213,19 @@ func (s *Server) translationWrite(ctx context.Context, x *exec, raw json.RawMess
 	for _, g := range res.Prior {
 		g.Tags = nil
 	}
-	if err := x.record(ctx, translation.UndoKind, res.Segments[0].Page, fmt.Sprintf("wrote %d segments", len(res.Segments)), translation.UndoData{Job: in.JobID, Lang: in.Language, Prior: res.Prior}); err != nil {
+	wrote := map[string]int64{}
+	for _, g := range res.Segments {
+		wrote[g.ID] = g.UpdatedAt
+	}
+	if err := x.record(ctx, translation.UndoKind, res.Segments[0].Page, fmt.Sprintf("wrote %d segments", len(res.Segments)), translation.UndoData{Job: in.JobID, Lang: in.Language, Prior: res.Prior, Wrote: wrote}); err != nil {
 		return nil, "", err
 	}
 	text := fmt.Sprintf("Wrote %d segments", len(res.Segments))
 	switch res.Page {
 	case translation.PageBusy:
 		text += "; a person is typing in one of the blocks, so the page shows it after the next change there"
+	case translation.PageKept:
+		text += "; the page holds text a person typed into one of the blocks, which was not overwritten, so the page and its segments differ there"
 	case translation.PageMissing:
 		text += "; a block of the target page is gone, so the page does not show it"
 	}

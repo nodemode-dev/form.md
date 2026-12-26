@@ -25,7 +25,9 @@ A segment is a sentence of a block, a caption, a button's label, or the page's t
 
 A segment is `new`, `draft`, `translated`, `reviewed` or `approved`. When the source page changes, the segments whose text changed become `new`, keep their translation and say what it was made from; the other segments are left alone, and blocks added, moved or removed in the source follow in the target page. An approved language opens again when its source changes.
 
-Text goes from the segments to the target page. A change typed straight into the target page stays there until its segment is next written, and does not come back into the segment.
+Text goes from the segments to the target page, and what a person types straight into the target page goes back into the segments a few seconds later: a new or draft segment becomes a draft, an approved one is only translated again. A write to a segment that was changed on the page a moment before is refused with `segment_changed`. Some typed text has no place in a segment: formatting, a link or a citation the source does not have, a sentence that was deleted, or a locked segment. Then the page keeps it, a write to that block answers `"page": "kept"`, and the block does not follow the source until the same write is sent with `"replace": true` or the page is put right.
+
+A citation in the target page keeps the style and language it was last formatted in there, until the citation changes in the source. The bibliography is not formatted in the target language by itself: open the target page and use Update citations.
 
 ## Who may do what
 
@@ -42,7 +44,7 @@ Access is the access to the pages, checked on every request.
 | change the memory and terms | write access to the workspace |
 | install or remove a model | an instance admin in a signed-in window |
 
-Approved segments go into the workspace's memory only when everyone in the workspace can read both pages, or when the job was started with `share_memory`. Guests are never shown the memory.
+Approved segments go into the workspace's memory only when everyone in the workspace can read both pages, or when the job was started with `share_memory`. Guests are never shown the memory. A job without a title of its own is shown under the title of the first of its pages the person may see. When all its pages move to another workspace the job moves with them; approved text of a page that is no longer in the job's workspace goes into no memory.
 
 ## Machine translation
 
