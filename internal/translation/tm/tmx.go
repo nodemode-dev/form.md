@@ -314,12 +314,11 @@ func tmxNumber(source, target []any) (string, string, error) {
 	}
 	literal := ownNumbers(append(slices.Clone(source), target...))
 	keep := true
-	used := map[int]bool{}
 	first, second := make([]int, len(codes)), make([]int, len(others))
 	for i, c := range codes {
 		n := shownNumber(c.text)
-		keep = keep && n > 0 && !literal[n] && !used[n]
-		used[n], first[i] = true, n
+		keep = keep && n > 0 && !literal[n]
+		first[i] = n
 	}
 	for i, c := range others {
 		n := shownNumber(c.text)
