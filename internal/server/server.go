@@ -56,6 +56,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/store"
 	"github.com/nodemode-ai/form.md/internal/templates"
 	"github.com/nodemode-ai/form.md/internal/transfer"
+	"github.com/nodemode-ai/form.md/internal/translation"
 	"github.com/nodemode-ai/form.md/internal/tunnel"
 	"github.com/nodemode-ai/form.md/internal/unfurl"
 	"github.com/nodemode-ai/form.md/internal/webhook"
@@ -88,6 +89,7 @@ type Server struct {
 	Flows    *automation.Service
 	Tunnel   *tunnel.Service
 	Harness  *claudecode.Service
+	Tongues  *translation.Service
 }
 
 func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.Store, dist, skill fs.FS, notices, instanceID string) (*Server, error) {
@@ -186,9 +188,12 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		Cache: time.Duration(ft.CacheSeconds) * time.Second, Timeout: time.Duration(ft.TimeoutMS) * time.Millisecond})
 	packer := contextpack.New(contextpack.Deps{Store: st, Gate: gate, Pages: pages, Docs: docs, Search: finder, Policy: packPolicy, Log: log, Family: fam})
 	runs.Handle(contextpack.UndoKind, packer.Undo)
+	moves := transfer.New(st, authSvc, gate, pages, docs, cols, fsvc, sites, log, cfg.DataDir)
+	tongues := translation.New(translation.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Audit: al, Hub: hub, Notes: notes, Import: moves.ImportFile, Worker: translation.NewWorker(cfg.TranslateWorker, cfg.DataDir, log), Log: log})
+	runs.Handle(translation.UndoKind, tongues.Undo)
 	harness := claudecode.New(authSvc, hub, cfg.Addr, cfg.DataDir)
 	harness.SetReach(ws.Reachable)
-	agents := mcp.New(mcp.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Cols: cols, Search: finder, Comments: comments, Workspace: ws, Runs: runs, Context: packer, Skill: skill, Window: harness, Version: app.Version, Log: log, Family: fam})
+	agents := mcp.New(mcp.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Cols: cols, Search: finder, Comments: comments, Workspace: ws, Runs: runs, Context: packer, Skill: skill, Window: harness, Version: app.Version, Log: log, Family: fam, Translation: tongues})
 	crew := agent.New(agent.Deps{Store: st, Auth: authSvc, Gate: gate, AI: brain, Tools: agents, Docs: docs, Cols: cols, Runs: runs, Context: packer, Log: log})
 	hooks.UsePages(pages)
 	hooks.OnEvent(crew.OnEvent)
@@ -249,6 +254,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	s := &Server{Auth: authSvc, Settings: set, Gate: gate, Audit: al, Work: ws, Mail: mailer, Admin: adm, Hub: hub, Pages: pages, Files: fsvc, Docs: docs, Cols: cols, Comments: comments, Inbox: notes, Views: views, Hooks: hooks, Runs: runs, OAuth: grants, AI: brain, Crew: crew, Flows: flows}
 	s.Tunnel = tunnel.New(set, log, cfg.DataDir)
 	s.Harness = harness
+	s.Tongues = tongues
 	s.Deps = &app.Deps{
 		Config: cfg, Store: st, Log: log, Dist: dist, Notices: notices, InstanceID: instanceID,
 		Middleware: []httpx.Middleware{s.Tunnel.Middleware, sites.Host, prov.Middleware, authSvc.Middleware},
@@ -286,7 +292,8 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		flows.Module(),
 		feed.New(st, authSvc, cols, docs, comments).Module(),
 		templates.New(st, authSvc, gate, pages, docs, cols).Module(),
-		transfer.New(st, authSvc, gate, pages, docs, cols, fsvc, sites, log, cfg.DataDir).Module(),
+		moves.Module(),
+		tongues.Module(),
 		apidoc.New(authSvc.BaseURL).Module(),
 		graph.New(st, authSvc, pages).Module(),
 		answer.New(st, authSvc, finder, brain, set, fetcher).Module(),
@@ -307,6 +314,7 @@ func (s *Server) Run(ctx context.Context) error {
 	go s.Crew.Loop(ctx)
 	go s.Flows.Loop(ctx)
 	go s.Tunnel.Autostart(ctx)
+	go s.Tongues.Run(ctx)
 	return app.Run(ctx, s.Deps, s.Modules)
 }
 

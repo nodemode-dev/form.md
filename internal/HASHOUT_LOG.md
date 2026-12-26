@@ -209,6 +209,7 @@ form.md/
 │   │       ├── 0013_analytics.sql   page views, view privacy, workspace view history switch
 │   │       ├── 0014_webhooks.sql    webhooks, deliveries, event cursors
 │   │       └── 0015_scim.sql        SCIM tokens and provisioned users
+│   ├── translation/                 jobs, target languages, segments, files, tasks, the worker client, routes, undo (tm/: memory, terms, checks, exchange files)
 │   ├── unfurl/
 │   │   └── unfurl.go                GET /api/unfurl: page title, description, site, image and icon
 │   ├── webhook/                     signed webhooks and SIEM streams: audit cursor, deliveries, retries, management
@@ -3069,3 +3070,49 @@ A context key is stored as a hash of the neighbours' texts, as the specification
 - logged: unreleased · 2026-12-26
 
 A concept may have several names in each language, and the list shows them in pairs. Deleting a pair removes its target name, unless that is the only target of several source names: then the source name goes, so the other rows stay. A concept left with one language is removed.
+## unreleased · translation jobs {#translation-jobs}
+
+### internal/doc/nodes.go · text into a block in place
+- refers-to: internal/doc/nodes.go :: `PageNodes`, `SetTexts`, `setText`, `sameRuns`
+- kind: feature
+- logged: after v0.71.1 · 2026-12-25
+
+`Apply` replaces a whole block, which moves a cursor beside it and cannot reach a toggle's title or a caption. `SetTexts` empties and refills only the inline content of one block, or sets one text attribute, and writes nothing when the content is the same. A block that holds a person's cursor is left alone for tokens and agents, as in `Apply`, and reported as busy. `PageNodes` checks no access: it is for a caller that has checked it or that follows a source page for nobody in particular (`syncDoc`).
+
+### internal/translation/text.go · placeholders and sentences
+- refers-to: internal/translation/text.go :: `tokens`, `localise`, `pieces`, `compose`, `between`, `outline`, `render`
+- kind: feature
+- logged: after v0.71.1 · 2026-12-25
+
+A block's runs become tokens: text, the start and end of a group of marks, an inline node, or a `{n}` typed by a person. The block is split into sentences after that, and each sentence is numbered by itself, so the same sentence has the same text in every block and the memory finds it. A typed `{n}` keeps its own number and the others pass over it, which also keeps the numbers of an imported XLIFF. A pair of marks may begin in one sentence and end in another: `Pair` joins them for the whole block and `compose` puts the block together at once. A splitter that does not give back exactly the text it was given is ignored for that block. A sentence with nothing but placeholders is stored as `fixed`, so the block can be put together, and is never shown.
+
+### internal/translation/segments.go · following the source
+- refers-to: internal/translation/segments.go :: `reconcile`, `restructure`, `touch`, `syncDoc`, `writePage`; internal/translation/service.go :: `hold`
+- kind: feature
+- logged: after v0.71.1 · 2026-12-25
+
+`pages.OnChange` runs under the document service's locks while a page is unloaded, so `touch` only starts a timer. Segments are matched by the same text in the same block, then by the same text elsewhere (a block that was cut and pasted), and what is left in a block is paired in order as changed. `before` keeps the text the translation was made from until it is written again; an edit that is taken back clears it. The target page follows the shape of the source top-level block by top-level block, from `outline`, the ids and shapes it last followed: a block a translator added has an id that is not in there and stays. Blocks are deleted last, because the first and last block of a page leave an empty paragraph behind. The page is changed as the job's creator, else the translator, else the reviewer, whoever still may; when none may, only the segments change and the next person's action (`settle`) brings the page along.
+A source edit writes to the target page only where a sentence has no translation, so a changed sentence keeps showing its old translation.
+
+### internal/translation/jobs.go · where a target page goes, and who may
+- refers-to: internal/translation/jobs.go :: `addTarget`, `fill`, `approver`, `able`, `advance`, `notify`; internal/translation/segments.go :: `shared`, `approved`
+- kind: decision
+- logged: after v0.71.1 · 2026-12-25
+
+A target page is a child of its source page. Beside it, the translation of a private top-level page would be open to the workspace. A document of a job is seen with view access to both pages, because a segment shows both texts, and a job with no visible document answers 404. Approval needs edit access or being the named reviewer, so a person invited to translate cannot approve their own work.
+Memory is shared by the workspace and pages are not, so approved text goes in only when `Readers` gives the whole workspace for both pages, or the job says `share_memory`. A guest with a shared page never gets memory or terms.
+Assigning, asking for a review and a due date use the inbox kinds `assign` and `reminder`, which people already have settings for. `translation` is new, for a return, an approval and a source that changed; its two sentences are in server-translation.json in 25 languages.
+
+### internal/translation/worker.go · the machine translation program
+- refers-to: internal/translation/worker.go :: `find`, `argv`, `start`, `read`, `ask`, `Stop`; internal/config/config.go :: `TRANSLATE_WORKER`
+- kind: feature
+- logged: after v0.71.1 · 2026-12-25
+
+One JSON object per line on standard input and output, one request at a time. An end during a request starts it once more; a timeout does not, since it would double the wait. A line over 32 MB ends it. The output pipe is closed on a kill, because a child of the program could keep it open and the reader would wait for ever. It gets a short list of environment variables, so no key or token of the server's reaches it. A `.bat` or `.cmd` is refused: Windows runs those through its shell. The server's shutdown does not wait for `Stop`, so `Drain` calls it again and waits for the first call to finish; without that the server could be gone before the program was. Ten idle minutes stop it, since a loaded model holds about 1 GB.
+
+### internal/translation/undo.go, internal/mcp/tools_translation.go · agents
+- refers-to: internal/translation/undo.go :: `Snapshot`, `Undo`; internal/translation/segments.go :: `Restore`; agents/manifest.json
+- kind: feature
+- logged: after v0.71.1 · 2026-12-25
+
+A write records the segments as they were. Undo leaves a segment another person changed since, or whose source changed. It does not take approved text back out of the memory. The manifest now lists 47 tools, 21 of them read-only.

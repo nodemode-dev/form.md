@@ -999,7 +999,7 @@ export interface SiteInput {
   hostname?: string;
 }
 
-export type NotificationKind ="mention" | "comment" | "reply" | "suggestion" | "decision" | "share" | "assign" | "reminder" | "automation";
+export type NotificationKind ="mention" | "comment" | "reply" | "suggestion" | "decision" | "share" | "assign" | "reminder" | "automation" | "translation";
 
 export interface InboxItem {
   id: string;

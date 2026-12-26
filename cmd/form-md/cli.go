@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -22,11 +23,12 @@ func cliUsage(w io.Writer) {
   form-md cli extensions            the extensions the open window has, with their state and commands
   form-md cli extension ID COMMAND [key=value...]
                                     run a command an extension contributes, with the window's consent
+  form-md cli translate help        translation jobs, segments and files; needs no open window
 
 Uses `+bridgeURLEnv+` (default http://127.0.0.1:8750) and `+bridgeTokenEnv+` (a personal API token from Account settings).`)
 }
 
-func cliCall(method, path string, body any) (map[string]any, error) {
+func cliWhere() (string, string, error) {
 	base := strings.TrimRight(os.Getenv(bridgeURLEnv), "/")
 	if base == "" {
 		base = runningBase()
@@ -37,7 +39,15 @@ func cliCall(method, path string, body any) (map[string]any, error) {
 		token = keptToken(base)
 	}
 	if token == "" {
-		return nil, fmt.Errorf("no token: %s", tokenHelp)
+		return "", "", fmt.Errorf("no token: %s", tokenHelp)
+	}
+	return base, token, nil
+}
+
+func cliCall(method, path string, body any) (map[string]any, error) {
+	base, token, err := cliWhere()
+	if err != nil {
+		return nil, err
 	}
 	var rd io.Reader
 	if body != nil {
@@ -157,6 +167,20 @@ func cli(args []string) int {
 			return fail(err)
 		}
 		out, err := cliCall("POST", "/api/commands/run", map[string]any{"id": "extensions.run", "params": map[string]any{"id": args[1], "command": args[2], "args": params}})
+		if err != nil {
+			return fail(err)
+		}
+		show(out)
+	case "translate":
+		if len(args) > 1 && args[1] == "help" {
+			fmt.Println(translateHelp)
+			return 0
+		}
+		out, err := cliTranslate(args[1:])
+		if errors.Is(err, errUsage) {
+			fmt.Fprintln(os.Stderr, translateHelp)
+			return 2
+		}
 		if err != nil {
 			return fail(err)
 		}

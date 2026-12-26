@@ -39,6 +39,7 @@
 - [[API-and-agents]]
 - [[Form-family]]
 - [[Context-and-knowledge]]
+- [[Translation]]
 - [[Terminal-and-Claude-Code]]
 - [[Agents-and-MCP]]
 - [[Extensions]]

@@ -45,6 +45,7 @@ func (s *Server) register() {
 	s.registerContext()
 	s.registerWindow()
 	s.registerFamily()
+	s.registerTranslation()
 	s.registerWrites()
 }
 
