@@ -163,6 +163,12 @@ async function start(): Promise<void> {
     mountTree(engine);
     mountTopbar(engine);
     void import("./ui/shell-extras").then((m) => m.mountShellExtras(live), live.reportError);
+    const translation = () => void import("./extensions/translation").then((m) => m.mountTranslation(live), live.reportError);
+    if (engine.state.get("route").name === "translations") translation();
+    else {
+      setTimeout(translation, 1200);
+      engine.state.watch("route", (r) => r.name === "translations" && translation());
+    }
     mountPageView(engine);
     mountCommentsPane(engine);
     mountInboxView(engine);

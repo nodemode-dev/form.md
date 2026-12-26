@@ -194,6 +194,7 @@ function mountSidebarExtras(engine: Engine): void {
     });
   link("sb-home", () => engine.navigate({ name: "home" }));
   link("sb-library", () => engine.navigate({ name: "library", view: "recent" }));
+  link("sb-translations", () => engine.navigate({ name: "translations", at: "" }));
   ref("sb-settings").addEventListener("click", () => commands.run(commands.get("prefs.open") ? "prefs.open" : "account.open"));
   mountResize(engine);
 }

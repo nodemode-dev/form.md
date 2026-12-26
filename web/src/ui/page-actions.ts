@@ -147,6 +147,7 @@ export function pageMenu(engine: Engine, id: string, handlers: PageMenuHandlers)
   }
   if (engine.can(id, "content") && p.kind === "doc" && !p.row)
     entries.push({ label: t("Import into this page"), icon: "upload", run: () => void import("./transfer-dialog").then((m) => m.openImport(engine, { workspaceId: p.workspace_id, parentId: id }), engine.reportError) });
+  if (member && p.kind === "doc") entries.push({ label: t("Translate this page"), icon: "translate", run: () => void import("../extensions/translation").then((m) => m.translatePage(engine, id), engine.reportError) });
   entries.push({
     label: t("Copy link"),
     icon: "link",
