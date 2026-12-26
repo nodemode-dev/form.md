@@ -79,6 +79,8 @@ web/
     │       ├── lightbox.ts          full-size image viewer
     │       ├── math.ts, mathml.ts   equation node view and panel, MathML sanitiser
     │       ├── math-render.ts       KaTeX to MathML with mhchem (its own chunk)
+    │       ├── cite.ts              citation and bibliography node views, opens the panel
+    │       ├── cite-panel.ts        FormCite connection, search, styles, formatting a page (its own chunk)
     │       ├── columns.ts           column view with resize, side drop, column commands, normalising
     │       ├── links.ts             link previews, media imports, paste choice, embed choice
     │       ├── diagram.ts           bridge to the sandboxed Mermaid renderer
@@ -3027,3 +3029,33 @@ The two sentences of that dialog in each of the 25 languages, by hand. Close and
 
 GHSA-mc5p-3gj7-h877 (high) covers `template` in the `compat` part of es-toolkit 1.26.0 to 1.53.0, and `npm audit` failed CI on 1.52.0. es-toolkit comes with Mermaid, which asks for `^1.45.1`, so only the lock file moves. 1.53.2 is the newest release of the first fixed minor. Mermaid takes `memoize`, `merge`, `isEmpty` and `clone` from it and not `template`, so the window was not affected. Its licence text is the same. Checked: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `make check`, `make build` (271.4 KB up front, within 272), the cross-compile, the smoke, `go run ./tools/notices --check`.
 
+
+## after v0.71.1 · citations from FormCite {#formcite}
+
+### src/extensions/blocks/cite.ts, cite-panel.ts · citation and bibliography
+- refers-to: src/engine/doc/schema.ts :: `citation`, `bibliography`, `richSpec`, `readList`; src/extensions/blocks/cite.ts :: `CitationView`, `BibliographyView`, `citeKeys`; src/extensions/blocks/cite-panel.ts :: `format`, `connection`, `missingBox`, `citationDialog`, `bibliographyDialog`; src/extensions/blocks/catalog.ts; src/extensions/blocks/index.ts :: `editor.citation`, `editor.updateCitations`, `editor.bibliography`
+- kind: feature
+- logged: after v0.71.1 · 2026-12-25
+
+`format` is the only writer. It sends every citation of the page, with the new or changed one in its place, and writes the answer in one transaction, so one undo takes all of it back. The page can change while FormCite works: if the citations are not the same ones in the same order when the answer comes, it asks again with the new ones, and gives up after six rounds. Positions are read again after the answer, never kept across it. A new citation goes in at the end of the selection, so selected text is never replaced.
+
+The page has one style. There is no page setting for it: the dialogs start from the first bibliography, then the first citation, and each formatting writes the style and language into all of them.
+
+Without FormCite the dialog opens the same way and says why sources cannot be added. An existing citation can still be changed: locators, sources, and its text by hand. It is then marked `stale`, shown by a dotted line, until the next update formats it. "Format only this one" marks it the same way, because its number was made without the others.
+
+A mirrored block is a document of its own with its own editor, so its citations are formatted by themselves.
+
+The panel is a chunk of its own; the start bundle has the nodes and their views only. `cite.ts` hands it `sourceTitle` and `insertBlock`: importing them there would split the start bundle's `blocks` chunk.
+
+### src/engine/doc/sync.ts · the schema a window has
+- refers-to: src/engine/doc/sync.ts :: `SCHEMA_VERSION`; ../internal/doc/conn.go :: `open`
+- kind: feature
+- logged: after v0.71.1 · 2026-12-25
+
+Raise it, and the server's test beside it, whenever a node or mark is added that an older window does not have. Why is in internal/HASHOUT_LOG.md #formcite.
+
+### src/i18n/*/38-citations.json · strings
+- kind: i18n
+- logged: after v0.71.1 · 2026-12-25
+
+46 strings in each of the 25 languages, by hand. "Line" was taken by the chart, so the locator is "Line number".

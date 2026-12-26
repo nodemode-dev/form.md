@@ -7,6 +7,7 @@ import { copyText } from "../../ui/form";
 import { toast } from "../../ui/toast";
 import type { Extension } from "../registry";
 import { type BlockKind, duplicateBlock, markCommand, moveBlock, toggleCheck, turnInto } from "./commands";
+import { openBibliography, openCitation } from "./cite";
 import { commentUI } from "./comments";
 import { EditorHost } from "./editor";
 import { MarkdownWriter } from "./markdown";
@@ -50,6 +51,7 @@ function setup(engine: Engine): void {
     return !!v && v.hasFocus();
   };
   const editing = () => focused() && !!host?.writable();
+  const citable = () => !!host?.view() && !!host.writable();
   const withView = (fn: (v: NonNullable<ReturnType<EditorHost["view"]>>) => void) => () => {
     const v = host?.view();
     if (v) fn(v);
@@ -138,6 +140,33 @@ function setup(engine: Engine): void {
       run: withView((v) => void insertInlineMath(v)),
     }),
     keymap.register({ id: "editor.inlineMath", command: "editor.inlineMath", chords: ["mod+shift+e"], scope: "editor", whileTyping: true }),
+    commands.register({
+      id: "editor.citation",
+      label: () => t("Insert citation"),
+      group: EDITING,
+      description: "Opens the citation dialog: the person searches their own FormCite library, picks sources, a page or other locator and the citation style, and the citation goes in at the cursor. Needs an editable page open and FormCite running on the person's computer.",
+      mutates: false,
+      enabled: citable,
+      run: withView((v) => host && openCitation(host, v)),
+    }),
+    commands.register({
+      id: "editor.updateCitations",
+      label: () => t("Update citations"),
+      group: EDITING,
+      description: "Opens a dialog that formats every citation and bibliography on the open page again, in a citation style and language the person chooses. Needs an editable page open and FormCite running on the person's computer.",
+      mutates: false,
+      enabled: citable,
+      run: withView((v) => host && openBibliography(host, v, false)),
+    }),
+    commands.register({
+      id: "editor.bibliography",
+      label: () => t("Insert bibliography"),
+      group: EDITING,
+      description: "Opens a dialog that puts a bibliography of the sources cited on the open page after the block with the cursor. Needs an editable page open and FormCite running on the person's computer.",
+      mutates: false,
+      enabled: citable,
+      run: withView((v) => host && openBibliography(host, v, true)),
+    }),
     commands.register({
       id: "editor.undo",
       label: () => t("Undo"),

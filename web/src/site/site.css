@@ -9,6 +9,7 @@
 @import "../styles/align.css";
 @import "../styles/annotate.css";
 @import "../styles/board.css";
+@import "../styles/cite.css";
 
 [data-color="violet"] { --tint: var(--c-violet); }
 [data-color="blue"] { --tint: var(--c-blue); }

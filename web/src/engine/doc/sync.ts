@@ -6,6 +6,8 @@ export const KIND_AWARENESS = 1;
 export const KIND_CONTROL = 2;
 export const KIND_QUERY_AWARENESS = 3;
 
+const SCHEMA_VERSION = 1;
+
 export type SyncStatus = "connecting" | "live" | "offline";
 
 export interface Control {
@@ -14,6 +16,7 @@ export interface Control {
   gen?: number;
   write?: boolean;
   code?: string;
+  schema?: number;
 }
 
 export interface Channel {
@@ -57,12 +60,12 @@ export class DocSync {
 
   join(id: string, ch: Channel): void {
     this.channels.set(id, ch);
-    if (this.status === "live") this.control({ t: "open", id });
+    if (this.status === "live") this.control({ t: "open", id, schema: SCHEMA_VERSION });
     else this.ensure();
   }
 
   reopen(id: string): void {
-    if (this.channels.has(id) && this.status === "live") this.control({ t: "open", id });
+    if (this.channels.has(id) && this.status === "live") this.control({ t: "open", id, schema: SCHEMA_VERSION });
   }
 
   leave(id: string): void {
@@ -136,7 +139,7 @@ export class DocSync {
       this.attempt = 0;
       this.lastSeen = Date.now();
       this.setStatus("live");
-      for (const id of this.channels.keys()) this.control({ t: "open", id });
+      for (const id of this.channels.keys()) this.control({ t: "open", id, schema: SCHEMA_VERSION });
       clearInterval(this.watchdog);
       this.watchdog = setInterval(() => {
         if (Date.now() - this.lastSeen > WATCHDOG_MS) ws.close(4000, "silent");

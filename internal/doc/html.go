@@ -419,6 +419,8 @@ func (w *htmlWriter) node(el *crdt.YXmlElement) {
 		w.b.WriteString("</nav>")
 	case "math_block":
 		w.math(el, true, id)
+	case "bibliography":
+		w.bibliography(el, id)
 	case "synced":
 		w.synced(el, id)
 	case "breadcrumb":
@@ -547,6 +549,9 @@ func (w *htmlWriter) inline(el *crdt.YXmlElement) {
 				lastBreak = false
 			case "math_inline":
 				w.math(x, false, "")
+				lastBreak = false
+			case "citation":
+				w.citation(x)
 				lastBreak = false
 			}
 			empty = false

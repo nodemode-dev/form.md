@@ -1,0 +1,13 @@
+CREATE TABLE cite_links (
+	user_id TEXT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+	token TEXT NOT NULL,
+	scope TEXT NOT NULL DEFAULT 'read',
+	created_at INTEGER NOT NULL
+) STRICT;
+
+CREATE TABLE cite_items (
+	user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+	source TEXT NOT NULL,
+	item TEXT NOT NULL,
+	PRIMARY KEY (user_id, source)
+) STRICT;

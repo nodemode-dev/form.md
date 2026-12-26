@@ -24,6 +24,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/auditapi"
 	"github.com/nodemode-ai/form.md/internal/auth"
 	"github.com/nodemode-ai/form.md/internal/automation"
+	"github.com/nodemode-ai/form.md/internal/cite"
 	"github.com/nodemode-ai/form.md/internal/claudecode"
 	"github.com/nodemode-ai/form.md/internal/collection"
 	"github.com/nodemode-ai/form.md/internal/comment"
@@ -296,6 +297,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		tongues.Module(),
 		apidoc.New(authSvc.BaseURL).Module(),
 		graph.New(st, authSvc, pages).Module(),
+		cite.New(st, authSvc, box).Module(),
 		answer.New(st, authSvc, finder, brain, set, fetcher).Module(),
 		ops.Module{Auth: authSvc, Flush: docs.FlushAll},
 		s.Tunnel.Module(authSvc),

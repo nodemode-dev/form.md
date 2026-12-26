@@ -40,6 +40,7 @@ type sub struct {
 	checked time.Time
 	refused bool
 	stale   bool
+	schema  int
 	clients map[uint64]bool
 }
 
@@ -86,6 +87,7 @@ type room struct {
 	lastVersionID       string
 	expectDS            []byte
 	compactChecked      int
+	cites               bool
 }
 
 func deleteSetBytes(doc *crdt.Doc) []byte {
@@ -113,6 +115,7 @@ func (s *Service) loadRoom(ctx context.Context, id string) (*room, error) {
 			return nil, err
 		}
 		r.size = len(snap)
+		r.cites = holdsCitations(snap)
 	}
 	rows, err := s.st.R.QueryContext(ctx, "SELECT seq, data FROM doc_updates WHERE page_id = ? AND seq > ? ORDER BY seq", id, snapSeq)
 	if err != nil {
@@ -142,6 +145,7 @@ func (s *Service) loadRoom(ctx context.Context, id string) (*room, error) {
 		}
 		r.size += len(u)
 		r.bytesSince += len(u)
+		r.cites = r.cites || holdsCitations(u)
 	}
 	r.sinceSnap = len(updates)
 	frag := r.doc.GetXmlFragment(Root)
@@ -170,9 +174,15 @@ func (r *room) onUpdate(update []byte, o any) {
 		return
 	}
 	or, _ := o.(*origin)
+	r.cites = r.cites || holdsCitations(update)
 	frame := syncFrame(r.id, ysync.EncodeUpdate(update))
 	for c, sb := range r.subs {
 		if (or != nil && or.c == c) || sb.stale {
+			continue
+		}
+		if r.cites && sb.schema < SchemaCitations {
+			sb.stale = true
+			c.send(controlFrame(map[string]any{"t": "denied", "id": r.id, "code": "outdated"}))
 			continue
 		}
 		c.send(frame)
