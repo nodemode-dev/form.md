@@ -3032,7 +3032,7 @@ GHSA-mc5p-3gj7-h877 (high) covers `template` in the `compat` part of es-toolkit 
 The window's half of contract C4 (`/api/translation`): jobs, segments, memory, terms, files and the worker's state. The server's half is `internal/translation`.
 
 ### src/extensions/translation · what loads when
-- refers-to: src/main.ts; src/extensions/translation/index.ts :: `mountTranslation`, `translatePage`; src/engine/router.ts :: `parseRoute`; src/engine/index.ts :: `EngineState.translation`; index.html :: `view-translations`, `sb-translations`; ../internal/server/server.go :: `renderDocument`
+- refers-to: src/ui/shell-extras.ts :: `mountShellExtras`; src/extensions/translation/index.ts :: `mountTranslation`, `translatePage`; src/engine/router.ts :: `parseRoute`; src/engine/index.ts :: `EngineState.translation`; index.html :: `view-translations`, `sb-translations`; ../internal/server/server.go :: `renderDocument`
 - kind: feature
 - logged: unreleased · 2026-12-26
 
