@@ -81,6 +81,8 @@ type Job struct {
 	UpdatedAt   int64     `json:"updated_at"`
 	CanManage   bool      `json:"can_manage"`
 	Targets     []*Target `json:"targets"`
+
+	named string
 }
 
 type document struct {
@@ -117,7 +119,7 @@ func scanJob(row interface{ Scan(...any) error }) (*Job, error) {
 	var j Job
 	var share int
 	err := row.Scan(&j.ID, &j.WorkspaceID, &j.Title, &j.SourceKind, &j.Format, &j.Src, &j.Note, &share, &j.CreatedAt, &j.CreatedBy, &j.UpdatedAt)
-	j.ShareMemory = share == 1
+	j.ShareMemory, j.named = share == 1, j.Title
 	return &j, err
 }
 
@@ -209,6 +211,9 @@ func (s *Service) fill(ctx context.Context, p *policy.Principal, j *Job) error {
 	}
 	if seen == 0 {
 		return policy.ErrHidden
+	}
+	if j.named == "" {
+		j.Title = j.Targets[0].Pages[0].Title
 	}
 	j.CanManage = manage && p.CanWrite()
 	j.State = jobState(j.Targets)
@@ -411,9 +416,6 @@ func (s *Service) Create(ctx context.Context, p *policy.Principal, in CreateInpu
 		return nil, bad("too_many", fmt.Sprintf("a job can have up to %d pages", maxPages))
 	}
 	title := strings.Join(strings.Fields(in.Title), " ")
-	if title == "" {
-		title = sources[0].Title
-	}
 	if r := []rune(title); len(r) > page.MaxTitle {
 		title = string(r[:page.MaxTitle])
 	}
@@ -629,7 +631,7 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, jobID string,
 		return nil, httpx.ErrForbidden
 	}
 	var changes []audit.Change
-	title, note, share := j.Title, j.Note, j.ShareMemory
+	title, note, share := j.named, j.Note, j.ShareMemory
 	if in.Title != nil {
 		title = strings.Join(strings.Fields(*in.Title), " ")
 		if title == "" || utf8.RuneCountInString(title) > page.MaxTitle {

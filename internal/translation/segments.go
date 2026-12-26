@@ -985,13 +985,13 @@ func (s *Service) approve(ctx context.Context, p *policy.Principal, j *Job, d *d
 }
 
 func (s *Service) shared(ctx context.Context, j *Job, d *document) bool {
-	if j.ShareMemory {
-		return true
-	}
 	for _, id := range []string{d.source, d.target} {
 		m, err := s.Pages.Load(ctx, id)
-		if err != nil {
+		if err != nil || m.WorkspaceID != j.WorkspaceID {
 			return false
+		}
+		if j.ShareMemory {
+			continue
 		}
 		if scope, _, err := s.Pages.Readers(ctx, m); err != nil || scope != "workspace" {
 			return false
@@ -1022,7 +1022,7 @@ func neighbours(list []*Segment) map[string][2]string {
 
 func (s *Service) approved(ctx context.Context, p *policy.Principal, j *Job, d *document, list []*Segment) error {
 	fed := 0
-	name := j.Title
+	name := j.named
 	if m, err := s.Pages.Load(ctx, d.source); err == nil {
 		name = m.Title
 	}

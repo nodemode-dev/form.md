@@ -83,7 +83,18 @@ func New(d Deps) *Service {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Service{Deps: d, tm: tm.New(d.Store), ctx: ctx, cancel: cancel, timers: map[string]*time.Timer{}, locks: map[string]*docLock{}, tasks: map[string]*Task{}}
 	d.Pages.OnChange(func(_ context.Context, ids []string) { s.touch(ids) })
+	d.Pages.OnMoveWorkspace(moveJobs)
 	return s
+}
+
+func moveJobs(ctx context.Context, tx *sql.Tx, ids []string, workspaceID string) error {
+	for _, id := range ids {
+		if _, err := tx.ExecContext(ctx, `UPDATE translation_jobs SET workspace_id = ? WHERE id IN (SELECT job_id FROM translation_docs WHERE source_page = ? OR target_page = ?)
+			AND NOT EXISTS (SELECT 1 FROM translation_docs d JOIN pages p ON p.id IN (d.source_page, d.target_page) WHERE d.job_id = translation_jobs.id AND p.workspace_id != ?)`, workspaceID, id, id, workspaceID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) Memory() *tm.Store { return s.tm }
