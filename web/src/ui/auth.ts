@@ -30,6 +30,14 @@ export function rememberWorkspace(id: string): void {
   }
 }
 
+export function rememberWeek(first: number): void {
+  try {
+    document.cookie = `formmd_week=${first}; path=/; max-age=31536000; samesite=lax`;
+  } catch {
+    return;
+  }
+}
+
 function panel(name: string): HTMLFormElement {
   const el = document.querySelector<HTMLFormElement>(`.auth__panel[data-panel="${name}"]`);
   if (!el) throw new Error(`missing auth panel ${name}`);
@@ -47,7 +55,7 @@ function submitButton(form: HTMLFormElement): HTMLButtonElement {
 function nextPath(): string {
   const p = location.pathname;
   const asked = new URLSearchParams(location.search).get("next") ?? "";
-  if (asked.startsWith("/") && !asked.startsWith("//") && !asked.startsWith("/\\")) return asked;
+  if (asked.startsWith("/") && !asked.startsWith("//") && !/[\\\x00-\x1f\x7f]/.test(asked)) return asked;
   return p === "/login" || p === "/signup" || p.startsWith("/invite/") ? "/" : p + location.search;
 }
 
@@ -143,7 +151,11 @@ function bindSignup(engine: Engine): void {
     e.preventDefault();
     st.clear();
     try {
-      await busy(submitButton(form), () => engine.api.auth.signup(value(form, "name"), value(form, "email"), value(form, "password")));
+      const res = await busy(submitButton(form), () => engine.api.auth.signup(value(form, "name"), value(form, "email"), value(form, "password")));
+      if ("confirm" in res) {
+        st.say(t("Check your email and open the link to finish creating your account."), "success");
+        return;
+      }
       go("/");
     } catch (err) {
       st.error(err);

@@ -19,6 +19,7 @@ import (
 
 const (
 	flushDelay      = 300 * time.Millisecond
+	retryDelay      = 5 * time.Second
 	settleDelay     = 1500 * time.Millisecond
 	settleMax       = 10 * time.Second
 	idleUnload      = 60 * time.Second
@@ -41,6 +42,7 @@ type sub struct {
 	refused bool
 	stale   bool
 	schema  int
+	dropped bool
 	clients map[uint64]bool
 }
 
@@ -69,6 +71,7 @@ type room struct {
 	size  int
 
 	pending    []pendingUpdate
+	unsaved    bool
 	nextSeq    int64
 	sinceSnap  int
 	bytesSince int
@@ -198,17 +201,36 @@ func (r *room) onUpdate(update []byte, o any) {
 	}
 	r.bytesSince += len(update)
 	r.size += len(update)
-	if r.flushTimer == nil {
-		r.flushTimer = time.AfterFunc(flushDelay, func() {
-			r.mu.Lock()
-			r.flushTimer = nil
-			r.mu.Unlock()
-			if err := r.flush(context.Background()); err != nil {
-				r.s.log.Warn("doc: flush", "page", r.id, "err", err)
-			}
-		})
-	}
+	r.planFlush(flushDelay)
 	r.markDirty(user)
+}
+
+func (r *room) planFlush(after time.Duration) {
+	if r.flushTimer != nil {
+		return
+	}
+	r.flushTimer = time.AfterFunc(after, func() {
+		r.mu.Lock()
+		r.flushTimer = nil
+		r.mu.Unlock()
+		if err := r.flush(context.Background()); err != nil {
+			r.s.log.Warn("doc: flush", "page", r.id, "err", err)
+		}
+	})
+}
+
+func (r *room) setUnsaved(on bool) {
+	if r.unsaved == on {
+		return
+	}
+	r.unsaved = on
+	for c := range r.subs {
+		c.send(r.unsavedFrame())
+	}
+}
+
+func (r *room) unsavedFrame() []byte {
+	return controlFrame(map[string]any{"t": "unsaved", "id": r.id, "on": r.unsaved})
 }
 
 func (r *room) markDirty(user string) {
@@ -283,9 +305,14 @@ func (r *room) flush(ctx context.Context) error {
 		r.mu.Lock()
 		r.pending = append(batch, r.pending...)
 		r.nextSeq = first
+		r.setUnsaved(true)
+		r.planFlush(retryDelay)
 		r.mu.Unlock()
 		return err
 	}
+	r.mu.Lock()
+	r.setUnsaved(false)
+	r.mu.Unlock()
 	if checkCompact {
 		go r.maybeCompact(context.Background())
 	}

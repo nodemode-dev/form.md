@@ -6,7 +6,7 @@ import { tile, updateTile } from "./avatar";
 import { h, ref, setAttr, setText } from "./dom";
 import { iconNode } from "./icons";
 import { menuButton, openMenu } from "./menu";
-import { choosePageIcon, openShareDialog, pageMenu, setVisibility } from "./page-actions";
+import { canRehome, choosePageIcon, openShareDialog, pageMenu, setVisibility } from "./page-actions";
 import { fallbackGlyph, pageIcon, paintIcon } from "./pageicon";
 import { focusTitleSoon } from "./tree";
 
@@ -113,7 +113,7 @@ export function mountTopbar(engine: Engine): void {
     if (!p) return;
     const writable = engine.canWrite(p.workspace_id) && engine.can(p.id, "edit");
     const personal = engine.workspaceById(p.workspace_id)?.personal ?? true;
-    visBtn.hidden = personal || !writable;
+    visBtn.hidden = personal || !writable || !canRehome(engine, p);
     shareBtn.hidden = personal;
     setText(shareBtn, t("Share"));
     const priv = p.visibility === "private";

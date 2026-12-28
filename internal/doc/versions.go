@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/reearth/ygo/crdt"
+
 	"github.com/nodemode-ai/form.md/internal/audit"
 	"github.com/nodemode-ai/form.md/internal/httpx"
 	"github.com/nodemode-ai/form.md/internal/ids"
@@ -31,6 +33,7 @@ type Version struct {
 	PageID    string   `json:"page_id"`
 	CreatedAt int64    `json:"created_at"`
 	Kind      string   `json:"kind"`
+	Label     string   `json:"label,omitempty"`
 	Title     string   `json:"title"`
 	Editors   []string `json:"editors"`
 	Names     []string `json:"names"`
@@ -114,7 +117,7 @@ func (s *Service) Versions(ctx context.Context, p *policy.Principal, pageID stri
 	if err := s.pages.CanRead(ctx, p, pageID); err != nil {
 		return nil, err
 	}
-	rows, err := s.st.R.QueryContext(ctx, "SELECT id, page_id, created_at, kind, title, editors, words, size FROM page_versions WHERE page_id = ? ORDER BY created_at DESC LIMIT 200", pageID)
+	rows, err := s.st.R.QueryContext(ctx, "SELECT id, page_id, created_at, kind, label, title, editors, words, size FROM page_versions WHERE page_id = ? ORDER BY created_at DESC LIMIT 200", pageID)
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +125,7 @@ func (s *Service) Versions(ctx context.Context, p *policy.Principal, pageID stri
 	for rows.Next() {
 		var v Version
 		var ed string
-		if err := rows.Scan(&v.ID, &v.PageID, &v.CreatedAt, &v.Kind, &v.Title, &ed, &v.Words, &v.Size); err != nil {
+		if err := rows.Scan(&v.ID, &v.PageID, &v.CreatedAt, &v.Kind, &v.Label, &v.Title, &ed, &v.Words, &v.Size); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -189,6 +192,33 @@ func (s *Service) SaveVersion(ctx context.Context, p *policy.Principal, pageID s
 	return id, nil
 }
 
+func (s *Service) KeepOffline(ctx context.Context, p *policy.Principal, pageID string, state []byte) (string, error) {
+	ws, err := s.pages.CanWrite(ctx, p, pageID)
+	if err != nil {
+		return "", err
+	}
+	d := crdt.New()
+	defer d.Destroy()
+	if err := crdt.ApplyUpdateV1(d, state, nil); err != nil {
+		return "", httpx.Fail(http.StatusBadRequest, "bad_state", "that is not a copy of a page")
+	}
+	sum := Summarise(d.GetXmlFragment(Root), nil)
+	full := d.EncodeStateAsUpdate()
+	id, now := ids.New(), store.NowMS()
+	ed, _ := json.Marshal([]string{p.UserID})
+	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO page_versions (id, page_id, created_at, kind, label, title, editors, words, size, state) SELECT ?, id, ?, 'manual', 'offline', title, ?, ?, ?, ? FROM pages WHERE id = ?`,
+			id, now, string(ed), len(strings.Fields(sum.Text)), len(full), deflate(full), pageID); err != nil {
+			return err
+		}
+		if s.audit == nil {
+			return nil
+		}
+		return s.audit.Record(ctx, tx, p, audit.Entry{Action: "page.save_version", WorkspaceID: ws, PageID: pageID, Detail: id})
+	})
+	return id, err
+}
+
 func (s *Service) Restored(ctx context.Context, p *policy.Principal, versionID string) error {
 	v, _, err := s.VersionState(ctx, p, versionID)
 	if err != nil {
@@ -229,6 +259,24 @@ func (m module) mountVersions(route func(string, func(w http.ResponseWriter, r *
 	})
 	route("POST /api/pages/{id}/versions", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		id, err := s.SaveVersion(r.Context(), p, r.PathValue("id"), r.URL.Query().Get("kind") == "restore")
+		if err != nil {
+			return err
+		}
+		httpx.JSON(w, http.StatusCreated, map[string]any{"id": id})
+		return nil
+	})
+	route("POST /api/pages/{id}/offline-copy", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+		r.Body = http.MaxBytesReader(w, r.Body, maxDocBytes+(1<<20))
+		f, _, err := r.FormFile("state")
+		if err != nil {
+			return httpx.Fail(http.StatusBadRequest, "bad_state", "send the copy as multipart form data, up to 64 MB")
+		}
+		defer f.Close()
+		state, err := io.ReadAll(f)
+		if err != nil {
+			return err
+		}
+		id, err := s.KeepOffline(r.Context(), p, r.PathValue("id"), state)
 		if err != nil {
 			return err
 		}

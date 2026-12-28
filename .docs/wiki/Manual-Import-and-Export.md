@@ -16,11 +16,11 @@ In the sidebar, **Paste notes, an outline or Markdown** (**Paste text**) turns p
 
 | Format | What you get |
 | --- | --- |
-| Markdown and CSV | Pages as Markdown files and databases as CSV, in a zip |
+| Markdown and CSV | Pages as Markdown files and databases as CSV, in a zip. Each CSV has every column and every row you can open, also those a view hides |
 | HTML | Pages as web pages with their styles and uploaded fonts |
 | PDF | The page as a PDF, with annotation marks |
 
-**Include pages inside** exports the pages under it too. **Copy page as Markdown** (Shift+Mod+C) copies the open page to the clipboard instead. In the desktop app and a browser the file downloads; on Android, Android's save sheet asks where ([[Manual-Android-and-Touch]]).
+**Include pages inside** exports the pages under it too. One export holds up to 5,000 pages. If something is left out of a zip, the window says so and the zip has a file, `Not in this export.txt`, that lists it. **Copy page as Markdown** (Shift+Mod+C) copies the open page to the clipboard instead. In the desktop app and a browser the file downloads; on Android, Android's save sheet asks where ([[Manual-Android-and-Touch]]).
 
 ## Templates
 

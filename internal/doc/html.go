@@ -115,6 +115,12 @@ func (w *htmlWriter) kids(el *crdt.YXmlElement) {
 	}
 }
 
+const maxSpan = 1000
+
+func cellSpan(el *crdt.YXmlElement, key string) int {
+	return min(max(attrInt(el, key, 1), 1), maxSpan)
+}
+
 func (w *htmlWriter) node(el *crdt.YXmlElement) {
 	id := attrString(el, "id")
 	if (el.NodeName == "image" || el.NodeName == "video" || el.NodeName == "audio") && fileID(attrString(el, "src")) == "" {
@@ -276,7 +282,7 @@ func (w *htmlWriter) node(el *crdt.YXmlElement) {
 				n := 0
 				for _, c := range children(row) {
 					if cell, ok := c.(*crdt.YXmlElement); ok {
-						n += attrInt(cell, "colspan", 1)
+						n += cellSpan(cell, "colspan")
 					}
 				}
 				if n > cols {
@@ -284,6 +290,7 @@ func (w *htmlWriter) node(el *crdt.YXmlElement) {
 				}
 			}
 		}
+		cols = min(cols, maxSpan)
 		w.b.WriteString(`<div class="tableWrapper">`)
 		w.open("table", "data-block", id)
 		w.b.WriteString("<colgroup>" + strings.Repeat("<col>", cols) + "</colgroup><tbody>")
@@ -299,10 +306,10 @@ func (w *htmlWriter) node(el *crdt.YXmlElement) {
 			tag = "th"
 		}
 		cs, rs := "", ""
-		if n := attrInt(el, "colspan", 1); n != 1 {
+		if n := cellSpan(el, "colspan"); n != 1 {
 			cs = strconv.Itoa(n)
 		}
-		if n := attrInt(el, "rowspan", 1); n != 1 {
+		if n := cellSpan(el, "rowspan"); n != 1 {
 			rs = strconv.Itoa(n)
 		}
 		w.open(tag, "colspan", cs, "rowspan", rs)

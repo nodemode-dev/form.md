@@ -10,10 +10,24 @@ Build state and decisions that outlive one change. Rationale for code lives in t
 | Translation, window | `web/src/extensions/translation/`; web/HASHOUT_LOG.md #translation |
 | Citations | `internal/cite/`, `internal/doc/cite.go`, `web/src/extensions/blocks/cite.ts`, `cite-panel.ts`; internal/HASHOUT_LOG.md and web/HASHOUT_LOG.md #formcite |
 
-- Migrations: 0032 the memory and terms, 0033 the jobs, 0034 FormCite, 0035 what was last written to a translated page.
+- Migrations: 0034 the memory and terms, 0035 the jobs, 0036 FormCite, 0037 what was last written to a translated page.
 - Start bundle: 270.5 KB gzip of 272 KB with Go 1.26.9, the version `go.mod` names (271.4 KB at 0.71.1). Go 1.27 compresses less and goes over the budget with the same files, so build with the version CI uses.
 - Strings: `38-translation.json` (159 keys), `38-citations.json` (46 keys) and `server-translation.json` in every language folder.
 - Machine translation: form.md only talks to the formtranslate program; it does not carry it, and the program is not published yet.
+
+## v0.71.2 · who can open what, and work that is kept (2026-12-25)
+
+| Part | Where |
+| --- | --- |
+| Access | `internal/auth/confirm.go`, `internal/page/` (`write.go`, `access.go`, `shares.go`, `teams.go`), `internal/workspace/workspace.go` (`dropMember`), `internal/collection/eval.go` (`visible`), `internal/site/published.go`, `internal/files/files.go`, `internal/webhook/webhook.go`; internal/HASHOUT_LOG.md #access-and-kept-work-0-71-2 |
+| Work that is kept | `web/src/engine/collections.ts`, `pages.ts`, `doc/docs.ts`, `web/src/ui/offline-copy.ts`, `internal/doc/` (`room.go`, `service.go`, `versions.go`); web/HASHOUT_LOG.md #kept-work-0-71-2 |
+| Databases, import, export | `internal/collection/` (`cache.go`, `query.go`, `formula/funcs.go`, `csv.go`, `schemaops.go`), `internal/transfer/` |
+| Shell | `STOP_WAIT` in `src-tauri/src/main.rs`; src-tauri/HASHOUT_LOG.md #last-sync-0-71-2 |
+
+- Migrations: `0032_search_pages.sql` (which edit of each page the index holds) and `0033_version_label.sql` (`page_versions.label`). A folder made by v0.71.1 was opened by this version: every page, row, share, file and version was as before, and a second start changed nothing but the time of the last start. v0.71.1 still opens the folder afterwards.
+- A new column changes the cloud sync digest, so the first start after the update sends one new snapshot, as with every such migration.
+- Start bundle: 271.7 KB gzip of 272 KB in 25 files, measured with Go 1.26.9; the inbox view and `push.ts` load just after the start. Measured with Go 1.27 the same files come out about 8 KB larger and fail the check.
+- Strings: `38.json`, `38-private.json`, `39-export.json`, `39-offline.json`, `39-unsaved.json` and `40-private-pages.json` in every language folder (8 keys).
 
 ## v0.71.1 · right-click and recordings (2026-12-23)
 

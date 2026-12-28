@@ -115,7 +115,7 @@ func discover(ctx context.Context, issuer string, refresh bool) (*discovery, err
 		return nil, err
 	}
 	var set struct {
-		Keys []map[string]string `json:"keys"`
+		Keys []jwk `json:"keys"`
 	}
 	if err := fetchJSON(ctx, nd.JWKS, &set); err != nil {
 		return nil, err
@@ -123,7 +123,7 @@ func discover(ctx context.Context, issuer string, refresh bool) (*discovery, err
 	nd.keys = map[string]crypto.PublicKey{}
 	for _, k := range set.Keys {
 		if pub, err := parseJWK(k); err == nil {
-			nd.keys[k["kid"]] = pub
+			nd.keys[k.Kid] = pub
 		}
 	}
 	nd.fetched = time.Now()
@@ -137,27 +137,37 @@ func b64(s string) ([]byte, error) {
 	return base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
 }
 
-func parseJWK(k map[string]string) (crypto.PublicKey, error) {
-	switch k["kty"] {
+type jwk struct {
+	Kty string `json:"kty"`
+	Kid string `json:"kid"`
+	N   string `json:"n"`
+	E   string `json:"e"`
+	Crv string `json:"crv"`
+	X   string `json:"x"`
+	Y   string `json:"y"`
+}
+
+func parseJWK(k jwk) (crypto.PublicKey, error) {
+	switch k.Kty {
 	case "RSA":
-		n, err := b64(k["n"])
+		n, err := b64(k.N)
 		if err != nil {
 			return nil, err
 		}
-		e, err := b64(k["e"])
+		e, err := b64(k.E)
 		if err != nil {
 			return nil, err
 		}
 		return &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(new(big.Int).SetBytes(e).Int64())}, nil
 	case "EC":
-		if k["crv"] != "P-256" {
+		if k.Crv != "P-256" {
 			return nil, errors.New("unsupported curve")
 		}
-		x, err := b64(k["x"])
+		x, err := b64(k.X)
 		if err != nil {
 			return nil, err
 		}
-		y, err := b64(k["y"])
+		y, err := b64(k.Y)
 		if err != nil {
 			return nil, err
 		}
@@ -280,8 +290,11 @@ type ssoState struct {
 	Exp      int64  `json:"e"`
 }
 
+// SafeNext returns next when it is an address on this site, and the start page when it is not.
+func SafeNext(next string) string { return safeNext(next) }
+
 func safeNext(next string) string {
-	if next == "" || !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.HasPrefix(next, "/\\") {
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.IndexFunc(next, func(r rune) bool { return r == '\\' || r < ' ' || r == 0x7f }) >= 0 {
 		return "/"
 	}
 	return next

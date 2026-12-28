@@ -281,8 +281,10 @@ export class EditorHost implements EditorCtx {
     this.unsub = next.on((what) => {
       if (this.session !== next) return;
       if (what === "ready" || what === "reset") this.bind(next);
-      else if (what === "write") this.ed?.setProps({});
-      else if (what === "denied") this.deny(next);
+      else if (what === "write") {
+        this.ed?.setProps({});
+        for (const fn of this.modeListeners) fn(this.editMode());
+      } else if (what === "denied") this.deny(next);
     });
     if (next.phase === "ready") this.bind(next);
     else if (next.phase === "denied") this.deny(next);

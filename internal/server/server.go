@@ -148,6 +148,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		return f.ID, nil
 	})
 	cols := collection.New(st, pages, al, hub, log)
+	pages.OnDuplicated(fsvc.CopyFor)
 	comments := comment.New(st, pages, al, hub, log)
 	notes, err := inbox.New(ctx, st, pages, hub, mailer, set, fetcher, log)
 	if err != nil {
@@ -189,7 +190,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		Cache: time.Duration(ft.CacheSeconds) * time.Second, Timeout: time.Duration(ft.TimeoutMS) * time.Millisecond})
 	packer := contextpack.New(contextpack.Deps{Store: st, Gate: gate, Pages: pages, Docs: docs, Search: finder, Policy: packPolicy, Log: log, Family: fam})
 	runs.Handle(contextpack.UndoKind, packer.Undo)
-	moves := transfer.New(st, authSvc, gate, pages, docs, cols, fsvc, sites, log, cfg.DataDir)
+	moves := transfer.New(st, authSvc, gate, pages, docs, cols, fsvc, sites, hub, log, cfg.DataDir)
 	tongues := translation.New(translation.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Audit: al, Hub: hub, Notes: notes, Import: moves.ImportFile, Worker: translation.NewWorker(cfg.TranslateWorker, cfg.DataDir, log), Log: log})
 	runs.Handle(translation.UndoKind, tongues.Undo)
 	harness := claudecode.New(authSvc, hub, cfg.Addr, cfg.DataDir)
@@ -226,6 +227,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	ws.SetFontCheck(func(ctx context.Context, ref, workspaceID string) bool {
 		return fsvc.FontInWorkspace(ctx, ref, workspaceID)
 	})
+	pages.SetFileCheck(fsvc.MayOpen)
 	authSvc.SetAvatarCheck(func(ctx context.Context, ref, userID string) bool {
 		return fsvc.Owned(ctx, ref, userID, "avatar")
 	})
@@ -258,7 +260,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	s.Tongues = tongues
 	s.Deps = &app.Deps{
 		Config: cfg, Store: st, Log: log, Dist: dist, Notices: notices, InstanceID: instanceID,
-		Middleware: []httpx.Middleware{s.Tunnel.Middleware, sites.Host, prov.Middleware, authSvc.Middleware},
+		Middleware: []httpx.Middleware{s.Tunnel.Middleware, sites.Host, prov.Middleware, authSvc.Middleware, collection.WeekStart},
 	}
 	s.Modules = []app.Module{
 		app.Health(),

@@ -42,7 +42,7 @@ A source someone else added may not be in your library; the page's own copy of i
 
 ## Page history
 
-**...** menu, **Page history** lists saved versions (**Saved while editing**, **Saved by hand**, **Before a restore**). **Save the current version** keeps one by hand. Choose a version to compare, then **Restore this version**.
+**...** menu, **Page history** lists saved versions (**Saved while editing**, **Saved by hand**, **Before a restore**, **Offline changes**). **Save the current version** keeps one by hand. Choose a version to compare, then **Restore this version**.
 
 ## Page style
 

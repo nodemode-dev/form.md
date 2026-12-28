@@ -92,7 +92,7 @@ func (s *Service) Sources(ctx context.Context, p *policy.Principal, workspaceID,
 	}
 	rows.Close()
 	for i := range out {
-		out[i].Path = s.path(ctx, parents[out[i].PageID])
+		out[i].Path = s.path(ctx, parents[out[i].PageID], visible)
 	}
 	return out, nil
 }

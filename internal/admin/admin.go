@@ -310,12 +310,18 @@ type Plan struct {
 	Purge       []planWorkspace `json:"purge"`
 	Promote     []promotion     `json:"promote"`
 	HandToOwner []planWorkspace `json:"hand_to_owner"`
+
+	PrivatePages int `json:"private_pages"`
 }
 
 func (s *Service) plan(ctx context.Context, q store.Querier, userID string) (*Plan, error) {
 	pl := &Plan{UserID: userID, Purge: []planWorkspace{}, Promote: []promotion{}, HandToOwner: []planWorkspace{}}
 	if err := q.QueryRowContext(ctx, "SELECT name, email FROM users WHERE id = ?", userID).Scan(&pl.Name, &pl.Email); err != nil {
 		return nil, store.NoRows(err)
+	}
+	if err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM pages p JOIN workspaces w ON w.id = p.workspace_id
+		WHERE p.owner_id = ? AND p.visibility = 'private' AND p.trashed_at = 0 AND w.personal = 0`, userID).Scan(&pl.PrivatePages); err != nil {
+		return nil, err
 	}
 	rows, err := q.QueryContext(ctx, `SELECT w.id, w.name, w.personal, m.role FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id
 		WHERE m.user_id = ?`, userID)

@@ -118,7 +118,7 @@ export function openShareDialog(engine: Engine, pageId: string): void {
       const updateShare = (r: HTMLElement, s: Share) => {
         const [name, meta] = r.querySelectorAll(".row__main > span") as unknown as [HTMLElement, HTMLElement];
         setText(name, s.subject_id === myId && s.kind === "user" ? t("{name} (you)", { name: s.name }) : s.name);
-        const bits = [s.kind === "group" ? t("Group") : (s.email ?? ""), s.guest ? t("Guest") : "", s.inherited ? t("From {title}", { title: s.from_title || t("Untitled") }) : "", s.expires_at ? t("until {date}", { date: formatDate(s.expires_at) }) : ""];
+        const bits = [s.kind === "group" ? t("Group") : (s.email ?? ""), s.guest ? t("Guest") : "", s.from_hidden ? t("Pages above this one") : s.inherited ? t("From {title}", { title: s.from_title || t("Untitled") }) : "", s.expires_at ? t("until {date}", { date: formatDate(s.expires_at) }) : ""];
         setText(meta, bits.filter(Boolean).join(" · "));
         const side = r.querySelector(".row__actions") as HTMLElement;
         const editable = !!state?.can_share && !s.inherited;

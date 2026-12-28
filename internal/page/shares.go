@@ -29,6 +29,8 @@ type Share struct {
 	Guest     bool   `json:"guest,omitempty"`
 	Inherited bool   `json:"inherited,omitempty"`
 	FromTitle string `json:"from_title,omitempty"`
+
+	FromHidden bool `json:"from_hidden,omitempty"`
 }
 
 type ShareLink struct {
@@ -74,7 +76,11 @@ func (s *Service) Sharing(ctx context.Context, p *policy.Principal, id string) (
 		}
 	}
 	titles := map[string]string{}
-	for _, n := range a.chain {
+	level := LevelNone
+	for i, n := range a.chain {
+		if level = a.viewer.step(level, n, i == 0); level < LevelView {
+			continue
+		}
 		var t string
 		if s.st.R.QueryRowContext(ctx, "SELECT title FROM pages WHERE id = ?", n.id).Scan(&t) == nil {
 			titles[n.id] = t
@@ -98,8 +104,15 @@ func (s *Service) Sharing(ctx context.Context, p *policy.Principal, id string) (
 				return nil, err
 			}
 			sh.Guest = guest == 1
+			if a.level < LevelFull && (sh.Kind != "user" || sh.SubjectID != p.UserID) {
+				if !a.viewer.member {
+					continue
+				}
+				sh.Email = ""
+			}
 			if sh.Inherited {
-				sh.FromTitle = titles[n.id]
+				title, ok := titles[n.id]
+				sh.FromTitle, sh.FromHidden = title, !ok
 			}
 			out.Shares = append(out.Shares, sh)
 		}
@@ -210,7 +223,7 @@ func (s *Service) Share(ctx context.Context, p *policy.Principal, id string, in 
 	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO page_shares (id, page_id, workspace_id, subject_kind, subject_id, level, expires_at, created_by, created_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-			ON CONFLICT (page_id, subject_kind, subject_id) DO UPDATE SET level = excluded.level, expires_at = excluded.expires_at`,
+			ON CONFLICT (page_id, subject_kind, subject_id) DO UPDATE SET level = excluded.level, expires_at = excluded.expires_at, created_by = excluded.created_by`,
 			shareID, id, m.WorkspaceID, kind, subject, level.String(), in.ExpiresAt, p.UserID, store.NowMS()); err != nil {
 			return err
 		}
@@ -369,7 +382,7 @@ func (s *Service) AcceptGuest(ctx context.Context, tx *sql.Tx, userID, pageID, l
 		level = "view"
 	}
 	_, err := tx.ExecContext(ctx, `INSERT INTO page_shares (id, page_id, workspace_id, subject_kind, subject_id, level, created_by, created_at)
-		VALUES (?, ?, ?, 'user', ?, ?, '', ?) ON CONFLICT (page_id, subject_kind, subject_id) DO UPDATE SET level = excluded.level`,
+		VALUES (?, ?, ?, 'user', ?, ?, '', ?) ON CONFLICT (page_id, subject_kind, subject_id) DO UPDATE SET level = excluded.level, expires_at = 0, created_by = excluded.created_by`,
 		ids.New(), pageID, ws, userID, level, store.NowMS())
 	return err
 }
@@ -465,7 +478,10 @@ func (s *Service) GrantLink(ctx context.Context, p *policy.Principal, l *LinkAcc
 	}
 	return s.st.Tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO page_shares (id, page_id, workspace_id, subject_kind, subject_id, level, expires_at, created_by, created_at)
-			VALUES (?, ?, ?, 'user', ?, ?, ?, ?, ?) ON CONFLICT (page_id, subject_kind, subject_id) DO NOTHING`,
+			VALUES (?, ?, ?, 'user', ?, ?, ?, ?, ?) ON CONFLICT (page_id, subject_kind, subject_id)
+			DO UPDATE SET level = excluded.level, expires_at = excluded.expires_at, created_by = excluded.created_by
+			WHERE (page_shares.expires_at != 0 AND page_shares.expires_at <= excluded.created_at)
+				OR (page_shares.created_by LIKE 'link:%' AND page_shares.level = 'view' AND excluded.level = 'comment')`,
 			ids.New(), l.PageID, l.WorkspaceID, p.UserID, want.String(), l.ExpiresAt, "link:"+l.LinkID, store.NowMS()); err != nil {
 			return err
 		}

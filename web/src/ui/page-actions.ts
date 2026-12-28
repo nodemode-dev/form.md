@@ -63,9 +63,23 @@ export async function duplicatePage(engine: Engine, id: string): Promise<void> {
   }
 }
 
+export function canRehome(engine: Engine, p: Page): boolean {
+  return engine.can(p.id, "full") || p.created_by === engine.state.get("me")?.user.id;
+}
+
 export async function setVisibility(engine: Engine, id: string, priv: boolean): Promise<void> {
-  engine.pages.edit(id, { visibility: priv ? "private" : "workspace" }, false);
-  toast({ id: `vis-${id}`, message: priv ? t("Only you can see this page now.") : t("Everyone in the workspace can see this page now.") });
+  try {
+    const r = await engine.api.http.patch<{ page: Page; still_open?: boolean }>(`/api/pages/${encodeURIComponent(id)}`, { visibility: priv ? "private" : "workspace" });
+    engine.pages.upsert(r.page);
+    const message = !priv
+      ? t("Everyone in the workspace can see this page now.")
+      : r.still_open
+        ? t("This page is private now, but its web site, links or shares still work. Turn them off in Share and Publish to the web.")
+        : t("Only you can see this page now.");
+    toast({ id: `vis-${id}`, message });
+  } catch (e) {
+    toast({ tone: "danger", message: errorMessage(e) });
+  }
 }
 
 export async function moveToWorkspace(engine: Engine, id: string, workspaceId: string): Promise<void> {
@@ -83,6 +97,7 @@ export function pageMenu(engine: Engine, id: string, handlers: PageMenuHandlers)
   if (!p || p.id !== id) return [];
   const member = engine.canWrite(p.workspace_id);
   const writable = engine.can(id, "edit");
+  const rehome = canRehome(engine, p);
   const fav = engine.pages.isFavorite(id);
   const personal = engine.workspaceById(p.workspace_id)?.personal ?? false;
   const entries: MenuEntry[] = [
@@ -125,7 +140,7 @@ export function pageMenu(engine: Engine, id: string, handlers: PageMenuHandlers)
   if (parent ? engine.can(parent, "content") : member) entries.push({ label: t("Duplicate"), icon: "copy", run: () => void duplicatePage(engine, id) });
   if (member && engine.can(id, "edit") && !p.row) entries.push({ label: t("Save as template"), icon: "gallery", run: () => void setTemplate(engine, id, true) });
   if (writable && member) {
-    if (!personal) {
+    if (!personal && rehome) {
       const priv = p.visibility === "private";
       entries.push({ label: priv ? t("Share with the workspace") : t("Make private"), icon: priv ? "users" : "lock", run: () => void setVisibility(engine, id, !priv) });
     }
@@ -133,7 +148,7 @@ export function pageMenu(engine: Engine, id: string, handlers: PageMenuHandlers)
       entries.push({ label: t("Move to top level"), icon: "move-up", run: () => void engine.pages.move(id, { parent_id: "", teamspace_id: engine.pages.teamOf(id) }).catch(engine.reportError) });
     }
     const others = (engine.state.get("me")?.workspaces ?? []).filter((w) => w.id !== p.workspace_id && engine.canWrite(w.id));
-    if (others.length) {
+    if (others.length && rehome) {
       entries.push({ kind: "heading", label: t("Move to") });
       for (const w of others) entries.push({ label: w.name, lead: tile(w.name, w.icon, w.image), run: () => void moveToWorkspace(engine, id, w.id) });
     }

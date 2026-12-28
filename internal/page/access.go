@@ -116,7 +116,8 @@ func (s *Service) viewer(ctx context.Context, q store.Querier, p *policy.Princip
 	rows, err := q.QueryContext(ctx, `SELECT page_id, level FROM page_shares
 		WHERE workspace_id = ? AND (expires_at = 0 OR expires_at > ?) AND (
 			(subject_kind = 'user' AND subject_id = ?) OR
-			(subject_kind = 'group' AND subject_id IN (SELECT g.id FROM groups g JOIN group_members gm ON gm.group_id = g.id WHERE g.workspace_id = ? AND gm.user_id = ?)))`,
+			(subject_kind = 'group' AND subject_id IN (SELECT g.id FROM groups g JOIN group_members gm ON gm.group_id = g.id
+				JOIN workspace_members wm ON wm.workspace_id = g.workspace_id AND wm.user_id = gm.user_id WHERE g.workspace_id = ? AND gm.user_id = ?)))`,
 		workspaceID, store.NowMS(), p.UserID, workspaceID, p.UserID)
 	if err != nil {
 		return nil, err
@@ -322,8 +323,12 @@ func (s *Service) Readers(ctx context.Context, m *Meta) (scope string, users []s
 	if len(ids) == 0 {
 		return scope, nil, nil
 	}
-	rows, err := s.st.R.QueryContext(ctx, `SELECT subject_id FROM page_shares WHERE subject_kind = 'user' AND page_id IN (`+strings.Join(marks, ",")+`)
-		UNION SELECT gm.user_id FROM page_shares ps JOIN group_members gm ON gm.group_id = ps.subject_id WHERE ps.subject_kind = 'group' AND ps.page_id IN (`+strings.Join(marks, ",")+`)`, append(ids, ids...)...)
+	now := store.NowMS()
+	args := append(append(append(append([]any{}, ids...), now), ids...), now)
+	rows, err := s.st.R.QueryContext(ctx, `SELECT subject_id FROM page_shares WHERE subject_kind = 'user' AND page_id IN (`+strings.Join(marks, ",")+`) AND (expires_at = 0 OR expires_at > ?)
+		UNION SELECT gm.user_id FROM page_shares ps JOIN group_members gm ON gm.group_id = ps.subject_id
+		JOIN workspace_members wm ON wm.workspace_id = ps.workspace_id AND wm.user_id = gm.user_id
+		WHERE ps.subject_kind = 'group' AND ps.page_id IN (`+strings.Join(marks, ",")+`) AND (ps.expires_at = 0 OR ps.expires_at > ?)`, args...)
 	if err != nil {
 		return "", nil, err
 	}

@@ -311,7 +311,11 @@ func (c *conn) open(id string, schema int) {
 		sb.stale = true
 		c.send(controlFrame(map[string]any{"t": "denied", "id": id, "code": "outdated"}))
 	} else {
-		c.send(controlFrame(map[string]any{"t": "opened", "id": id, "gen": r.gen, "write": write}))
+		c.send(controlFrame(map[string]any{"t": "opened", "id": id, "gen": r.gen, "write": write, "dropped": sb.dropped}))
+		sb.dropped = false
+		if r.unsaved {
+			c.send(r.unsavedFrame())
+		}
 		c.send(r.step1Frame())
 		if snap := r.awarenessSnapshot(); snap != nil {
 			c.send(snap)
@@ -390,6 +394,9 @@ func (c *conn) syncMessage(r *room, payload []byte) {
 	r.mu.Lock()
 	sb := r.subs[c]
 	stale := sb == nil || sb.stale
+	if sb != nil && sb.stale && t != ysync.MsgSyncStep1 && len(body) > 2 {
+		sb.dropped = true
+	}
 	r.mu.Unlock()
 	if stale {
 		return
@@ -416,6 +423,9 @@ func (c *conn) syncMessage(r *room, payload []byte) {
 		}
 		r.mu.Lock()
 		if sb := r.subs[c]; sb == nil || sb.stale {
+			if sb != nil {
+				sb.dropped = true
+			}
 			r.mu.Unlock()
 			return
 		}

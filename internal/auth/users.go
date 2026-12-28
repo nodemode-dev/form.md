@@ -350,6 +350,9 @@ func (s *Service) handleSignup(w http.ResponseWriter, r *http.Request) error {
 	if !ValidPassword(in.Password) {
 		return errPassword
 	}
+	if s.settings.Get("auth.signup") == "domain" {
+		return s.sendSignupConfirm(w, r, email)
+	}
 	var id string
 	err = s.st.Tx(r.Context(), func(tx *sql.Tx) error {
 		id, err = s.createUser(r.Context(), tx, email, name, in.Password, "member", false)

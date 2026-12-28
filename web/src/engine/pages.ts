@@ -1,3 +1,4 @@
+import { ApiError } from "./api";
 import type { Client, MoveTarget, PageChanges } from "./client";
 import { compareKeys, keyBetween } from "./order";
 import type { Favorite, LiveEvent, Page, TagInfo, Teamspace } from "./types";
@@ -15,6 +16,8 @@ interface Edit {
   values: PageChanges;
   inflight: PageChanges | null;
   timer: ReturnType<typeof setTimeout> | undefined;
+  held?: boolean;
+  tries?: number;
 }
 
 export interface TagCount {
@@ -23,6 +26,8 @@ export interface TagCount {
 }
 
 const DEBOUNCE_MS = 350;
+const RETRY_MAX = 60_000;
+const HELD_KEY = "formmd.pageEdits";
 
 const slot = (workspaceId: string, parentId: string) => `${workspaceId}:${parentId}`;
 const home = (p: Page) => slot(p.workspace_id, p.detached ? "" : p.parent_id);
@@ -452,6 +457,7 @@ export class PageStore {
       this.edits.set(id, e);
     }
     Object.assign(e.values, changes);
+    if (e.held) this.remember(id);
     this.put({ ...p, ...changes } as Page);
     clearTimeout(e.timer);
     if (debounce) e.timer = setTimeout(() => void this.flush(id), DEBOUNCE_MS);
@@ -467,13 +473,30 @@ export class PageStore {
     e.inflight = body;
     e.values = {};
     try {
-      const r = await this.api.pages.update(id, body);
+      const page = await this.send(id, body);
+      if (this.edits.get(id) !== e) return;
       e.inflight = null;
+      e.tries = 0;
+      this.release(id, e);
       if (Object.keys(e.values).length === 0 && !e.timer) this.edits.delete(id);
-      this.upsert(r.page);
+      if (this.pages.has(id) || (!page.row && this.loadedWs.has(page.workspace_id))) this.upsert(page);
       if (Object.keys(e.values).length > 0 && !e.timer) void this.flush(id);
     } catch (err) {
-      this.edits.delete(id);
+      if (this.edits.get(id) !== e) return;
+      e.inflight = null;
+      if (err instanceof ApiError && (err.status === 0 || err.status >= 500)) {
+        e.values = { ...body, ...e.values };
+        e.held = true;
+        this.remember(id);
+        e.tries = (e.tries ?? 0) + 1;
+        clearTimeout(e.timer);
+        e.timer = setTimeout(() => void this.flush(id), Math.min(RETRY_MAX, 1000 * 2 ** e.tries));
+        if (e.tries === 1) this.onError(err);
+        return;
+      }
+      this.release(id, e);
+      if (Object.keys(e.values).length === 0) this.edits.delete(id);
+      else if (!e.timer) void this.flush(id);
       this.onError(err);
       try {
         const fresh = await this.api.pages.get(id);
@@ -482,6 +505,68 @@ export class PageStore {
         return;
       }
     }
+  }
+
+  private async send(id: string, body: PageChanges): Promise<Page> {
+    try {
+      return (await this.api.pages.update(id, body)).page;
+    } catch (e) {
+      const parts = Object.entries(body);
+      if (!(e instanceof ApiError && e.status === 400) || parts.length < 2) throw e;
+      let page: Page | undefined;
+      let refused: unknown = e;
+      for (const [k, v] of parts) {
+        try {
+          page = (await this.api.pages.update(id, { [k]: v })).page;
+        } catch (x) {
+          if (x instanceof ApiError && (x.status === 0 || x.status >= 500)) throw x;
+          refused = x;
+        }
+      }
+      if (!page) throw refused;
+      this.onError(refused);
+      return page;
+    }
+  }
+
+  private owner = "";
+
+  setOwner(userId: string): void {
+    if (userId === this.owner) return;
+    this.owner = userId;
+    for (const e of this.edits.values()) clearTimeout(e.timer);
+    this.edits.clear();
+    for (const [id, values] of Object.entries(this.heldEdits())) this.edits.set(id, { values, inflight: null, timer: undefined, held: true });
+  }
+
+  private heldEdits(): Record<string, PageChanges> {
+    if (!this.owner) return {};
+    try {
+      const v = JSON.parse(localStorage.getItem(`${HELD_KEY}:${this.owner}`) ?? "{}") as unknown;
+      return v && typeof v === "object" ? (v as Record<string, PageChanges>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private remember(id: string): void {
+    if (!this.owner) return;
+    const e = this.edits.get(id);
+    const all = this.heldEdits();
+    if (e?.held) all[id] = { ...e.inflight, ...e.values };
+    else delete all[id];
+    try {
+      if (Object.keys(all).length) localStorage.setItem(`${HELD_KEY}:${this.owner}`, JSON.stringify(all));
+      else localStorage.removeItem(`${HELD_KEY}:${this.owner}`);
+    } catch {
+      return;
+    }
+  }
+
+  private release(id: string, e: Edit): void {
+    if (!e.held) return;
+    e.held = false;
+    this.remember(id);
   }
 
   pendingEdits(): boolean {

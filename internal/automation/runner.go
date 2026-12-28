@@ -166,6 +166,9 @@ func (s *Service) fire(ctx context.Context, a *Automation, rowID, actorID, actor
 	if env.ActorID == "" {
 		env.ActorID, env.ActorName = a.CreatedBy, p.Name
 	}
+	if cause == "schedule" {
+		env.Zone = a.Trigger.TZ
+	}
 	o := s.execute(ctx, env, a.Actions)
 	s.record(ctx, a, rowID, o.status(), o.detail())
 	return o

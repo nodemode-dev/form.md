@@ -1,0 +1,3 @@
+{
+  "{count} item is missing from the export. See {file} in the zip.|{count} items are missing from the export. See {file} in the zip.": "Il manque {count} élément dans l’exportation. Voir {file} dans le zip.|Il manque {count} éléments dans l’exportation. Voir {file} dans le zip."
+}
