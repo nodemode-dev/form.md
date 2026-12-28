@@ -7,6 +7,7 @@ import { copyText } from "../../ui/form";
 import { toast } from "../../ui/toast";
 import type { Extension } from "../registry";
 import { type BlockKind, duplicateBlock, markCommand, moveBlock, toggleCheck, turnInto } from "./commands";
+import { openBibliography, openCitation } from "./cite";
 import { commentUI } from "./comments";
 import { EditorHost } from "./editor";
 import { MarkdownWriter } from "./markdown";
@@ -45,6 +46,8 @@ function prefetchOnHover(engine: Engine): void {
 function setup(engine: Engine): void {
   const { commands, keymap } = engine;
   prefetchOnHover(engine);
+  const later = setTimeout(() => void import("./cite-commands").then((m) => teardown.push(...m.citeCommands(engine, editorHost, openCitation, openBibliography)), engine.reportError), 1200);
+  teardown.push(() => clearTimeout(later));
   const focused = () => {
     const v = host?.view();
     return !!v && v.hasFocus();

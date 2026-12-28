@@ -66,7 +66,7 @@ A VM rather than a container platform that scales to zero or to many: the store 
 
 6. In Instance settings, General, set **Public address** to the `https://` address and give the instance a name. Links in mail, invitations and sign-in callbacks use the public address.
 
-7. Turn on two-factor sign-in for your account (Account settings), then invite the team from Workspace settings. Registration stays **By invitation only** unless you change it in Instance settings, Sign-in; **Email domain allowed** lets anyone with an address at your company's domain create an account.
+7. Turn on two-factor sign-in for your account (Account settings), then invite the team from Workspace settings. Registration stays **By invitation only** unless you change it in Instance settings, Sign-in; **Email domain allowed** lets anyone who can read mail at your company's domain create an account: the server mails a link to the address and makes the account only once it is opened. This needs mail and **Public address** set up; without them, invite people or use single sign-on.
 
 8. Set up mail so invitations and unread notifications are delivered ([[Mail]]).
 

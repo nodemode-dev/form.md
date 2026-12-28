@@ -177,15 +177,21 @@ func unitOf(s string) (string, error) {
 	return "", fmt.Errorf("%q is not a unit; use years, quarters, months, weeks, days, hours or minutes", s)
 }
 
+// AddMonths stays in the month it lands in: 31 January plus one is the last day of February.
+func AddMonths(t time.Time, n int) time.Time {
+	last := time.Date(t.Year(), t.Month()+time.Month(n)+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	return t.AddDate(0, n, min(t.Day(), last)-t.Day())
+}
+
 func addUnits(t time.Time, n float64, unit string) time.Time {
 	i := int(n)
 	switch unit {
 	case "year":
-		return t.AddDate(i, 0, 0)
+		return AddMonths(t, 12*i)
 	case "quarter":
-		return t.AddDate(0, 3*i, 0)
+		return AddMonths(t, 3*i)
 	case "month":
-		return t.AddDate(0, i, 0)
+		return AddMonths(t, i)
 	case "week":
 		return t.AddDate(0, 0, 7*i)
 	case "day":
@@ -201,28 +207,34 @@ func addUnits(t time.Time, n float64, unit string) time.Time {
 }
 
 func monthsBetween(a, b time.Time) int {
+	if a.Before(b) {
+		return -monthsBetween(b, a)
+	}
 	m := (a.Year()-b.Year())*12 + int(a.Month()) - int(b.Month())
-	if m > 0 && a.AddDate(0, -m, 0).Before(b) {
+	if m > 0 && AddMonths(b, m).After(a) {
 		m--
-	} else if m < 0 && a.AddDate(0, -m, 0).After(b) {
-		m++
 	}
 	return m
+}
+
+// wall keeps what the clock shows and drops the zone, so that every day has 24 hours.
+func wall(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
 }
 
 func between(a, b time.Time, unit string) float64 {
 	d := a.Sub(b)
 	switch unit {
 	case "year":
-		return float64(monthsBetween(a, b) / 12)
+		return float64(monthsBetween(wall(a), wall(b)) / 12)
 	case "quarter":
-		return float64(monthsBetween(a, b) / 3)
+		return float64(monthsBetween(wall(a), wall(b)) / 3)
 	case "month":
-		return float64(monthsBetween(a, b))
+		return float64(monthsBetween(wall(a), wall(b)))
 	case "week":
-		return math.Trunc(d.Hours() / (24 * 7))
+		return math.Trunc(wall(a).Sub(wall(b)).Hours() / (24 * 7))
 	case "day":
-		return math.Trunc(d.Hours() / 24)
+		return math.Trunc(wall(a).Sub(wall(b)).Hours() / 24)
 	case "hour":
 		return math.Trunc(d.Hours())
 	case "minute":

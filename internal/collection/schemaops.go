@@ -61,9 +61,12 @@ func removeProp(schema Schema, id string) Schema {
 	return out
 }
 
+var errTarget = badSchema("a relation must point to a database in this workspace")
+
 type schemaTx struct {
 	s       *Service
 	ctx     context.Context
+	p       *policy.Principal
 	tx      *sql.Tx
 	ws      string
 	self    string
@@ -78,7 +81,7 @@ func (st *schemaTx) get(id string) (Schema, error) {
 	}
 	var ws string
 	if err := st.tx.QueryRowContext(st.ctx, "SELECT workspace_id FROM collections WHERE page_id = ?", id).Scan(&ws); err != nil || ws != st.ws {
-		return nil, badSchema("a relation must point to a database in this workspace")
+		return nil, errTarget
 	}
 	sc, err := st.s.loadSchema(st.ctx, st.tx, id)
 	if err != nil {
@@ -93,7 +96,26 @@ func (st *schemaTx) set(id string, sc Schema) {
 	st.dirty[id] = true
 }
 
+func (st *schemaTx) mayLink(id string) error {
+	if id != st.self && st.s.pages.CanRead(st.ctx, st.p, id) != nil {
+		return errTarget
+	}
+	_, err := st.get(id)
+	return err
+}
+
+func (st *schemaTx) mayChange(id string) bool {
+	if id == st.self {
+		return true
+	}
+	_, err := st.s.pages.CanEdit(st.ctx, st.p, id)
+	return err == nil
+}
+
 func (st *schemaTx) addPair(p *Property, name string) error {
+	if !st.mayChange(p.Collection) {
+		return errTarget
+	}
 	target, err := st.get(p.Collection)
 	if err != nil {
 		return err
@@ -127,7 +149,7 @@ func (st *schemaTx) dropPair(p *Property) {
 		return
 	}
 	target, err := st.get(p.Collection)
-	if err == nil {
+	if err == nil && st.mayChange(p.Collection) {
 		st.set(p.Collection, removeProp(target, p.Pair))
 	}
 	p.Pair = ""
@@ -150,7 +172,7 @@ func (s *Service) UpdateSchema(ctx context.Context, p *policy.Principal, collect
 	var result Schema
 	var touchedCols []string
 	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
-		st := &schemaTx{s: s, ctx: ctx, tx: tx, ws: m.WorkspaceID, self: collectionID, schemas: map[string]Schema{}, dirty: map[string]bool{}, rows: map[string]bool{}}
+		st := &schemaTx{s: s, ctx: ctx, p: p, tx: tx, ws: m.WorkspaceID, self: collectionID, schemas: map[string]Schema{}, dirty: map[string]bool{}, rows: map[string]bool{}}
 		schema, err := s.loadSchema(ctx, tx, collectionID)
 		if err != nil {
 			return err
@@ -183,10 +205,8 @@ func (s *Service) UpdateSchema(ctx context.Context, p *policy.Principal, collect
 					if np.Collection == "" || np.Collection == "self" {
 						np.Collection = collectionID
 					}
-					if np.Collection != collectionID {
-						if _, err := st.get(np.Collection); err != nil {
-							return err
-						}
+					if err := st.mayLink(np.Collection); err != nil {
+						return err
 					}
 					np.Pair = ""
 				}
@@ -234,8 +254,8 @@ func (s *Service) UpdateSchema(ctx context.Context, p *policy.Principal, collect
 					if next.Collection == "" || next.Collection == "self" {
 						next.Collection = collectionID
 					}
-					if next.Collection != collectionID {
-						if _, err := st.get(next.Collection); err != nil {
+					if cur.Type != TRelation || cur.Collection != next.Collection {
+						if err := st.mayLink(next.Collection); err != nil {
 							return err
 						}
 					}

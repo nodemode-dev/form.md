@@ -71,6 +71,8 @@ type Service struct {
 	mu    sync.Mutex
 	hosts map[string]string
 	fresh time.Time
+
+	embedded sync.Map
 }
 
 func New(st *store.Store, gate *policy.Gate, pages *page.Service, docs *doc.Service, cols *collection.Service, fs *files.Service, a *auth.Service, set *settings.Service, al *audit.Log, log *slog.Logger) *Service {
@@ -297,7 +299,7 @@ func (s *Service) Publish(ctx context.Context, p *policy.Principal, pageID strin
 	if in.Image != nil && v.Image != "" && v.Image != base.Image {
 		var n int
 		fid, ok := strings.CutPrefix(v.Image, "f:")
-		if !ok || s.st.R.QueryRowContext(ctx, "SELECT COUNT(*) FROM files WHERE id = ? AND workspace_id = ? AND mime LIKE 'image/%'", fid, ws).Scan(&n) != nil || n == 0 {
+		if !ok || s.st.R.QueryRowContext(ctx, "SELECT COUNT(*) FROM files WHERE id = ? AND workspace_id = ? AND mime LIKE 'image/%'", fid, ws).Scan(&n) != nil || n == 0 || !s.files.MayOpen(ctx, p, v.Image) {
 			return nil, httpx.Fail(http.StatusBadRequest, "bad_image", "the preview image must be a picture in this workspace")
 		}
 	}

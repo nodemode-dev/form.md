@@ -31,6 +31,25 @@ type Env struct {
 	RunAs        *policy.Principal
 	Base         string
 	Trigger      string
+	Zone         string
+}
+
+func (s *Service) zoneOf(ctx context.Context, env Env) string {
+	if env.Zone != "" || s.Store == nil {
+		return env.Zone
+	}
+	var tz string
+	_ = s.Store.R.QueryRowContext(ctx, "SELECT time_zone FROM users WHERE id = ?", env.ActorID).Scan(&tz)
+	return tz
+}
+
+func (env Env) now() time.Time {
+	if env.Zone != "" {
+		if loc, err := time.LoadLocation(env.Zone); err == nil {
+			return time.Now().In(loc)
+		}
+	}
+	return time.Now()
 }
 
 type Outcome struct {
@@ -73,7 +92,7 @@ func (s *Service) render(tpl string, env Env, row *collection.RowView) string {
 	if !strings.Contains(tpl, "{{") {
 		return tpl
 	}
-	now := time.Now().UTC()
+	now := env.now()
 	return placeholder.ReplaceAllStringFunc(tpl, func(m string) string {
 		key := strings.ToLower(strings.TrimSpace(placeholder.FindStringSubmatch(m)[1]))
 		switch key {
@@ -95,7 +114,7 @@ func (s *Service) render(tpl string, env Env, row *collection.RowView) string {
 		case "date", "today":
 			return now.Format("2006-01-02")
 		case "now", "time":
-			return now.Format("Jan 2, 2006 15:04 UTC")
+			return now.Format("Jan 2, 2006 15:04 MST")
 		case "automation", "button":
 			return env.Name
 		}
@@ -171,7 +190,7 @@ func mustJSON(v any) json.RawMessage {
 func (s *Service) values(env Env, schema collection.Schema, in map[string]json.RawMessage, trigger, current *collection.RowView) (map[string]json.RawMessage, *string) {
 	out := map[string]json.RawMessage{}
 	var title *string
-	now := time.Now().UTC()
+	now := env.now()
 	for id, raw := range in {
 		p := schema.ByID(id)
 		if p == nil {
@@ -266,6 +285,7 @@ func (s *Service) people(ctx context.Context, env Env, tokens []string, row *col
 
 func (s *Service) execute(ctx context.Context, env Env, actions []Action) Outcome {
 	var o Outcome
+	env.Zone = s.zoneOf(ctx, env)
 	var trigger *collection.RowView
 	if env.RowID != "" {
 		if r, err := s.Cols.ReadRow(ctx, env.RunAs, env.RowID); err == nil {

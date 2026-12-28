@@ -25,6 +25,8 @@ type treeImporter struct {
 	roots   []*Node
 	assets  map[string]*Asset
 	kids    map[*Node][]childAt
+
+	rowColumns map[*Node]map[string]bool
 }
 
 type childAt struct {
@@ -53,7 +55,7 @@ func docExt(e string) bool {
 }
 
 func importTree(v *vfs, b *Bundle, pageZip bool) {
-	t := &treeImporter{v: v, b: b, pageZip: pageZip, docs: map[string]*Node{}, owners: map[string]*Node{}, tables: map[*Node]string{}, assets: map[string]*Asset{}, kids: map[*Node][]childAt{}}
+	t := &treeImporter{v: v, b: b, pageZip: pageZip, docs: map[string]*Node{}, owners: map[string]*Node{}, tables: map[*Node]string{}, assets: map[string]*Asset{}, kids: map[*Node][]childAt{}, rowColumns: map[*Node]map[string]bool{}}
 	files := v.sorted()
 	csvs := map[string]*vfile{}
 	for _, f := range files {
@@ -177,6 +179,13 @@ func (t *treeImporter) fillTable(n *Node, p string) {
 	}
 	n.Table.Headers, n.Table.Rows = headers, rows
 	n.Table.Bodies = make([]*Node, len(rows))
+	columns := map[string]bool{}
+	for _, h := range headers {
+		columns[strings.ToLower(strings.TrimSpace(h))] = true
+	}
+	for _, c := range t.kids[n] {
+		t.rowColumns[c.node] = columns
+	}
 	pending := map[string][]int{}
 	for i, r := range rows {
 		if len(r) > 0 {
@@ -327,13 +336,28 @@ func frontMatter(s string) (string, string) {
 	head := s[4 : 4+end]
 	rest := strings.TrimLeft(s[4+end+4:], "\n")
 	title := ""
+	named := false
 	for _, line := range strings.Split(head, "\n") {
 		if v, ok := strings.CutPrefix(line, "title:"); ok {
 			title = strings.Trim(strings.TrimSpace(v), `"'`)
 		}
+		switch {
+		case matterKey.MatchString(line):
+			named = true
+		case !matterOther.MatchString(line):
+			return s, ""
+		}
+	}
+	if !named {
+		return s, ""
 	}
 	return rest, title
 }
+
+var (
+	matterKey   = regexp.MustCompile(`^[^\s#:\[*>-][^:]*:(\s.*)?$`)
+	matterOther = regexp.MustCompile(`^(\s*$|\s+\S|\s*#|-(\s|$))`)
+)
 
 func leadingH1(s string) (string, string, bool) {
 	trimmed := strings.TrimLeft(s, "\n ")
@@ -402,7 +426,7 @@ func (t *treeImporter) dropPageProps(src string, n *Node) string {
 			continue
 		}
 		k, _, ok := strings.Cut(l, ": ")
-		if !ok || len(k) > 80 || strings.HasPrefix(k, "#") || strings.HasPrefix(k, "-") || strings.HasPrefix(k, ">") {
+		if !ok || !t.rowColumns[n][strings.ToLower(strings.TrimSpace(k))] {
 			break
 		}
 		dropped++

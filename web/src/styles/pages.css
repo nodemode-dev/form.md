@@ -868,6 +868,7 @@
 :root[data-route="page"] .view--page,
 :root[data-route="library"] .view--library,
 :root[data-route="trash"] .view--trash,
+:root[data-route="translations"] .view--translations,
 :root[data-route="inbox"] .view--inbox {
   display: block;
 }

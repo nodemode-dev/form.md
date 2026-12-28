@@ -295,6 +295,8 @@ func (w *mdWriter) block(el *crdt.YXmlElement) []string {
 		tex := attrString(el, "tex")
 		w.addText(tex)
 		return append(append([]string{"$$"}, strings.Split(tex, "\n")...), "$$")
+	case "bibliography":
+		return w.bibliography(el)
 	case "database":
 		id := attrString(el, "collection")
 		if id == "" {
@@ -465,6 +467,8 @@ func (w *mdWriter) inline(el *crdt.YXmlElement, inTable bool) string {
 				w.addText(" ")
 			case "mention":
 				runs = append(runs, w.mention(x)...)
+			case "citation":
+				runs = append(runs, w.citation(x)...)
 			case "math_inline":
 				tex := attrString(x, "tex")
 				w.addText(tex)

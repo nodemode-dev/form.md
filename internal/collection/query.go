@@ -1,15 +1,18 @@
 package collection
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math"
+	"net/http"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/nodemode-ai/form.md/internal/collection/formula"
+	"github.com/nodemode-ai/form.md/internal/policy"
 )
 
 type Filter struct {
@@ -256,6 +259,11 @@ type filterVal struct {
 	isNum    bool
 }
 
+// blank is a filter the person has not finished yet; it lets every row through.
+func (fv filterVal) blank() bool {
+	return !fv.isNum && !fv.B && fv.S == "" && strings.Join(fv.List, "") == "" && fv.Date == "" && fv.Relative == "" && fv.Within == ""
+}
+
 func decodeFilterVal(raw json.RawMessage) filterVal {
 	var fv filterVal
 	if isNull(raw) {
@@ -301,13 +309,41 @@ func dayStart(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 }
 
-func weekStart(t time.Time, monday bool) time.Time {
+func weekStart(t time.Time, first int) time.Time {
 	d := dayStart(t)
-	wd := int(d.Weekday())
-	if monday {
-		wd = (wd + 6) % 7
+	return d.AddDate(0, 0, -((int(d.Weekday()) - first + 7) % 7))
+}
+
+type weekKey struct{}
+
+// WeekStart passes on the first day of the week the person's window shows, 0 for Sunday to 6 for Saturday.
+func WeekStart(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie("formmd_week"); err == nil && len(c.Value) == 1 && c.Value >= "0" && c.Value <= "6" {
+			r = r.WithContext(context.WithValue(r.Context(), weekKey{}, int(c.Value[0]-'0')))
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Service) firstDay(ctx context.Context, p *policy.Principal) int {
+	if p == nil || p.UserID == "" {
+		return 1
 	}
-	return d.AddDate(0, 0, -wd)
+	var ws string
+	_ = s.st.R.QueryRowContext(ctx, "SELECT week_start FROM users WHERE id = ?", p.UserID).Scan(&ws)
+	switch ws {
+	case "sunday":
+		return 0
+	case "monday":
+		return 1
+	case "saturday":
+		return 6
+	}
+	if n, ok := ctx.Value(weekKey{}).(int); ok {
+		return n
+	}
+	return 1
 }
 
 func (ev *evaluator) relativeDay(name string) (time.Time, bool) {
@@ -324,15 +360,20 @@ func (ev *evaluator) relativeDay(name string) (time.Time, bool) {
 	case "one_week_from_now":
 		return today.AddDate(0, 0, 7), true
 	case "one_month_ago":
-		return today.AddDate(0, -1, 0), true
+		return formula.AddMonths(today, -1), true
 	case "one_month_from_now":
-		return today.AddDate(0, 1, 0), true
+		return formula.AddMonths(today, 1), true
 	}
 	return time.Time{}, false
 }
 
 func (ev *evaluator) within(name string) (time.Time, time.Time, bool) {
-	return withinSpan(name, dayStart(ev.now.In(ev.loc)), func() bool { return ev.s.mondayFirst(ev.ctx, ev.p) })
+	today := dayStart(ev.now.In(ev.loc))
+	if name == "this_week" {
+		s := weekStart(today, ev.s.firstDay(ev.ctx, ev.p))
+		return s, s.AddDate(0, 0, 7), true
+	}
+	return withinSpan(name, today, func() bool { return true })
 }
 
 func withinSpan(name string, today time.Time, monday func() bool) (time.Time, time.Time, bool) {
@@ -349,15 +390,19 @@ func withinSpan(name string, today time.Time, monday func() bool) (time.Time, ti
 	case "next_week":
 		return today, today.AddDate(0, 0, 8), true
 	case "past_month":
-		return today.AddDate(0, -1, 0), end, true
+		return formula.AddMonths(today, -1), end, true
 	case "next_month":
-		return today, today.AddDate(0, 1, 1), true
+		return today, formula.AddMonths(today, 1).AddDate(0, 0, 1), true
 	case "past_year":
-		return today.AddDate(-1, 0, 0), end, true
+		return formula.AddMonths(today, -12), end, true
 	case "next_year":
-		return today, today.AddDate(1, 0, 1), true
+		return today, formula.AddMonths(today, 12).AddDate(0, 0, 1), true
 	case "this_week":
-		s := weekStart(today, monday())
+		first := 0
+		if monday() {
+			first = 1
+		}
+		s := weekStart(today, first)
 		return s, s.AddDate(0, 0, 7), true
 	case "this_month":
 		s := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, today.Location())
@@ -402,6 +447,9 @@ func (ev *evaluator) matchOne(sn *snap, r *Row, f *Filter) bool {
 			return v.Truthy()
 		}
 		return !v.IsEmpty()
+	}
+	if (p.Type == TFormula || p.Type == TRollup) && v.IsEmpty() && !fv.blank() {
+		return f.Cond == "ne" || f.Cond == "is_not" || f.Cond == "not_contains" || f.Cond == "none"
 	}
 	switch filterKind(p, v) {
 	case "text":
@@ -771,15 +819,12 @@ func (ev *evaluator) groupKeys(sn *snap, r *Row, g *Grouping) []groupKey {
 			return []groupKey{{key: s.Format("2006-01"), label: s.Format("January 2006"), rank: float64(s.Unix())}}
 		case "weekday":
 			wd := int(t.Weekday())
-			rank := wd
-			if ev.s.mondayFirst(ev.ctx, ev.p) {
-				rank = (wd + 6) % 7
-			}
+			rank := (wd - ev.s.firstDay(ev.ctx, ev.p) + 7) % 7
 			return []groupKey{{key: "d" + strconv.Itoa(wd), label: t.Weekday().String(), rank: float64(rank)}}
 		case "hour":
 			return []groupKey{{key: fmt.Sprintf("h%02d", t.Hour()), label: fmt.Sprintf("%02d:00", t.Hour()), rank: float64(t.Hour())}}
 		case "week":
-			s := weekStart(t, ev.s.mondayFirst(ev.ctx, ev.p))
+			s := weekStart(t, ev.s.firstDay(ev.ctx, ev.p))
 			return []groupKey{{key: s.Format("2006-01-02") + "w", label: "Week of " + s.Format("Jan 2, 2006"), rank: float64(s.Unix())}}
 		case "relative":
 			today := dayStart(ev.now.In(ev.loc))

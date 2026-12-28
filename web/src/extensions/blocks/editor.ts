@@ -21,6 +21,7 @@ import { commentsPlugin } from "./comments";
 import { suggestKey, suggestPlugin, suggestUI } from "./suggest";
 import { linksPlugin, offerLinkChoice } from "./links";
 import { mathKeys } from "./math";
+import { citeKeys } from "./cite";
 import { rulesPlugin } from "./rules";
 import { triggerPlugin } from "./triggers";
 import { aiPlugins } from "./ai";
@@ -280,8 +281,10 @@ export class EditorHost implements EditorCtx {
     this.unsub = next.on((what) => {
       if (this.session !== next) return;
       if (what === "ready" || what === "reset") this.bind(next);
-      else if (what === "write") this.ed?.setProps({});
-      else if (what === "denied") this.deny(next);
+      else if (what === "write") {
+        this.ed?.setProps({});
+        for (const fn of this.modeListeners) fn(this.editMode());
+      } else if (what === "denied") this.deny(next);
     });
     if (next.phase === "ready") this.bind(next);
     else if (next.phase === "denied") this.deny(next);
@@ -332,6 +335,7 @@ export class EditorHost implements EditorCtx {
       triggerPlugin(this),
       rulesPlugin(),
       mathKeys(),
+      citeKeys(),
       ...aiPlugins(this),
       ...keysPlugin(this),
       idsPlugin(),

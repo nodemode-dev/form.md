@@ -176,7 +176,7 @@ export function createClient(f: FetchFn) {
         get<{ setup_required: boolean; signup: "open" | "invite"; sso: { id: string; name: string }[]; instance_name: string }>("/api/auth/policy"),
       setup: (name: string, email: string, password: string) => post<Me>("/api/setup", { name, email, password }),
       login: (email: string, password: string, code = "", recovery = "") => post<Me>("/api/auth/login", { email, password, code, recovery }),
-      signup: (name: string, email: string, password: string) => post<Me>("/api/auth/signup", { name, email, password }),
+      signup: (name: string, email: string, password: string) => post<Me | { confirm: true }>("/api/auth/signup", { name, email, password }),
       logout: () => post<void>("/api/auth/logout"),
       invite: (token: string) => get<InviteInfo>(`/api/invites/${enc(token)}`),
       acceptInvite: (token: string, body: { name?: string; email?: string; password?: string; code?: string; recovery?: string }) =>
@@ -267,6 +267,11 @@ export function createClient(f: FetchFn) {
       get: (id: string) => get<{ version: PageVersion; state: string }>(`/api/versions/${enc(id)}`),
       save: (pageId: string, beforeRestore = false) => post<{ id: string }>(`/api/pages/${enc(pageId)}/versions${beforeRestore ? "?kind=restore" : ""}`),
       restored: (id: string) => post<void>(`/api/versions/${enc(id)}/restored`),
+      keepOffline: (pageId: string, state: Uint8Array) => {
+        const form = new FormData();
+        form.append("state", new Blob([state as BlobPart]), "state");
+        return upload<{ id: string }>(f, `/api/pages/${enc(pageId)}/offline-copy`, form);
+      },
     },
     webhooks: {
       list: (workspaceId: string) => get<{ webhooks: Webhook[] }>(`/api/workspaces/${enc(workspaceId)}/webhooks`),

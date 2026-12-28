@@ -14,6 +14,8 @@ export function routeTitle(engine: Engine, r: Route): string {
       return t("Trash");
     case "inbox":
       return t("Inbox");
+    case "translations":
+      return t("Translations");
     default:
       return engine.workspace()?.name ?? "";
   }

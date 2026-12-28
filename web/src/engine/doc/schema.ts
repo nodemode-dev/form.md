@@ -153,6 +153,41 @@ const mediaParse = (kind: string) => ({
   },
 });
 
+export interface RichRun {
+  t: string;
+  i?: boolean;
+  b?: boolean;
+  u?: boolean;
+  c?: boolean;
+  v?: string;
+}
+
+export interface BibEntry {
+  id: string;
+  text: string;
+  rich?: RichRun[];
+}
+
+export function readList<T>(raw: unknown): T[] {
+  try {
+    const v: unknown = JSON.parse(String(raw || "[]"));
+    return Array.isArray(v) ? (v.filter((x) => x && typeof x === "object") as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function richSpec(runs: RichRun[] | undefined, text: string): DOMOutputSpec[] {
+  if (!runs?.length) return [["span", text]];
+  return runs.map((r) => {
+    let out: DOMOutputSpec = ["span", r.c ? { class: "cite-caps" } : {}, String(r.t ?? "")];
+    if (r.v === "sup" || r.v === "sub") out = [r.v, out];
+    if (r.u) out = ["u", out];
+    if (r.b) out = ["b", out];
+    return r.i ? ["i", out] : out;
+  });
+}
+
 const nodes: Record<string, NodeSpec> = {
   doc: { content: "block+" },
   paragraph: {
@@ -517,6 +552,24 @@ const nodes: Record<string, NodeSpec> = {
     parseDOM: [{ tag: "div.math-block[data-tex]", getAttrs: (d) => ({ id: (d as HTMLElement).dataset.block ?? null, tex: (d as HTMLElement).dataset.tex ?? "", html: "" }) }],
     toDOM: (n) => ["div", { class: "math-block", ...blockAttr(n), "data-tex": String(n.attrs.tex), contenteditable: "false" }],
   },
+  bibliography: {
+    group: "block",
+    atom: true,
+    selectable: true,
+    draggable: true,
+    attrs: { ...withId, style: { default: "" }, locale: { default: "" }, entries: { default: "[]" } },
+    parseDOM: [
+      {
+        tag: "div.bibliography[data-entries]",
+        getAttrs: (dom: HTMLElement) => ({ style: dom.dataset.style ?? "", locale: dom.dataset.locale ?? "", entries: dom.dataset.entries || "[]" }),
+      },
+    ],
+    toDOM: (n) => [
+      "div",
+      { class: "bibliography", ...blockAttr(n), "data-style": String(n.attrs.style), "data-locale": String(n.attrs.locale), "data-entries": String(n.attrs.entries), contenteditable: "false" },
+      ...readList<BibEntry>(n.attrs.entries).map((e): DOMOutputSpec => ["p", { class: "bibliography__entry" }, ...richSpec(e.rich, String(e.text ?? ""))]),
+    ],
+  },
   breadcrumb: {
     group: "block",
     atom: true,
@@ -572,6 +625,33 @@ const nodes: Record<string, NodeSpec> = {
     attrs: { tex: { default: "" }, html: { default: "" } },
     parseDOM: [{ tag: "span.math-inline[data-tex]", getAttrs: (d) => ({ tex: (d as HTMLElement).dataset.tex ?? "", html: "" }) }],
     toDOM: (n) => ["span", { class: "math-inline", "data-tex": String(n.attrs.tex), contenteditable: "false" }, String(n.attrs.tex)],
+  },
+  citation: {
+    inline: true,
+    group: "inline",
+    atom: true,
+    selectable: true,
+    attrs: { items: { default: "[]" }, text: { default: "" }, rich: { default: "" }, style: { default: "" }, locale: { default: "" }, stale: { default: false } },
+    parseDOM: [
+      {
+        tag: "span.citation[data-items]",
+        getAttrs: (dom: HTMLElement) => ({
+          items: dom.dataset.items || "[]",
+          text: dom.dataset.text ?? dom.textContent ?? "",
+          rich: dom.dataset.rich ?? "",
+          style: dom.dataset.style ?? "",
+          locale: dom.dataset.locale ?? "",
+          stale: dom.dataset.stale === "true",
+        }),
+      },
+    ],
+    toDOM: (n) => {
+      const text = String(n.attrs.text ?? "");
+      const a: Attrs = { class: "citation", "data-items": String(n.attrs.items), "data-text": text, "data-style": String(n.attrs.style), "data-locale": String(n.attrs.locale), contenteditable: "false" };
+      if (n.attrs.rich) a["data-rich"] = String(n.attrs.rich);
+      if (n.attrs.stale) a["data-stale"] = "true";
+      return ["span", a, ...richSpec(n.attrs.rich ? readList<RichRun>(n.attrs.rich) : undefined, text)];
+    },
   },
   mention: {
     inline: true,

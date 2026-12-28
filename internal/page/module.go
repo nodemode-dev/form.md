@@ -127,6 +127,13 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 		if err != nil {
 			return err
 		}
+		if in.Visibility != nil && *in.Visibility == "private" {
+			open, err := s.stillOpen(r.Context(), m.ID, p.UserID)
+			if err != nil {
+				return err
+			}
+			return ok(w, map[string]any{"page": m, "still_open": open})
+		}
 		return ok(w, map[string]any{"page": m})
 	})
 	route("POST /api/pages/{id}/move", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {

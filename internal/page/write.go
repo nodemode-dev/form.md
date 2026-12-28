@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -158,7 +160,7 @@ func (s *Service) Create(ctx context.Context, p *policy.Principal, in CreateInpu
 			return err
 		}
 		for _, fn := range s.creators {
-			if err := fn(ctx, tx, id, workspaceID, kind, in.Extra); err != nil {
+			if err := fn(ctx, tx, p, id, workspaceID, kind, in.Extra); err != nil {
 				return err
 			}
 		}
@@ -217,7 +219,7 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, id string, in
 		if !icon.Valid(v) {
 			return nil, httpx.Fail(http.StatusBadRequest, "bad_icon", "an icon is a name from the icon set or an uploaded image")
 		}
-		if err := s.fileInWorkspace(ctx, s.st.R, v, m.WorkspaceID); err != nil {
+		if err := s.fileInWorkspace(ctx, s.st.R, p, v, m.Icon, m.WorkspaceID); err != nil {
 			return nil, err
 		}
 		sets, args = append(sets, "icon = ?"), append(args, v)
@@ -228,7 +230,7 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, id string, in
 		if !validCover(v) {
 			return nil, httpx.Fail(http.StatusBadRequest, "bad_cover", "a cover is one of the gradients or an uploaded image")
 		}
-		if err := s.fileInWorkspace(ctx, s.st.R, v, m.WorkspaceID); err != nil {
+		if err := s.fileInWorkspace(ctx, s.st.R, p, v, m.Cover, m.WorkspaceID); err != nil {
 			return nil, err
 		}
 		sets, args = append(sets, "cover = ?"), append(args, v)
@@ -274,7 +276,13 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, id string, in
 			if v == "private" && a.ws.Personal {
 				return nil, httpx.Fail(http.StatusConflict, "personal_space", "everything in a personal space is already private")
 			}
-			sets, args = append(sets, "visibility = ?", "owner_id = ?"), append(args, v, p.UserID)
+			if !mayRehome(a, m, p) {
+				return nil, httpx.ErrForbidden
+			}
+			sets, args = append(sets, "visibility = ?"), append(args, v)
+			if v == "private" {
+				sets, args = append(sets, "owner_id = ?"), append(args, p.UserID)
+			}
 			changes = append(changes, audit.Change{Field: "visibility", Before: m.Visibility, After: v})
 			movedPrivacy = true
 		}
@@ -306,6 +314,66 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, id string, in
 	}
 	s.emit(ctx, out)
 	return out, nil
+}
+
+func (s *Service) stillOpen(ctx context.Context, id, me string) (bool, error) {
+	now := store.NowMS()
+	var n int
+	err := s.st.R.QueryRowContext(ctx, `WITH RECURSIVE sub(id, depth) AS (
+			SELECT ?, 0
+			UNION ALL
+			SELECT c.id, s.depth + 1 FROM pages c JOIN sub s ON c.parent_id = s.id WHERE s.depth < 512 AND c.trashed_at = 0
+		) SELECT EXISTS (SELECT 1 FROM sites x JOIN workspaces w ON w.id = x.workspace_id WHERE w.publishing = 1 AND x.page_id IN (SELECT id FROM sub))
+			OR EXISTS (SELECT 1 FROM share_links WHERE revoked_at = 0 AND (expires_at = 0 OR expires_at > ?) AND page_id IN (SELECT id FROM sub))
+			OR EXISTS (SELECT 1 FROM page_shares WHERE (expires_at = 0 OR expires_at > ?) AND NOT (subject_kind = 'user' AND subject_id = ?) AND page_id IN (SELECT id FROM sub))
+			OR EXISTS (SELECT 1 FROM invites WHERE accepted_at = 0 AND expires_at > ? AND page_id IN (SELECT id FROM sub))`,
+		id, now, now, me, now).Scan(&n)
+	return n != 0, err
+}
+
+func mayRehome(a access, m *Meta, p *policy.Principal) bool {
+	if a.level >= LevelFull {
+		return true
+	}
+	if m.CreatedBy != p.UserID {
+		return false
+	}
+	for _, n := range a.chain {
+		if n.visibility == "private" && n.owner != p.UserID {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *Service) reach(ctx context.Context, q store.Querier, above []chainNode, team string) (string, error) {
+	if len(above) > 0 {
+		team = above[0].teamspace
+	}
+	seen := map[string]bool{"team " + team: true}
+	for _, n := range above {
+		if n.visibility == "private" {
+			seen["private "+n.owner] = true
+		}
+		rows, err := q.QueryContext(ctx, `SELECT subject_kind || ' ' || subject_id || ' ' || level FROM page_shares
+			WHERE page_id = ? AND (expires_at = 0 OR expires_at > ?)`, n.id, store.NowMS())
+		if err != nil {
+			return "", err
+		}
+		for rows.Next() {
+			var k string
+			if err := rows.Scan(&k); err != nil {
+				rows.Close()
+				return "", err
+			}
+			seen[k] = true
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return "", err
+		}
+	}
+	return strings.Join(slices.Sorted(maps.Keys(seen)), "\n"), nil
 }
 
 func (s *Service) subtree(ctx context.Context, q store.Querier, id string, liveOnly bool) ([]*Meta, error) {
@@ -383,6 +451,9 @@ func (s *Service) Move(ctx context.Context, p *policy.Principal, id string, in M
 		return nil, errTrashed
 	}
 	if in.WorkspaceID != "" && in.WorkspaceID != m.WorkspaceID {
+		if !mayRehome(a, m, p) {
+			return nil, httpx.ErrForbidden
+		}
 		return s.moveAcross(ctx, p, m, in)
 	}
 	parentID := m.ParentID
@@ -418,6 +489,25 @@ func (s *Service) Move(ctx context.Context, p *policy.Principal, id string, in M
 			if err := s.teamWritable(ctx, p, m.WorkspaceID, teamspace); err != nil {
 				return nil, err
 			}
+		}
+	}
+	if !mayRehome(a, m, p) {
+		var above []chainNode
+		if parentID != "" {
+			if above, err = s.chain(ctx, s.st.R, parentID); err != nil {
+				return nil, err
+			}
+		}
+		was, err := s.reach(ctx, s.st.R, a.chain[:len(a.chain)-1], a.chain[0].teamspace)
+		if err != nil {
+			return nil, err
+		}
+		will, err := s.reach(ctx, s.st.R, above, teamspace)
+		if err != nil {
+			return nil, err
+		}
+		if was != will {
+			return nil, httpx.ErrForbidden
 		}
 	}
 	before, err := s.Audience(ctx, m)
@@ -494,7 +584,7 @@ func (s *Service) moveAcross(ctx context.Context, p *policy.Principal, m *Meta, 
 	seen := v.levels(all)
 	ids := make([]string, len(pages))
 	for i, x := range pages {
-		if seen[x.ID] < LevelEdit {
+		if seen[x.ID] < LevelEdit || (x.Visibility == "private" && x.OwnerID != p.UserID && seen[x.ID] < LevelFull) {
 			return nil, httpx.Fail(http.StatusConflict, "hidden_subpages", "this page holds pages you cannot edit, so it cannot change workspace")
 		}
 		ids[i] = x.ID
@@ -634,10 +724,10 @@ func (s *Service) Duplicate(ctx context.Context, p *policy.Principal, id string,
 				team = x.TeamspaceID
 			}
 			if _, err := tx.ExecContext(ctx, `INSERT INTO pages (id, workspace_id, parent_id, kind, sort_key, title, icon, cover, description, tags,
-				visibility, owner_id, is_template, snippet, thumb, created_at, created_by, updated_at, updated_by, is_row, teamspace_id)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				visibility, owner_id, is_template, snippet, thumb, created_at, created_by, updated_at, updated_by, is_row, teamspace_id, style)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				nid, x.WorkspaceID, nullable(parent), x.Kind, key, name, x.Icon, x.Cover, x.Description, string(tags),
-				x.Visibility, p.UserID, x.Snippet, x.Thumb, now, p.UserID, now, p.UserID, store.Bool(x.Row), nullable(team)); err != nil {
+				x.Visibility, p.UserID, x.Snippet, x.Thumb, now, p.UserID, now, p.UserID, store.Bool(x.Row), nullable(team), string(x.Style)); err != nil {
 				return err
 			}
 			for _, fn := range s.copiers {
@@ -722,7 +812,12 @@ func (s *Service) Restore(ctx context.Context, p *policy.Principal, id string) (
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.check(ctx, s.st.R, p, m, LevelEdit); err != nil {
+	need := LevelEdit
+	if m.Row {
+		need = LevelContent
+	}
+	a, err := s.check(ctx, s.st.R, p, m, need)
+	if err != nil {
 		return nil, err
 	}
 	if m.TrashedAt == 0 {
@@ -752,7 +847,14 @@ func (s *Service) Restore(ctx context.Context, p *policy.Principal, id string) (
 			if err != nil {
 				return err
 			}
-			if _, err := tx.ExecContext(ctx, "UPDATE pages SET parent_id = NULL, sort_key = ? WHERE id = ?", key, id); err != nil {
+			visibility, owner := m.Visibility, m.OwnerID
+			for i := len(a.chain) - 2; i >= 0 && visibility != "private"; i-- {
+				if a.chain[i].visibility == "private" {
+					visibility, owner = "private", a.chain[i].owner
+				}
+			}
+			if _, err := tx.ExecContext(ctx, "UPDATE pages SET parent_id = NULL, sort_key = ?, visibility = ?, owner_id = ?, teamspace_id = ? WHERE id = ?",
+				key, visibility, nullable(owner), nullable(a.chain[0].teamspace), id); err != nil {
 				return err
 			}
 		}

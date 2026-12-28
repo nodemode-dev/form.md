@@ -2,6 +2,7 @@ package formula
 
 import (
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -230,6 +231,10 @@ func cmp3(less, more bool) int {
 	return 0
 }
 
+var grouped = regexp.MustCompile(`^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$`)
+
+func GroupedNumber(s string) bool { return grouped.MatchString(s) }
+
 func (v Value) ToNumber() (float64, bool) {
 	switch v.K {
 	case KNumber:
@@ -240,7 +245,14 @@ func (v Value) ToNumber() (float64, bool) {
 		}
 		return 0, true
 	case KText:
-		f, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(v.S), ",", ""), 64)
+		s := strings.TrimSpace(v.S)
+		if strings.Contains(s, ",") {
+			if !GroupedNumber(s) {
+				return 0, false
+			}
+			s = strings.ReplaceAll(s, ",", "")
+		}
+		f, err := strconv.ParseFloat(s, 64)
 		return f, err == nil
 	case KDate:
 		return float64(v.T.UnixMilli()), true

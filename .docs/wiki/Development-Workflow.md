@@ -9,7 +9,7 @@ How changes to form.md are made, checked and merged. The repository layout and t
 - **Surgical edits.** Hand-made, one region at a time; no scripted rewriting.
 - **Shared copies.** Never edit `web/src/dock/` (the family dock) or the Android shared files (`Termux.kt`, `EngineProvider.kt`) beyond their package line.
 - **Versions with dots:** `v0.68.0`.
-- **Commits:** Conventional Commits, one author and committer `nodemode-ai <mackin@nodemode.ai>`, no attribution trailer, no emoji, no em dash. The release commit is `chore(release): X.Y.Z`.
+- **Commits:** Conventional Commits, no attribution trailer, no emoji, no em dash. nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits. The release commit is `chore(release): X.Y.Z`.
 - **Tests:** written only when the owner asks; otherwise a change that needs testing comes with a test plan ([[Development]]). The tree does hold tests the owner asked for: 37 Go `_test.go` files (the terminal engine, the agent finder, `where` and others) and the Playwright window smoke in `web/tests/window`, and CI runs them.
 - **Licences:** every Go module, npm production package and Rust crate that ships is listed with its licence text in `NOTICES.md` (and `src-tauri/NOTICES.md` for the desktop app); `go run ./tools/notices --check` fails otherwise.
 - **The wiki follows the code.** `go run ./tools/wikicheck` (part of `make check`) checks that every `FORMMD_` variable, command and route a page names exists, and that every link has a page.

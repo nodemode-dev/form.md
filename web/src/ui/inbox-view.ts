@@ -31,6 +31,8 @@ export function inboxSentence(n: InboxItem): [string, string, string] {
       return [t("Reminder"), t("in"), title];
     case "automation":
       return [who, t("ran on"), title];
+    case "translation":
+      return [who, t("updated the translation"), title];
   }
   return [who, "", title];
 }

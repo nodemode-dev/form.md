@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -386,8 +387,52 @@ func (s *Service) canRead(ctx context.Context, p *policy.Principal, f *File) err
 	if f.Purpose == "workspace" {
 		return s.pages.Reach(ctx, p, f.WorkspaceID)
 	}
-	_, err := s.gate.Workspace(ctx, p, f.WorkspaceID)
-	return err
+	if _, err := s.gate.Workspace(ctx, p, f.WorkspaceID); err != nil {
+		return err
+	}
+	return s.shownTo(ctx, p, f)
+}
+
+// MayOpen reports whether p can open the file a cover, icon or preview image names.
+func (s *Service) MayOpen(ctx context.Context, p *policy.Principal, ref string) bool {
+	id, ok := strings.CutPrefix(ref, "f:")
+	if !ok {
+		return false
+	}
+	f, err := s.lookup(ctx, id)
+	return err == nil && s.canRead(ctx, p, f) == nil
+}
+
+// shownTo guards a file that belongs to no page, also because its page was deleted for good:
+// the person who uploaded it may read it, and so may anyone who can open a page that shows it.
+func (s *Service) shownTo(ctx context.Context, p *policy.Principal, f *File) error {
+	if f.OwnerID != "" && f.OwnerID == p.UserID {
+		return nil
+	}
+	rows, err := s.st.R.QueryContext(ctx, `SELECT page_id FROM doc_refs WHERE kind = 'file' AND target = ?
+		UNION SELECT id FROM pages WHERE workspace_id = ? AND (cover = ? OR icon = ?)`, f.ID, f.WorkspaceID, f.Ref, f.Ref)
+	if err != nil {
+		return err
+	}
+	var shown []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		shown = append(shown, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range shown {
+		if s.pages.CanRead(ctx, p, id) == nil {
+			return nil
+		}
+	}
+	return policy.ErrHidden
 }
 
 func (s *Service) Serve(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
@@ -457,7 +502,7 @@ func (s *Service) List(ctx context.Context, p *policy.Principal, workspaceID str
 	rows.Close()
 	out := []File{}
 	for _, f := range all {
-		if f.PageID == "" || s.pages.CanRead(ctx, p, f.PageID) == nil {
+		if s.canRead(ctx, p, &f) == nil {
 			out = append(out, f)
 		}
 	}
@@ -498,6 +543,139 @@ func (s *Service) InWorkspace(ctx context.Context, ref, workspaceID, purpose str
 		return false
 	}
 	return n > 0
+}
+
+var idInside = regexp.MustCompile(`[a-z2-7]{26}`)
+
+var fileColumns = []struct {
+	table, key string
+	cols       []string
+}{
+	{"pages", "id", []string{"icon", "cover", "thumb", "style"}},
+	{"doc_state", "page_id", []string{"snapshot", "markdown"}},
+	{"collection_rows", "page_id", []string{"vals", "response"}},
+}
+
+// CopyFor gives copied pages their own copies of the files that belong to the pages they were made from.
+// A file of any other page keeps its id, so that a copy never opens a file to more people.
+func (s *Service) CopyFor(ctx context.Context, tx *sql.Tx, mapping map[string]string) error {
+	type source struct{ ext, page string }
+	own := map[string]source{}
+	for from, to := range mapping {
+		rows, err := tx.QueryContext(ctx, "SELECT id, ext FROM files WHERE page_id = ? AND purpose IN ('attachment', 'cover', 'icon')", from)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var id, ext string
+			if err := rows.Scan(&id, &ext); err != nil {
+				rows.Close()
+				return err
+			}
+			own[id] = source{ext, to}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+	if len(own) == 0 {
+		return nil
+	}
+	made := map[string]string{}
+	var failed error
+	for _, to := range mapping {
+		used := map[string]string{}
+		// Ids all have one length, so the stored document stays valid.
+		swap := func(m []byte) []byte {
+			id := string(m)
+			f, ok := own[id]
+			if !ok || failed != nil {
+				return m
+			}
+			if _, done := made[id]; !done {
+				nid, err := s.copyStored(id, f.ext)
+				if err != nil {
+					s.log.Warn("files: copy for a duplicated page", "file", id, "err", err)
+				} else if _, failed = tx.ExecContext(ctx, `INSERT INTO files (id, workspace_id, page_id, owner_id, purpose, name, ext, mime, size, sha256, created_at)
+					SELECT ?, f.workspace_id, p.id, p.owner_id, f.purpose, f.name, f.ext, f.mime, f.size, f.sha256, ? FROM files f, pages p WHERE f.id = ? AND p.id = ?`, nid, store.NowMS(), id, f.page); failed != nil {
+					return m
+				}
+				made[id] = nid
+			}
+			if made[id] == "" {
+				return m
+			}
+			used[id] = made[id]
+			return []byte(made[id])
+		}
+		for _, c := range fileColumns {
+			for _, col := range c.cols {
+				var old []byte
+				err := tx.QueryRowContext(ctx, "SELECT "+col+" FROM "+c.table+" WHERE "+c.key+" = ?", to).Scan(&old)
+				if errors.Is(err, sql.ErrNoRows) {
+					break
+				}
+				if err != nil {
+					return err
+				}
+				next := idInside.ReplaceAllFunc(old, swap)
+				if failed != nil {
+					return failed
+				}
+				if bytes.Equal(old, next) {
+					continue
+				}
+				var v any = string(next)
+				if col == "snapshot" {
+					v = next
+				}
+				if _, err := tx.ExecContext(ctx, "UPDATE "+c.table+" SET "+col+" = ? WHERE "+c.key+" = ?", v, to); err != nil {
+					return err
+				}
+			}
+		}
+		for old, nid := range used {
+			if _, err := tx.ExecContext(ctx, "UPDATE OR IGNORE doc_refs SET target = ? WHERE page_id = ? AND kind = 'file' AND target = ?", nid, to, old); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Service) copyStored(id, ext string) (string, error) {
+	nid := ids.New()
+	from, to := s.path(id, ext), s.path(nid, ext)
+	// The sweep removes files that have no record yet if they look old.
+	now := time.Now()
+	if err := os.Chtimes(from, now, now); err != nil {
+		return "", err
+	}
+	if os.Link(from, to) == nil {
+		return nid, nil
+	}
+	in, err := os.Open(from)
+	if err != nil {
+		return "", err
+	}
+	defer in.Close()
+	tmp, err := os.CreateTemp(s.dir, ".upload-*")
+	if err != nil {
+		return "", err
+	}
+	_, err = io.Copy(tmp, in)
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), to)
+	}
+	if err != nil {
+		os.Remove(tmp.Name())
+		return "", err
+	}
+	return nid, nil
 }
 
 func (s *Service) Sweep(ctx context.Context) {

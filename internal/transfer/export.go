@@ -41,6 +41,20 @@ type exportSet struct {
 	roots []*exNode
 	ws    string
 	all   []*exNode
+	left  []string
+}
+
+const (
+	leftFile  = "Not in this export.txt"
+	overLimit = "over the limit of 5,000 pages in one export"
+)
+
+func (set *exportSet) leave(n *exNode, why string) {
+	name := orUntitled(n.title)
+	if n.kind == "collection" {
+		name += " (database)"
+	}
+	set.left = append(set.left, name+": "+why)
 }
 
 func (s *Service) collect(ctx context.Context, p *policy.Principal, rootID, workspaceID string, subpages bool) (*exportSet, error) {
@@ -76,7 +90,20 @@ func (s *Service) collect(ctx context.Context, p *policy.Principal, rootID, work
 	keep := map[string]*exNode{}
 	var add func(n *exNode, depth int)
 	add = func(n *exNode, depth int) {
-		if len(keep) >= maxExportPages || depth > 64 || keep[n.id] != nil {
+		if keep[n.id] != nil {
+			return
+		}
+		if over := len(keep) >= maxExportPages; over || depth > 64 {
+			why := overLimit
+			if !over {
+				why = "too deep inside other pages"
+			}
+			set.leave(n, why)
+			for _, k := range byParent[n.id] {
+				if subpages || k.kind == "collection" {
+					add(k, depth+1)
+				}
+			}
 			return
 		}
 		keep[n.id] = n
@@ -116,9 +143,13 @@ func (s *Service) collect(ctx context.Context, p *policy.Principal, rootID, work
 }
 
 func (s *Service) addRows(ctx context.Context, p *policy.Principal, n *exNode, keep map[string]*exNode, set *exportSet, byParent map[string][]*exNode, depth int, add func(*exNode, int)) {
-	for off := 0; len(keep) < maxExportPages; off += 1000 {
+	for off := 0; ; off += 1000 {
 		res, err := s.cols.Query(ctx, p, n.id, collection.QueryInput{Offset: off, Limit: 1000, NoGroups: true})
-		if err != nil || len(res.Rows) == 0 {
+		if err != nil {
+			set.leave(n, "the pages of its rows could not be read")
+			return
+		}
+		if len(res.Rows) == 0 {
 			return
 		}
 		for _, r := range res.Rows {
@@ -126,6 +157,13 @@ func (s *Service) addRows(ctx context.Context, p *policy.Principal, n *exNode, k
 				continue
 			}
 			rn := &exNode{id: r.ID, parent: n.id, title: r.Title, icon: r.Icon, cover: r.Cover, kind: "doc", sortKey: r.SortKey, row: true, updated: r.UpdatedAt}
+			if len(keep) >= maxExportPages {
+				set.leave(rn, "the page of this row in "+orUntitled(n.title)+" is "+overLimit)
+				for _, k := range byParent[rn.id] {
+					add(k, depth+2)
+				}
+				continue
+			}
 			keep[rn.id] = rn
 			set.all = append(set.all, rn)
 			n.kids = append(n.kids, rn)
@@ -206,6 +244,8 @@ func (e *exporter) fileRef(id string) string {
 	}
 	f, rc, err := e.s.files.Open(context.Background(), e.p, id)
 	if err != nil {
+		e.files[id] = &fileCopy{id: id}
+		e.set.left = append(e.set.left, "/files/"+id+": this file could not be read")
 		return ""
 	}
 	rc.Close()
@@ -219,10 +259,10 @@ func (e *exporter) fileRef(id string) string {
 var pageLinkRE = regexp.MustCompile(`\]\(/p/([a-z0-9]+)((?:#[^)\s]*)?)([ )])`)
 var fileLinkRE = regexp.MustCompile(`\]\(/files/([a-z0-9]+)([ )])`)
 
-func (e *exporter) markdownFor(ctx context.Context, n *exNode) string {
+func (e *exporter) markdownFor(ctx context.Context, n *exNode) (string, error) {
 	md, err := e.s.docs.Markdown(ctx, e.p, n.id)
 	if err != nil {
-		md = ""
+		return "", err
 	}
 	from := n.file + ".md"
 	md = pageLinkRE.ReplaceAllStringFunc(md, func(m string) string {
@@ -251,21 +291,35 @@ func (e *exporter) markdownFor(ctx context.Context, n *exNode) string {
 	if n.desc != "" {
 		head += escapeText(n.desc) + "\n\n"
 	}
-	return head + md
+	return head + md, nil
 }
 
 func (e *exporter) writeFiles(zw *zip.Writer) {
 	for _, fc := range e.order {
 		_, rc, err := e.s.files.Open(context.Background(), e.p, fc.id)
-		if err != nil {
-			continue
-		}
-		w, err := zw.Create(fc.path)
 		if err == nil {
-			_, _ = io.Copy(w, rc)
+			var w io.Writer
+			if w, err = zw.Create(fc.path); err == nil {
+				_, err = io.Copy(w, rc)
+			}
+			rc.Close()
 		}
-		rc.Close()
+		if err != nil {
+			e.set.left = append(e.set.left, fc.path+": this file could not be read")
+		}
 	}
+}
+
+func (e *exporter) writeLeft(zw *zip.Writer) {
+	if len(e.set.left) == 0 {
+		return
+	}
+	fw, err := zw.Create(leftFile)
+	if err != nil {
+		return
+	}
+	_, _ = io.WriteString(fw, "These are not in this export:\n\n- "+strings.Join(e.set.left, "\n- ")+"\n")
+	e.s.hub.Send(e.p.UserID, "export", map[string]any{"missing": len(e.set.left)})
 }
 
 func (s *Service) firstView(ctx context.Context, p *policy.Principal, id string) string {
@@ -289,12 +343,9 @@ func (s *Service) exportMarkdown(ctx context.Context, p *policy.Principal, set *
 			return ctx.Err()
 		}
 		if n.kind == "collection" {
-			view := s.firstView(ctx, p, n.id)
-			if view == "" {
-				continue
-			}
 			var buf bytes.Buffer
-			if _, err := s.cols.ExportCSV(ctx, p, view, &buf); err != nil {
+			if err := s.cols.ExportAll(ctx, p, n.id, &buf); err != nil {
+				set.leave(n, "the table could not be written")
 				continue
 			}
 			fw, err := zw.Create(n.file + ".csv")
@@ -304,7 +355,11 @@ func (s *Service) exportMarkdown(ctx context.Context, p *policy.Principal, set *
 			_, _ = fw.Write(buf.Bytes())
 			continue
 		}
-		md := e.markdownFor(ctx, n)
+		md, err := e.markdownFor(ctx, n)
+		if err != nil {
+			set.leave(n, "the page could not be read")
+			continue
+		}
 		fw, err := zw.Create(n.file + ".md")
 		if err != nil {
 			return err
@@ -312,6 +367,7 @@ func (s *Service) exportMarkdown(ctx context.Context, p *policy.Principal, set *
 		_, _ = io.WriteString(fw, md)
 	}
 	e.writeFiles(zw)
+	e.writeLeft(zw)
 	return zw.Close()
 }
 
@@ -381,6 +437,7 @@ func (s *Service) exportHTML(ctx context.Context, p *policy.Principal, set *expo
 		current = n
 		out, err := x.Page(ctx, n.id)
 		if err != nil || out == "" {
+			set.leave(n, "the page could not be written")
 			continue
 		}
 		fw, err := zw.Create(n.file + ".html")
@@ -401,6 +458,7 @@ func (s *Service) exportHTML(ctx context.Context, p *policy.Principal, set *expo
 		}
 	}
 	e.writeFiles(zw)
+	e.writeLeft(zw)
 	return zw.Close()
 }
 

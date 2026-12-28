@@ -272,6 +272,7 @@
 .sb-item[aria-current="page"],
 :root[data-route="home"] .sb-item[data-route-link="home"],
 :root[data-route="library"] .sb-item[data-route-link="library"],
+:root[data-route="translations"] .sb-item[data-route-link="translations"],
 :root[data-route="trash"] .sb-item[data-route-link="trash"] {
   color: var(--text);
   background: var(--active);

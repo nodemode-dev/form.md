@@ -16,15 +16,13 @@ import shell from "./extensions/shell";
 import { mountUI, platformAdapter, storageAdapter } from "./ui/app";
 import { mountAuth } from "./ui/auth";
 import { mountCommentsPane } from "./ui/comments-pane";
-import { mountInboxView } from "./ui/inbox-view";
-import { listenForPushClicks } from "./ui/push";
 import { revealApp } from "./ui/dom";
 import { errorMessage } from "./ui/errors";
 import { prefetchPageDialogs } from "./ui/page-actions";
 import { mountPageView } from "./ui/page-view";
 import { mountHome, mountRoutes } from "./ui/routes";
 import { mountSession } from "./ui/session";
-import { toast } from "./ui/toast";
+import { dismissToast, toast } from "./ui/toast";
 import { mountTopbar } from "./ui/topbar";
 import { mountTree } from "./ui/tree";
 import { wipeLocalData } from "./engine/doc/docs";
@@ -165,8 +163,8 @@ async function start(): Promise<void> {
     void import("./ui/shell-extras").then((m) => m.mountShellExtras(live), live.reportError);
     mountPageView(engine);
     mountCommentsPane(engine);
-    mountInboxView(engine);
-    listenForPushClicks(engine);
+    void import("./ui/inbox-view").then((m) => m.mountInboxView(live), live.reportError);
+    void import("./ui/push").then((m) => m.listenForPushClicks(live), live.reportError);
     let library: Promise<void> | null = null;
     const loadLibrary = () => (library ??= import("./ui/library-view").then((m) => m.mountLibraryView(live)));
     if (engine.state.get("route").name === "library") void loadLibrary();
@@ -190,11 +188,21 @@ async function start(): Promise<void> {
     const app = engine;
     engine.collections.onQueued = (n) =>
       toast({ id: "row-outbox", message: n ? plural(n, "{count} database change is saved on this device and will be sent when the connection is back", "{count} database changes are saved on this device and will be sent when the connection is back") : t("Database changes made offline were sent") });
+    engine.docs.onUnsaved = (on) => {
+      if (on) toast({ id: "doc-unsaved", tone: "danger", message: t("The server could not save your latest text and keeps trying. Keep form.md open until this message goes away."), durationMs: 0 });
+      else dismissToast("doc-unsaved");
+    };
+    engine.docs.onKept = (id, state) => void import("./ui/offline-copy").then((m) => m.tellOfflineCopy(app, id, state), app.reportError);
+    engine.state.watch("exportMissing", (m) => {
+      if (m) toast({ id: "export-missing", tone: "warning", message: plural(m.count, "{count} item is missing from the export. See {file} in the zip.", "{count} items are missing from the export. See {file} in the zip.", { file: "Not in this export.txt" }) });
+    });
     if (navigator.onLine && engine.collections.queued()) void engine.collections.replay();
     window.addEventListener("online", () => {
+      app.pages.flushAll();
       if (engine.collections.queued()) void engine.collections.replay();
     });
     engine.state.watch("live", (s) => {
+      if (s === "live") app.pages.flushAll();
       if (s === "live" && app.collections.queued()) void app.collections.replay();
     });
     setTimeout(() => void import("./ui/offline").then((m) => m.startOffline(app)).catch(() => undefined), 2500);

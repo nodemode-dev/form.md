@@ -316,22 +316,39 @@ func swapInPlace(dataDir, stage, stamp string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	var moved [][2]string
+	move := func(from, to string) error {
+		err := os.Rename(from, to)
+		if err == nil {
+			moved = append(moved, [2]string{from, to})
+		}
+		return err
+	}
+	back := func(cause error) error {
+		for i := len(moved) - 1; i >= 0; i-- {
+			if err := os.Rename(moved[i][1], moved[i][0]); err != nil {
+				return fmt.Errorf("%w; the data folder is only partly restored, the earlier files are in %s", cause, old)
+			}
+		}
+		os.Remove(old)
+		return cause
+	}
 	for _, e := range entries {
 		p := filepath.Join(dataDir, e.Name())
 		if p == stage || p == old || e.Name() == LockFile || strings.HasPrefix(e.Name(), ".before-restore-") {
 			continue
 		}
-		if err := os.Rename(p, filepath.Join(old, e.Name())); err != nil {
-			return "", err
+		if err := move(p, filepath.Join(old, e.Name())); err != nil {
+			return "", back(err)
 		}
 	}
 	staged, err := os.ReadDir(stage)
 	if err != nil {
-		return "", err
+		return "", back(err)
 	}
 	for _, e := range staged {
-		if err := os.Rename(filepath.Join(stage, e.Name()), filepath.Join(dataDir, e.Name())); err != nil {
-			return "", err
+		if err := move(filepath.Join(stage, e.Name()), filepath.Join(dataDir, e.Name())); err != nil {
+			return "", back(err)
 		}
 	}
 	return old, os.Remove(stage)

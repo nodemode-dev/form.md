@@ -20,6 +20,8 @@ var de = map[string]string{
 	"This is a test message from %s. Mail sending works.\n": "Dies ist eine Testnachricht von %s. Der Mailversand funktioniert.\n",
 	"You are invited to %s":                                 "Du bist zu %s eingeladen",
 	"%s invited you to the %q workspace on %s.\n\nAccept the invitation:\n%s\n\nThe link works for 14 days.\n": "%s hat dich zum Arbeitsbereich %q auf %s eingeladen.\n\nEinladung annehmen:\n%s\n\nDer Link ist 14 Tage gültig.\n",
+	"Confirm your email for %s": "Bestätige deine E-Mail-Adresse für %s",
+	"Open this link to finish creating your account on %s:\n%s\n\nThe link works for 24 hours. If you did not ask for it, ignore this message.\n": "Öffne diesen Link, um dein Konto auf %s fertig anzulegen:\n%s\n\nDer Link ist 24 Stunden gültig. Wenn du ihn nicht angefordert hast, ignoriere diese Nachricht.\n",
 	"%s shared a page with you": "%s hat eine Seite mit dir geteilt",
 	"%s shared %q with you on %s.\n\nOpen it:\n%s%s\n\nThe link works for 14 days.\n": "%s hat %q auf %s mit dir geteilt.\n\nÖffnen:\n%s%s\n\nDer Link ist 14 Tage gültig.\n",
 }

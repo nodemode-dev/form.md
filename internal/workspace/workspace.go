@@ -626,11 +626,24 @@ func (s *Service) RemoveMember(ctx context.Context, p *policy.Principal, id, use
 				return errLastAdmin
 			}
 		}
-		if _, err := tx.ExecContext(ctx, "DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?", id, userID); err != nil {
+		if err := dropMember(ctx, tx, id, userID); err != nil {
 			return err
 		}
 		return s.audit.Record(ctx, tx, p, audit.Entry{Action: "member.remove", WorkspaceID: id, Detail: userID})
 	})
+}
+
+func dropMember(ctx context.Context, tx *sql.Tx, id, userID string) error {
+	for _, q := range []string{
+		"DELETE FROM group_members WHERE user_id = ? AND group_id IN (SELECT id FROM groups WHERE workspace_id = ?)",
+		"DELETE FROM teamspace_members WHERE user_id = ? AND teamspace_id IN (SELECT id FROM teamspaces WHERE workspace_id = ?)",
+		"DELETE FROM workspace_members WHERE user_id = ? AND workspace_id = ?",
+	} {
+		if _, err := tx.ExecContext(ctx, q, userID, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) SetAccess(ctx context.Context, tx *sql.Tx, id, userID, role string) (string, error) {
@@ -663,7 +676,7 @@ func (s *Service) SetAccess(ctx context.Context, tx *sql.Tx, id, userID, role st
 	}
 	switch {
 	case role == "":
-		_, err = tx.ExecContext(ctx, "DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?", id, userID)
+		err = dropMember(ctx, tx, id, userID)
 	case before == "":
 		_, err = tx.ExecContext(ctx, "INSERT INTO workspace_members (workspace_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)", id, userID, role, store.NowMS())
 	default:

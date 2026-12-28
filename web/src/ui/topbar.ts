@@ -6,7 +6,7 @@ import { tile, updateTile } from "./avatar";
 import { h, ref, setAttr, setText } from "./dom";
 import { iconNode } from "./icons";
 import { menuButton, openMenu } from "./menu";
-import { choosePageIcon, openShareDialog, pageMenu, setVisibility } from "./page-actions";
+import { canRehome, choosePageIcon, openShareDialog, pageMenu, setVisibility } from "./page-actions";
 import { fallbackGlyph, pageIcon, paintIcon } from "./pageicon";
 import { focusTitleSoon } from "./tree";
 
@@ -46,6 +46,7 @@ export function mountTopbar(engine: Engine): void {
     if (r.name === "library") return [{ key: "library", label: t("Library"), icon: "", kind: "library", target: "", current: true }];
     if (r.name === "trash") return [wsCrumb, { key: "trash", label: t("Trash"), icon: "", kind: "trash", target: "", current: true }];
     if (r.name === "inbox") return [{ key: "inbox", label: t("Inbox"), icon: "", kind: "inbox", target: "", current: true }];
+    if (r.name === "translations") return [wsCrumb, { key: "translations", label: t("Translations"), icon: "", kind: "translate", target: "", current: !r.at.includes("/") }];
     if (r.name !== "page") return [wsCrumb];
     const p = currentPage();
     if (!p) return [];
@@ -70,7 +71,7 @@ export function mountTopbar(engine: Engine): void {
       let el = existing.get(c.key);
       if (el) existing.delete(c.key);
       else {
-        const lead = c.kind === "ws" ? tile("") : c.kind === "library" ? h("span", { class: "crumbs__glyph" }, iconNode("library")) : c.kind === "trash" ? h("span", { class: "crumbs__glyph" }, iconNode("trash")) : c.kind === "inbox" ? h("span", { class: "crumbs__glyph" }, iconNode("inbox")) : c.kind === "gap" ? h("span") : pageIcon(c.icon, fallbackGlyph(c.kind));
+        const lead = c.kind === "ws" ? tile("") : c.kind === "library" ? h("span", { class: "crumbs__glyph" }, iconNode("library")) : c.kind === "trash" ? h("span", { class: "crumbs__glyph" }, iconNode("trash")) : c.kind === "inbox" ? h("span", { class: "crumbs__glyph" }, iconNode("inbox")) : c.kind === "translate" ? h("span", { class: "crumbs__glyph" }, iconNode("translate")) : c.kind === "gap" ? h("span") : pageIcon(c.icon, fallbackGlyph(c.kind));
         el = h("button", { class: "crumbs__item", attrs: { type: "button" } }, h("span", { class: "crumbs__sep", attrs: { "aria-hidden": "true" } }, iconNode("chevron-right")), lead, h("span", { class: "crumbs__label" }));
         el.dataset.key = c.key;
       }
@@ -102,6 +103,7 @@ export function mountTopbar(engine: Engine): void {
       return;
     }
     if (el.dataset.kind === "ws") engine.navigate({ name: "home" });
+    else if (el.dataset.kind === "translate") engine.navigate({ name: "translations", at: "" });
     else if (el.dataset.target) engine.openPage(el.dataset.target);
   });
 
@@ -111,7 +113,7 @@ export function mountTopbar(engine: Engine): void {
     if (!p) return;
     const writable = engine.canWrite(p.workspace_id) && engine.can(p.id, "edit");
     const personal = engine.workspaceById(p.workspace_id)?.personal ?? true;
-    visBtn.hidden = personal || !writable;
+    visBtn.hidden = personal || !writable || !canRehome(engine, p);
     shareBtn.hidden = personal;
     setText(shareBtn, t("Share"));
     const priv = p.visibility === "private";

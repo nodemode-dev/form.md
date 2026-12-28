@@ -2,6 +2,7 @@ package collection
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 
 	"github.com/nodemode-ai/form.md/internal/audit"
@@ -109,6 +110,19 @@ func (s *Service) fromTemplate(ctx context.Context, p *policy.Principal, m *page
 	}
 	if err := s.audit.Record(ctx, nil, p, audit.Entry{Action: "row.create", WorkspaceID: m.WorkspaceID, PageID: copied.ID, Detail: m.ID}); err != nil {
 		return nil, err
+	}
+	if in.BeforeID == "" && in.AfterID == "" {
+		err := s.st.Tx(ctx, func(tx *sql.Tx) error {
+			key, err := s.rowKey(ctx, tx, m.ID, "", "", in.Top)
+			if err != nil {
+				return err
+			}
+			_, err = tx.ExecContext(ctx, "UPDATE pages SET sort_key = ? WHERE id = ?", key, copied.ID)
+			return err
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
 	patch := RowPatch{Title: &title, Values: in.Values, BeforeID: in.BeforeID, AfterID: in.AfterID, Move: in.BeforeID != "" || in.AfterID != ""}
 	return s.UpdateRow(ctx, p, copied.ID, patch)

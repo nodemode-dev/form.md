@@ -48,7 +48,9 @@ export interface EngineState {
   detail: PageDetail | null;
   live: LiveStatus;
   newVersion: string;
+  exportMissing: { count: number } | null;
   tagFilter: string;
+  translation: LiveEvent | null;
 }
 
 export interface OpenOptions {
@@ -144,7 +146,9 @@ export function createEngine(deps: EngineDeps): Engine {
     detail: bootPage,
     live: "connecting",
     newVersion: "",
+    exportMissing: null,
     tagFilter: "",
+    translation: null,
   });
   state.watch("themePref", (v) => deps.storage.set(PREF_KEYS.theme, v));
   state.watch("sidebar", (v) => deps.storage.set(PREF_KEYS.sidebar, v));
@@ -186,6 +190,7 @@ export function createEngine(deps: EngineDeps): Engine {
   const pages = new PageStore(api, reportError);
   const collections = new CollectionStore(api, reportError);
   state.watch("me", (me) => collections.setOwner(me?.user.id ?? ""), { immediate: true });
+  state.watch("me", (me) => pages.setOwner(me?.user.id ?? ""), { immediate: true });
   const comments = new CommentStore(api, reportError);
   const inbox = new InboxStore(api, reportError, () => typeof document !== "undefined" && document.visibilityState === "visible", deps.boot.inbox_unread ?? 0);
   if (bootPage && deps.boot.comments) comments.seed(bootPage.id, deps.boot.comments);
@@ -197,6 +202,7 @@ export function createEngine(deps: EngineDeps): Engine {
     sync: new DocSync({ url: "/sync", open: (url) => deps.platform.webSocket(url) }),
     user: () => state.get("me")?.user.id ?? "",
     persist: deps.platform.persistDocs,
+    keep: (id, copy) => api.history.keepOffline(id, copy),
   });
   const workspaceById = (id: string) => state.get("me")?.workspaces.find((w) => w.id === id) ?? null;
   const refreshMe = async () => setMe(await api.me.get());
@@ -310,10 +316,15 @@ export function createEngine(deps: EngineDeps): Engine {
       );
       return;
     }
+    if (e.type === "export") {
+      state.set("exportMissing", { count: e.missing });
+      return;
+    }
     pages.apply(e);
     collections.apply(e);
     comments.apply(e);
     inbox.apply(e);
+    if (e.type === "translation") state.set("translation", e);
     if (e.type === "workspace" && (e.what === "members" || e.what === "settings" || e.what === "rules" || e.what === "deleted")) void refreshMe().catch(reportError);
     if (e.type === "user" && (e.what === "workspaces" || e.what === "break_glass" || e.what === "shares")) void refreshMe().catch(reportError);
     if (e.type === "workspace" && e.what === "shares") void refreshMe().catch(reportError);

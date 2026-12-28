@@ -1,6 +1,7 @@
 import type { Engine, Workspace } from "../engine";
+import { weekStart } from "../engine/format";
 import { plural, t } from "../engine/i18n";
-import { rememberWorkspace } from "./auth";
+import { rememberWeek, rememberWorkspace } from "./auth";
 import { tile, updateAvatar, updateTile } from "./avatar";
 import { ref, setAttr, setText } from "./dom";
 import type { IconName } from "./icons";
@@ -50,6 +51,8 @@ export function mountSession(engine: Engine): void {
   paintWorkspace();
   const startWs = state.get("workspaceId");
   if (startWs) rememberWorkspace(startWs);
+  rememberWeek(weekStart());
+  state.watch("me", () => queueMicrotask(() => rememberWeek(weekStart())));
 
   const commandItem = (id: string, icon: IconName, danger = false): MenuEntry[] => {
     const c = commands.get(id);

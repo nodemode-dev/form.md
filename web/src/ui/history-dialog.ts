@@ -54,7 +54,18 @@ function compare(version: PMNode, now: PMNode | null): { marks: Diff[]; removed:
   return { marks, removed };
 }
 
-const kindLabel = (v: PageVersion) => (v.kind === "manual" ? t("Saved by hand") : v.kind === "restore" ? t("Before a restore") : t("Saved while editing"));
+export function docText(state: Uint8Array): string {
+  const ydoc = new Y.Doc();
+  try {
+    Y.applyUpdate(ydoc, state);
+    const doc = yXmlFragmentToProseMirrorRootNode(ydoc.getXmlFragment("prosemirror"), schema);
+    return doc.textBetween(0, doc.content.size, "\n");
+  } finally {
+    ydoc.destroy();
+  }
+}
+
+const kindLabel = (v: PageVersion) => (v.label === "offline" ? t("Offline changes") : v.kind === "manual" ? t("Saved by hand") : v.kind === "restore" ? t("Before a restore") : t("Saved while editing"));
 
 export function openHistory(engine: Engine, pageId: string): void {
   const host = editorHost();
@@ -119,7 +130,7 @@ export function openHistory(engine: Engine, pageId: string): void {
           (el, v) => {
             setText(el.firstElementChild as HTMLElement, formatRelative(v.created_at));
             setAttr(el, "title", formatDateTime(v.created_at));
-            setText(el.lastElementChild as HTMLElement, v.names.join(", ") || kindLabel(v));
+            setText(el.lastElementChild as HTMLElement, v.label ? kindLabel(v) : v.names.join(", ") || kindLabel(v));
             setAttr(el, "aria-selected", v.id === selected ? "true" : "false");
           },
         );

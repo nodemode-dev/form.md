@@ -199,9 +199,10 @@ func (c *conn) reader() {
 }
 
 type control struct {
-	T   string `json:"t"`
-	ID  string `json:"id"`
-	Gen int64  `json:"gen"`
+	T      string `json:"t"`
+	ID     string `json:"id"`
+	Gen    int64  `json:"gen"`
+	Schema int    `json:"schema"`
 }
 
 func (c *conn) handle(data []byte) {
@@ -221,7 +222,7 @@ func (c *conn) handle(data []byte) {
 		}
 		switch m.T {
 		case "open":
-			c.open(m.ID)
+			c.open(m.ID, m.Schema)
 		case "close":
 			c.leave(m.ID)
 		case "ping":
@@ -269,7 +270,7 @@ func refusal(err error) string {
 	return "error"
 }
 
-func (c *conn) open(id string) {
+func (c *conn) open(id string, schema int) {
 	if id == "" {
 		return
 	}
@@ -305,11 +306,20 @@ func (c *conn) open(id string) {
 		sb = &sub{c: c, clients: map[uint64]bool{}}
 		r.subs[c] = sb
 	}
-	sb.write, sb.checked, sb.refused, sb.stale = write, time.Now(), false, false
-	c.send(controlFrame(map[string]any{"t": "opened", "id": id, "gen": r.gen, "write": write}))
-	c.send(r.step1Frame())
-	if snap := r.awarenessSnapshot(); snap != nil {
-		c.send(snap)
+	sb.write, sb.checked, sb.refused, sb.stale, sb.schema = write, time.Now(), false, false, schema
+	if r.cites && schema < SchemaCitations {
+		sb.stale = true
+		c.send(controlFrame(map[string]any{"t": "denied", "id": id, "code": "outdated"}))
+	} else {
+		c.send(controlFrame(map[string]any{"t": "opened", "id": id, "gen": r.gen, "write": write, "dropped": sb.dropped}))
+		sb.dropped = false
+		if r.unsaved {
+			c.send(r.unsavedFrame())
+		}
+		c.send(r.step1Frame())
+		if snap := r.awarenessSnapshot(); snap != nil {
+			c.send(snap)
+		}
 	}
 	r.mu.Unlock()
 	if existing == nil {
@@ -384,6 +394,9 @@ func (c *conn) syncMessage(r *room, payload []byte) {
 	r.mu.Lock()
 	sb := r.subs[c]
 	stale := sb == nil || sb.stale
+	if sb != nil && sb.stale && t != ysync.MsgSyncStep1 && len(body) > 2 {
+		sb.dropped = true
+	}
 	r.mu.Unlock()
 	if stale {
 		return
@@ -410,6 +423,9 @@ func (c *conn) syncMessage(r *room, payload []byte) {
 		}
 		r.mu.Lock()
 		if sb := r.subs[c]; sb == nil || sb.stale {
+			if sb != nil {
+				sb.dropped = true
+			}
 			r.mu.Unlock()
 			return
 		}
