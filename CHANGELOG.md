@@ -2,6 +2,34 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.78.0
+
+Nothing has to be fetched from another app any more: machine translation, PDF files, layouts and call sound all work from form.md itself, and a team can share one translation.
+
+### New
+
+- Machine translation installs from Settings, Translation, with one button. It runs on the computer form.md runs on.
+- A translation can start from a PDF or an old Word file (.doc). File conversion is installed the first time it is needed.
+- A translated FormTxt, Word, OpenDocument, RTF or HTML file can be saved in any other format with its layout, PDF included.
+- The macOS and Linux apps record the sound of a call, from any program.
+- Split between translators gives each person a run of paragraphs with a due date. Each hands in a part, and the last one sends the language to its reviewer.
+- Projects keep files and pages of one piece of work together, on a board with languages, people, words left and what is late. What is added gets the project's people.
+- Agents can read projects and parts, and keep to the parts of others.
+
+### Changed
+
+- Page numbers in the headers and footers of a FormTxt file are placeholders, so a translation cannot change them.
+- The Docker image has the C library that speech, translation and file conversion need.
+
+### Not there yet
+
+- A PDF that is only scanned pictures has to go through text recognition first.
+- A translated PDF is laid out anew, in one column.
+- A PDF in Arabic, Hebrew, Thai, Hindi or a similar script cannot be made; save a Word file instead.
+- Recording a call on a Mac needs macOS 14.4 or newer.
+
+Not tried for this version: the macOS, Windows and Android apps, the packaged apps, the Docker image, and files opened in Microsoft Word itself. The recording of call sound on a Mac has been compiled for checks only.
+
 ## 0.77.0
 
 A file goes in, and comes back translated with its layout, FormTxt documents first of all.

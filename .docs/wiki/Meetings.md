@@ -8,6 +8,7 @@ A meeting block writes down what is said while it is said, works out who said it
 |---|---|
 | `internal/speech/` | The speech programs and models: the list with sizes and hashes, the download, running them |
 | `internal/meeting/` | Meetings, their sound, lines and speakers, the live and the final pass, the summary, who saw what, the routes |
+| `internal/soundin/`, `src-tauri/src/system_sound.rs` | What the computer plays and the microphone, in the desktop apps |
 | `internal/meeting/connect.go`, `official.go` | Signing in to Zoom, Google Meet and Teams; reading transcripts and putting their names on lines |
 | `internal/ai/ask.go` | One question to a configured AI provider, used for the summary |
 | `web/src/extensions/blocks/meeting-panel.ts` | The transcript under the notes, its menus and dialogs |
@@ -15,7 +16,9 @@ A meeting block writes down what is said while it is said, works out who said it
 
 ## Recording
 
-Start in the block offers the microphone alone, for people in one room, or the microphone and the sound of a call. With a call, your voice and the call are two channels: your lines are yours by name, and the call's voices are told apart. The sound of a call is what the browser or the system shares when it asks: a tab, or the whole system where that exists. Chrome and Edge share a tab's sound on every system and the system's sound on Windows. The desktop apps for macOS and Linux cannot capture the sound of a call; use form.md in Chrome or Edge there.
+Start in the block offers the microphone alone, for people in one room, or the microphone and the sound of a call. With a call, your voice and the call are two channels: your lines are yours by name, and the call's voices are told apart. In a browser the sound of a call is what you share when it asks: a tab, or the whole system where that exists. Chrome and Edge share a tab's sound on every system and the system's sound on Windows.
+
+The desktop apps for macOS and Linux record what the computer plays, so there is nothing to share, and a call in Zoom's, Teams' or any other program is heard too. On a Mac this needs macOS 14.4 or newer and your permission, asked the first time (System Settings, Privacy and Security, System Audio Recording). On Linux it needs PulseAudio, or PipeWire with its PulseAudio part, which most desktops have; when you change the speakers or headphones during a call, the recording follows. Everything the computer plays is recorded, so stop music first.
 
 The first words show after about fifteen seconds. While the meeting runs the lines and speakers are provisional: speakers are worked out again every forty seconds. After Stop, the whole recording is gone through once more, and that result replaces the live one. A name you gave or a line you corrected in the meantime is kept. When the connection drops, the window keeps the sound and sends it when it is back.
 
@@ -85,6 +88,7 @@ An agent has two tools. `meeting_list` shows the meetings of the pages it may op
 | Route | What it does |
 |---|---|
 | `/api/speech` | Whether speech is ready, which models there are, the download |
+| `POST /api/speech/sound/{channel}` | The computer's own sound, `mic` or `call`, as it plays; only in the desktop app, only for a signed-in window |
 | `/api/meetings` | The meeting of a block, by `page_id` and `block_id`; `POST` starts one |
 | `/api/meetings/{id}` | `GET` with `since`, `PATCH`, `DELETE`; under it `audio`, `stop`, `again`, `summary`, `speakers`, `lines`, `access` and `transcript.vtt` |
 | `/api/meeting-services` | The three services: set up, connected, recent meetings, sign-in and its return address |
