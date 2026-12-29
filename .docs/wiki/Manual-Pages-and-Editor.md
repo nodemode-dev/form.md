@@ -36,6 +36,10 @@ Every block has a handle on its left: drag it to move the block, click it for op
 
 See [[Meetings]] for what is stored and which programs are used.
 
+## Translating a file
+
+**Translations**, **New translation**, **Use a file** takes a FormTxt, Word, OpenDocument, RTF, HTML, EPUB, Markdown, text or XLIFF file. When the work is done, **Files**, **Save the translated file** gives the same file back in the new language with its layout, or a new file in another format. Save a PDF or an old `.doc` as `.ftxt` in FormTxt first. See [[Translation]].
+
 ## Citations and bibliographies
 
 Cite sources from your own FormCite library. FormCite answers only on the computer it runs on, so this works in the form.md app, or in a browser on the same computer as the form.md server.
