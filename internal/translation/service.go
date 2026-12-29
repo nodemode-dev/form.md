@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -15,6 +16,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/auth"
 	"github.com/nodemode-ai/form.md/internal/doc"
 	"github.com/nodemode-ai/form.md/internal/events"
+	"github.com/nodemode-ai/form.md/internal/files"
 	"github.com/nodemode-ai/form.md/internal/httpx"
 	"github.com/nodemode-ai/form.md/internal/page"
 	"github.com/nodemode-ai/form.md/internal/policy"
@@ -54,6 +56,7 @@ type Deps struct {
 	Hub    *events.Hub
 	Notes  Notifier
 	Import Importer
+	Open   func(ctx context.Context, p *policy.Principal, ref string) (*files.File, io.ReadCloser, error)
 	Worker *Worker
 	Log    *slog.Logger
 }

@@ -331,6 +331,7 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 		}
 		return ok(w, map[string]any{"result": res})
 	})
+	m.mountFiles(route)
 	m.mountShared(route)
 	return nil
 }
