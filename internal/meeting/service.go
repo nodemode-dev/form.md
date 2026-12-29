@@ -18,6 +18,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/ids"
 	"github.com/nodemode-ai/form.md/internal/page"
 	"github.com/nodemode-ai/form.md/internal/policy"
+	"github.com/nodemode-ai/form.md/internal/secrets"
 	"github.com/nodemode-ai/form.md/internal/settings"
 	"github.com/nodemode-ai/form.md/internal/speech"
 	"github.com/nodemode-ai/form.md/internal/store"
@@ -50,6 +51,9 @@ type Deps struct {
 	Settings *settings.Service
 	Speech   *speech.Engine
 	Ask      Asker
+	Box      *secrets.Box
+	Client   *http.Client
+	Desktop  bool
 	DataDir  string
 	Log      *slog.Logger
 }
@@ -63,6 +67,9 @@ type Service struct {
 	mu       sync.Mutex
 	closed   bool
 	sessions map[string]*session
+
+	connector Connector
+	renew     sync.Mutex
 }
 
 type Meeting struct {
@@ -128,7 +135,7 @@ func bad(code, text string) error { return httpx.Fail(http.StatusBadRequest, cod
 
 func New(d Deps) *Service {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Service{Deps: d, ctx: ctx, cancel: cancel, sessions: map[string]*session{}}
+	return &Service{Deps: d, ctx: ctx, cancel: cancel, sessions: map[string]*session{}, connector: Connector{pending: map[string]pending{}, access: map[string]access{}}}
 }
 
 func (s *Service) Stop() {

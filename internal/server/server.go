@@ -198,7 +198,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	runs.Handle(translation.UndoKind, tongues.Undo)
 	listener := speech.New(cfg.DataDir, &http.Client{}, log)
 	listener.Chosen = func() string { return set.Get("speech.model") }
-	meetings := meeting.New(meeting.Deps{Store: st, Auth: authSvc, Pages: pages, Hub: hub, Settings: set, Speech: listener, Ask: brain.Ask, DataDir: cfg.DataDir, Log: log})
+	meetings := meeting.New(meeting.Deps{Store: st, Auth: authSvc, Pages: pages, Hub: hub, Settings: set, Speech: listener, Ask: brain.Ask, Box: box, Client: fetcher, Desktop: cfg.DesktopKey != "", DataDir: cfg.DataDir, Log: log})
 	harness := claudecode.New(authSvc, hub, cfg.Addr, cfg.DataDir)
 	harness.SetReach(ws.Reachable)
 	agents := mcp.New(mcp.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Cols: cols, Search: finder, Comments: comments, Workspace: ws, Runs: runs, Context: packer, Skill: skill, Window: harness, Version: app.Version, Log: log, Family: fam, Translation: tongues})

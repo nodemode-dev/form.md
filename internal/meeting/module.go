@@ -47,6 +47,7 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 	route := func(pattern string, h func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error) {
 		r.HandleFunc(pattern, s.Auth.Require(h))
 	}
+	s.mountServices(r, route)
 	route("GET /api/speech", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		st := s.Speech.Status()
 		return speechStatus(w, p, http.StatusOK, st)
