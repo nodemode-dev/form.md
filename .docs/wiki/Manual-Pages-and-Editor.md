@@ -30,6 +30,7 @@ Every block has a handle on its left: drag it to move the block, click it for op
 - **Start:** choose **Microphone** for people in the room, or **Microphone and the sound of a call** and share the tab or window of the call with its sound. The first time, **Set up speech recognition on this computer** downloads what is needed. The words and who said them are worked out on the computer form.md runs on.
 - **While it runs:** write your notes in the block; the transcript grows below them. Speakers become exact after **Stop**.
 - **Speakers and words:** click a name to name the person, give a line to someone else or join two speakers. Click a line to correct it.
+- **A finished meeting:** **From Zoom, Google Meet or Teams** brings in a meeting's own transcript, and **A recording or a transcript file** opens a file. Choose several recordings at once when each holds one person. In **Meeting options**, **Names from the call** puts the call's names on lines you recorded.
 - **Write a summary:** asks your AI provider, and names the time of the line each decision and task comes from. Points without one are marked. Click a time to go to the line.
 - **Meeting options:** **Who saw this** lists every agent and provider that got something from the meeting. **Agents may read** is on **Nothing** until you change it. **Listen again**, **Save the transcript**, **Keep the sound afterwards** and **Delete the transcript** are here too.
 

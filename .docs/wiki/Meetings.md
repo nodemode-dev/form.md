@@ -8,6 +8,7 @@ A meeting block writes down what is said while it is said, works out who said it
 |---|---|
 | `internal/speech/` | The speech programs and models: the list with sizes and hashes, the download, running them |
 | `internal/meeting/` | Meetings, their sound, lines and speakers, the live and the final pass, the summary, who saw what, the routes |
+| `internal/meeting/connect.go`, `official.go` | Signing in to Zoom, Google Meet and Teams; reading transcripts and putting their names on lines |
 | `internal/ai/ask.go` | One question to a configured AI provider, used for the summary |
 | `web/src/extensions/blocks/meeting-panel.ts` | The transcript under the notes, its menus and dialogs |
 | `web/src/extensions/blocks/meeting-record.ts`, `meeting-tap.ts` | Recording in the window and sending the sound in small pieces |
@@ -43,6 +44,26 @@ The transcript is in the database. The sound is kept in pieces in `meetings` in 
 
 A line can be corrected, given to another speaker, and a speaker can be named or joined with another. Save the transcript writes a VTT file. Delete the transcript removes lines, speakers and sound for everyone and leaves the notes.
 
+## Names from the call
+
+A call's own service knows who spoke. There are three ways to use that.
+
+- **Zoom, Google Meet and Teams.** Names from the call, in the meeting's options, fetches the transcript the service made of a finished meeting. Its names go on the lines form.md recorded, matched by their words, and the words you have stay. A meeting that was not recorded in form.md can be brought in the same way, from Start.
+- **A transcript file.** VTT, SRT, Zoom's saved captions, and the Word and text files Teams and Google Meet make.
+- **A recording.** One file is written down like a live meeting. With one file for each person, every line has the right name: Zoom makes them when Record a separate audio file for each participant is on in its settings for local recordings. The names come from the file names.
+
+An admin sets each service up once for the server, and every person then connects an account of their own. The dialog shows the return address to register.
+
+| Service | What to make | What the person needs |
+|---|---|---|
+| Zoom | A General app, user-managed, with `cloud_recording:read:list_user_recordings` and `cloud_recording:read:list_recording_files`. It is free and need not be published for your own account | A plan with cloud recording, and Audio transcript on |
+| Google Meet | An OAuth client for a web application, with the Google Meet REST API turned on and the scope `meetings.space.readonly` | A Workspace edition with transcripts. Google deletes the list of what was said 30 days after the meeting |
+| Microsoft Teams | An app registration in Entra with `OnlineMeetings.Read`, `OnlineMeetingTranscript.Read.All` and `Calendars.Read`, approved by an admin | A work or school account. An admin can turn transcripts or speaker names off |
+
+Zoom's paid Developer Pack is only for its live feed of a call's sound and transcript. form.md does not use that feed: it hears the call on your computer and takes names from the finished recording.
+
+Access is read only. Each person's grant is encrypted in the database, used only for that person, and removed with Disconnect. form.md asks only the three services' own addresses.
+
 ## The summary
 
 Write a summary asks the AI provider an admin set up in the instance settings. The dialog says what is sent and shows the instructions, which can be changed. Every decision and action item has to end with the time of the line it comes from. form.md checks each time against the transcript: a time no line has is removed, and a point without one is marked `(no line)`. A click on a time in the notes goes to the line.
@@ -64,6 +85,8 @@ Agents may read nothing of a meeting until a person who can edit the page allows
 | `/api/speech` | Whether speech is ready, which models there are, the download |
 | `/api/meetings` | The meeting of a block, by `page_id` and `block_id`; `POST` starts one |
 | `/api/meetings/{id}` | `GET` with `since`, `PATCH`, `DELETE`; under it `audio`, `stop`, `again`, `summary`, `speakers`, `lines`, `access` and `transcript.vtt` |
+| `/api/meeting-services` | The three services: set up, connected, recent meetings, sign-in and its return address |
+| `/api/meetings/official` | A transcript from a service or a file, for a new meeting or for the names of one |
 
 ## The contract
 
