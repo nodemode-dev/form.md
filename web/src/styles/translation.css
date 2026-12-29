@@ -243,6 +243,11 @@
   background: var(--success);
 }
 
+.tr-program .row__meta {
+  min-block-size: 1lh;
+  font-variant-numeric: tabular-nums;
+}
+
 .tr-host {
   block-size: 100%;
 }

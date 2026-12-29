@@ -56,6 +56,7 @@ export interface Job {
   repeats: Repeats;
   strict: boolean;
   file?: string;
+  kept?: string;
   created_at: number;
   created_by: string;
   updated_at: number;
@@ -154,6 +155,21 @@ export interface Delivery {
   changed: number;
   extra: number;
   left_out: string[];
+  layout: boolean;
+  notes: string[];
+}
+
+export interface Program {
+  id: string;
+  supported: boolean;
+  installed: boolean;
+  size: number;
+}
+
+export interface Programs {
+  parts: Program[];
+  task: { state: string; part: string; done: number; total: number; error?: string } | null;
+  can_manage: boolean;
 }
 
 export interface Model {
@@ -271,7 +287,7 @@ function translationApi(engine: Engine) {
     check: (id: string, lang: string) => request<{ findings: Finding[] }>(fetch, "POST", `${target(id, lang)}/check`, {}, 60000).then((r) => r.findings),
     accept: (id: string, lang: string, sid: string, rule: string, reason: string) => post(`${target(id, lang)}/segments/${enc(sid)}/accept`, { rule, reason }),
     history: (id: string, lang: string, sid: string) => get<{ history: Earlier[] }>(`${target(id, lang)}/segments/${enc(sid)}/history`).then((r) => r.history),
-    delivery: (id: string, lang: string, format: string) => request<{ delivery: Delivery }>(fetch, "GET", `${target(id, lang)}/file${query({ format, check: "1" })}`, undefined, 120000).then((r) => r.delivery),
+    delivery: (id: string, lang: string, format: string) => request<{ delivery: Delivery }>(fetch, "GET", `${target(id, lang)}/file${query({ format, check: "1" })}`, undefined, 300000).then((r) => r.delivery),
     deliveryUrl: (id: string, lang: string, format: string) => `${target(id, lang)}/file${query({ format })}`,
     xliffUrl: (id: string, lang: string) => `${target(id, lang)}/xliff`,
     xliffIn: (id: string, lang: string, file: File) => send<{ result: ImportResult }>(`${target(id, lang)}/xliff`, file).then((r) => r.result),
@@ -285,6 +301,9 @@ function translationApi(engine: Engine) {
     saveTerm: (ws: string, body: Partial<Term>) => post<{ term: Term }>(`${ROOT}/terms${query({ workspace_id: ws })}`, body).then((r) => r.term),
     removeTerm: (ws: string, id: string) => del(`${ROOT}/terms/${enc(id)}${query({ workspace_id: ws })}`),
     worker: () => get<WorkerStatus>(`${ROOT}/worker`),
+    programs: () => get<{ programs: Programs }>(`${ROOT}/programs`).then((r) => r.programs),
+    installProgram: (id: string) => post<{ programs: Programs }>(`${ROOT}/programs/${enc(id)}`).then((r) => r.programs),
+    removeProgram: (id: string) => request<{ programs: Programs }>(fetch, "DELETE", `${ROOT}/programs/${enc(id)}`, undefined, 60000).then((r) => r.programs),
     installModel: (id: string) => post<{ task: Task }>(`${ROOT}/worker/models/${enc(id)}`),
     removeModel: (id: string) => del(`${ROOT}/worker/models/${enc(id)}`),
   };

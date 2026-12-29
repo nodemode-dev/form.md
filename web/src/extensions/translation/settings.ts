@@ -7,16 +7,9 @@ import { iconNode } from "../../ui/icons";
 import { reconcile } from "../../ui/list";
 import { apiOf, type Model, type WorkerStatus } from "./api";
 import { langName } from "./labels";
+import { programRow, sizeText } from "./programs";
 import { noteLine } from "./shared";
 import "../../styles/translation.css";
-
-const VARIABLE = "FORMMD_TRANSLATE_WORKER";
-
-function sizeText(bytes: number): string {
-  if (!bytes) return "";
-  const mb = bytes / 1e6;
-  return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${Math.max(1, Math.round(mb))} MB`;
-}
 
 function pairsText(m: Model): string {
   const parts = m.pairs.split(",").map((x) => x.trim()).filter(Boolean);
@@ -30,17 +23,25 @@ export function buildTranslationSettings(engine: Engine, panel: HTMLElement): ()
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const top = section(t("Machine translation"), t("form.md translates on this server with models you install. No text is sent to anyone else."));
-  const worker = h("div", { class: "row" }, h("span", { class: "tr-dot" }), h("div", { class: "row__main" }, h("span", { class: "row__title", text: t("Translation program") }), h("span", { class: "row__meta tr-wrap" })), h("span", { class: "badge" }));
+  const answer = () => (data?.installed ? (data.models.length > 0 || data.task?.state === "running" ? t("Installed and answering.") : t("Installed, but it does not answer: {reason}", { reason: data.reason })) : "");
+  const worker = programRow(engine, "translate", (now) => {
+    if (data && data.installed !== now.installed) {
+      data = { ...data, installed: false, models: [] };
+      load();
+    }
+  }, answer);
+  const convert = programRow(engine, "convert", () => undefined);
   const model = h("div", { class: "row" }, h("span", { class: "tr-dot" }), h("div", { class: "row__main" }, h("span", { class: "row__title", text: t("Models") }), h("span", { class: "row__meta tr-wrap" })), h("span", { class: "badge" }));
-  const how = noteLine(t("Install the FormAI translation program on the server, then set {name} to its folder and start form.md again.", { name: VARIABLE }));
   const still = noteLine(t("Everything else works without it: the memory, terms, checks, notes, review and files."), "check");
-  top.append(h("div", { class: "rows" }, worker, model), how, still);
+  top.append(h("div", { class: "rows" }, worker.el, model), still);
+  const files = section(t("Files"), t("The program reads and writes files the way FormTxt does. It runs on this server and sends nothing anywhere."));
+  files.append(h("div", { class: "rows" }, convert.el));
 
   const models = section(t("Models"), t("A model is downloaded once and stays on this server."));
   const list = h("div", { class: "rows" });
   const only = noteLine(t("Only an owner or admin of this server can install or remove models."));
   models.append(list, only);
-  panel.append(top, models);
+  panel.append(top, models, files);
 
   const paintFact = (row: HTMLElement, ok: boolean, text: string) => {
     const [dot, main, badge] = Array.from(row.children) as [HTMLElement, HTMLElement, HTMLElement];
@@ -54,11 +55,9 @@ export function buildTranslationSettings(engine: Engine, panel: HTMLElement): ()
     if (!data) return;
     const d = data;
     const busy = d.task?.state === "running";
-    const answered = d.installed && (d.models.length > 0 || busy);
-    paintFact(worker, answered, answered ? t("Installed and answering.") : d.installed ? t("Installed, but it does not answer: {reason}", { reason: d.reason }) : t("Not installed on this server."));
+    worker.load();
     const count = d.models.filter((m) => m.installed).length;
     paintFact(model, count > 0, count ? t("{count} installed", { count }) : d.installed ? t("None is installed yet. Choose one below.") : t("They can be installed once the program is there."));
-    how.hidden = d.installed;
     models.hidden = !d.installed || (!d.models.length && !busy);
     only.hidden = d.can_manage;
     reconcile(
@@ -121,7 +120,8 @@ export function buildTranslationSettings(engine: Engine, panel: HTMLElement): ()
       paint();
     }, engine.reportError);
   };
-  how.hidden = models.hidden = true;
+  models.hidden = true;
   load();
+  convert.load();
   return load;
 }

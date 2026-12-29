@@ -518,6 +518,7 @@ func (m module) mountShared(route func(string, handler)) {
 			return h(w, r, p)
 		}
 	}
+	m.mountPrograms(route, admin)
 	route("POST /api/translation/worker/models/{id}", admin(func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		t, err := s.InstallModel(r.Context(), p, r.PathValue("id"))
 		if err != nil {

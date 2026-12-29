@@ -94,6 +94,8 @@ type process struct {
 }
 
 type Worker struct {
+	Own func() (path string, args []string, ok bool)
+
 	given string
 	data  string
 	log   *slog.Logger
@@ -148,11 +150,20 @@ func (w *Worker) find() string {
 		}
 		return ""
 	}
-	return inside(w.data)
+	if p := inside(w.data); p != "" || w.Own == nil {
+		return p
+	}
+	p, _, _ := w.Own()
+	return p
 }
 
 func (w *Worker) argv(path string) []string {
 	args := []string{"--data", w.data}
+	if w.Own != nil {
+		if p, own, ok := w.Own(); ok && p == path {
+			return append(own, args...)
+		}
+	}
 	if pythonName.MatchString(filepath.Base(path)) {
 		args = append([]string{"-m", workerModule}, args...)
 	}
@@ -420,6 +431,16 @@ func (w *Worker) Last() string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return w.last
+}
+
+func (w *Worker) Release() {
+	w.mu.Lock()
+	p := w.proc
+	w.proc = nil
+	w.mu.Unlock()
+	if p != nil {
+		p.leave()
+	}
 }
 
 func (w *Worker) Stop() {

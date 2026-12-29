@@ -17,6 +17,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/doc"
 	"github.com/nodemode-ai/form.md/internal/events"
 	"github.com/nodemode-ai/form.md/internal/files"
+	"github.com/nodemode-ai/form.md/internal/helper"
 	"github.com/nodemode-ai/form.md/internal/httpx"
 	"github.com/nodemode-ai/form.md/internal/page"
 	"github.com/nodemode-ai/form.md/internal/policy"
@@ -58,6 +59,7 @@ type Deps struct {
 	Import Importer
 	Open   func(ctx context.Context, p *policy.Principal, ref string) (*files.File, io.ReadCloser, error)
 	Worker *Worker
+	Helper *helper.Manager
 	Log    *slog.Logger
 }
 
@@ -87,6 +89,7 @@ func New(d Deps) *Service {
 	s := &Service{Deps: d, tm: tm.New(d.Store), ctx: ctx, cancel: cancel, timers: map[string]*time.Timer{}, locks: map[string]*docLock{}, tasks: map[string]*Task{}}
 	d.Pages.OnChange(func(_ context.Context, ids []string) { s.touch(ids) })
 	d.Pages.OnMoveWorkspace(moveJobs)
+	s.useHelper()
 	return s
 }
 
@@ -126,6 +129,9 @@ func (s *Service) Stop() {
 	s.mu.Unlock()
 	s.cancel()
 	s.Worker.Stop()
+	if s.Helper != nil {
+		s.Helper.Stop()
+	}
 }
 
 func (s *Service) Drain(ctx context.Context) {
