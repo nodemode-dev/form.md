@@ -223,8 +223,24 @@ function localeName(code: string): string {
 }
 
 function fitLocale(want: string, all: Styles): string {
-  const lang = want || currentLang();
-  return all.locales.find((l) => l === lang) ?? all.locales.find((l) => l.split("-")[0] === lang.split("-")[0] && l !== "en-GB") ?? all.default;
+  return nearLocale(want || currentLang(), all) ?? all.default;
+}
+
+const base = (code: string) => code.split("-")[0] ?? "";
+
+function nearLocale(lang: string, all: Styles): string | undefined {
+  const usual = new Intl.Locale(lang).maximize().region;
+  return all.locales.find((l) => l === lang) ?? all.locales.find((l) => l === `${base(lang)}-${usual}`) ?? all.locales.find((l) => base(l) === base(lang));
+}
+
+async function pageLanguage(engine: Engine, page: string, now: string, all: Styles): Promise<string> {
+  const { jobs } = await engine.api.http.get<{ jobs: { src: string; targets: { lang: string; pages: { target_page: string }[] }[] }[] }>(`/api/translation/jobs?page_id=${encodeURIComponent(page)}`);
+  for (const j of jobs) {
+    const to = j.targets.find((x) => x.pages.some((p) => p.target_page === page))?.lang;
+    if (!to || (now && (base(now) !== base(j.src) || base(j.src) === base(to)))) continue;
+    return nearLocale(to, all) ?? now;
+  }
+  return now;
 }
 
 interface Pickers {
@@ -234,7 +250,7 @@ interface Pickers {
   locale(): string;
 }
 
-function stylePickers(engine: Engine, start: { style: string; locale: string }): Pickers {
+function stylePickers(engine: Engine, page: string, start: { style: string; locale: string }): Pickers {
   const style = select<string>([[start.style, styleName(start.style)]], start.style);
   const locale = select<string>([[start.locale, start.locale ? localeName(start.locale) : ""]], start.locale);
   style.disabled = locale.disabled = true;
@@ -244,6 +260,7 @@ function stylePickers(engine: Engine, start: { style: string; locale: string }):
     locale: () => locale.value,
     async fill() {
       const all = (known ??= await api(engine).styles());
+      const want = await pageLanguage(engine, page, start.locale, all).catch(() => start.locale);
       const group = (label: string, ids: string[]) => {
         const g = h("optgroup", { attrs: { label } });
         g.append(...ids.map((id) => h("option", { attrs: { value: id }, text: styleName(id) })));
@@ -253,7 +270,7 @@ function stylePickers(engine: Engine, start: { style: string; locale: string }):
       style.replaceChildren(group(t("Common styles"), all.common), group(t("All styles"), rest));
       style.value = all.styles.includes(start.style) ? start.style : (all.common[0] ?? "");
       locale.replaceChildren(...all.locales.map((l) => [l, localeName(l)] as const).sort((a, b) => a[1].localeCompare(b[1], currentLang())).map(([l, name]) => h("option", { attrs: { value: l }, text: name })));
-      locale.value = fitLocale(start.locale, all);
+      locale.value = fitLocale(want, all);
       style.disabled = locale.disabled = false;
     },
   };
@@ -346,6 +363,27 @@ function connection(engine: Engine, onReady: (ready: boolean) => void): Link {
   };
 }
 
+export function connectDialog(engine: Engine, done: () => void): void {
+  let link: Link | null = null;
+  simpleDialog(
+    "FormCite",
+    (body, close) => {
+      link = connection(engine, (ready) => {
+        if (!ready) return;
+        close();
+        done();
+      });
+      const cancel = button(t("Cancel"), "ghost");
+      cancel.addEventListener("click", close);
+      body.append(h("div", { class: "form-grid cite-form" }, link.el, h("div", { class: "cite-foot" }, link.off, actions(cancel))));
+      return cancel;
+    },
+    () => link?.stop(),
+    "sm",
+  );
+  (link as Link | null)?.start();
+}
+
 function missingBox(ctx: EditorCtx, view: EditorView, extra: () => CiteSource[], retry: () => void, alone: (() => void) | null): { el: HTMLElement; show(m: { id: string; title: string }[]): void; hide(): void } {
   const lead = h("p", { class: "section__lead" });
   const names = h("ul", { class: "cite-missing__list" });
@@ -418,7 +456,7 @@ export function citationDialog(ctx: EditorCtx, view: EditorView, pos: number | u
       const words = input({ value: String(editing?.attrs.text ?? ""), autocomplete: "off" });
       const byHand = field(t("Text on the page"), words, t("FormCite is not connected, so write the citation as it should read. Update citations formats it again."));
       byHand.hidden = true;
-      const picks = stylePickers(ctx.engine, pageStyle(view.state.doc));
+      const picks = stylePickers(ctx.engine, ctx.pageId(), pageStyle(view.state.doc));
       picks.el.hidden = true;
       const st = status();
       const cancel = button(t("Cancel"), "ghost");
@@ -584,7 +622,7 @@ export function bibliographyDialog(ctx: EditorCtx, view: EditorView, place?: (no
       const list = spots(doc);
       const sources = new Set(list.flatMap((s) => s.items.map((i) => i.id)));
       const lead = h("p", { class: "section__lead", text: `${plural(list.length, "{count} citation", "{count} citations")}, ${plural(sources.size, "{count} source", "{count} sources")}` });
-      const picks = stylePickers(ctx.engine, pageStyle(doc));
+      const picks = stylePickers(ctx.engine, ctx.pageId(), pageStyle(doc));
       picks.el.hidden = true;
       const st = status();
       const cancel = button(t("Cancel"), "ghost");
