@@ -9,6 +9,7 @@ import { reconcile } from "../../ui/list";
 import { type MenuEntry, menuButton, openMenu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
 import { type Agents, type Line, type Meeting, meetingApi, type MeetingView, type SpeechStatus } from "./meeting-api";
+import { pickFiles, servicesDialog } from "./meeting-files";
 import { Recording, recordings } from "./meeting-record";
 import "../../styles/meeting.css";
 
@@ -393,6 +394,12 @@ export function mountPanel(host: PanelHost): Panel {
     }
   };
 
+  const brought = (v: MeetingView) => {
+    const last = v.lines.reduce((n, l) => Math.max(n, l.end), 0);
+    if (v.meeting) host.set({ state: "done", started: v.meeting.started_at, duration: Math.round(last / 1000) });
+    take({ ...v, whole: true });
+  };
+
   const finish = () => {
     const m = now();
     if (!m) return;
@@ -535,6 +542,7 @@ export function mountPanel(host: PanelHost): Panel {
       const agents: [Agents, string][] = [["off", t("Nothing")], ["after", t("The transcript, after the meeting")], ["live", t("The transcript, while people speak")]];
       entries.push({ kind: "heading", label: t("Agents may read") }, ...agents.map(([id, label]) => ({ label, checked: m.agents === id, run: () => act(api.update(m.id, { agents: id })) })), { kind: "separator" });
       entries.push({ label: t("Keep the sound afterwards"), icon: "audio", checked: m.keep_audio, run: () => act(api.update(m.id, { keep_audio: !m.keep_audio })) });
+      if (m.state === "done" || m.state === "failed") entries.push({ label: t("Names from the call"), icon: "users", run: () => servicesDialog(engine, { page: host.page(), block: host.block(), id: m.id }, (v) => take({ ...v, whole: true })) });
       if (m.has_audio && (m.state === "done" || m.state === "failed")) entries.push({ label: t("Listen again"), icon: "refresh", run: again });
       if (m.state !== "live" && m.state !== "finishing") {
         entries.push(
@@ -611,7 +619,13 @@ export function mountPanel(host: PanelHost): Panel {
           { label: t("Microphone and the sound of a call"), icon: "monitor", run: () => void start(true) },
         ];
         const setup: MenuEntry = { label: s.ready ? t("Speech recognition") : t("Set up speech recognition on this computer"), icon: "settings", run: () => requestAnimationFrame(() => speechDialog(engine, () => toast({ message: t("Ready. Press Start to record."), tone: "success" }))) };
-        openMenu(anchor, s.ready ? [{ kind: "heading", label: t("Written down on this computer") }, ...mic, { kind: "separator" }, setup] : [setup, { kind: "heading", label: t("Sent to your AI provider afterwards") }, ...other], { side: "bottom", align: "end", label: t("Record from") });
+        const place = { page: host.page(), block: host.block(), id: "" };
+        const past: MenuEntry[] = [
+          { kind: "heading", label: t("A finished meeting") },
+          { label: t("From Zoom, Google Meet or Teams"), icon: "cloud", run: () => requestAnimationFrame(() => servicesDialog(engine, place, brought)) },
+          { label: s.ready ? t("A recording or a transcript file") : t("Choose a transcript file"), icon: "upload", run: () => pickFiles(engine, place, brought) },
+        ];
+        openMenu(anchor, s.ready ? [{ kind: "heading", label: t("Written down on this computer") }, ...mic, ...past, { kind: "separator" }, setup] : [setup, ...past, { kind: "heading", label: t("Sent to your AI provider afterwards") }, ...other], { side: "bottom", align: "end", label: t("Record from") });
       }, engine.reportError);
     },
     destroy() {
