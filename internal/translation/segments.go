@@ -41,6 +41,7 @@ type Segment struct {
 	Before    string `json:"before,omitempty"`
 	Tags      []Tag  `json:"tags"`
 	Solo      bool   `json:"solo,omitempty"`
+	Share     string `json:"share,omitempty"`
 	UpdatedAt int64  `json:"updated_at"`
 	UpdatedBy string `json:"updated_by"`
 
@@ -49,17 +50,18 @@ type Segment struct {
 	after string
 	fixed bool
 	ref   string
+	words int
 }
 
 func (g *Segment) key() string { return g.Block + "|" + g.Part }
 
-const segmentColumns = "s.id, s.doc_id, s.pos, s.block, s.part, s.source, s.after, s.tags, s.target, s.state, s.origin, s.score, s.note, s.locked, s.fixed, s.before, s.ref, s.solo, s.updated_at, s.updated_by"
+const segmentColumns = "s.id, s.doc_id, s.pos, s.block, s.part, s.source, s.after, s.tags, s.target, s.state, s.origin, s.score, s.note, s.locked, s.fixed, s.before, s.ref, s.solo, s.share, s.words, s.updated_at, s.updated_by"
 
 func scanSegment(rows *sql.Rows) (*Segment, error) {
 	var g Segment
 	var tags string
 	var locked, fixed, solo int
-	if err := rows.Scan(&g.ID, &g.doc, &g.pos, &g.Block, &g.Part, &g.Source, &g.after, &tags, &g.Target, &g.State, &g.Origin, &g.Score, &g.Note, &locked, &fixed, &g.Before, &g.ref, &solo, &g.UpdatedAt, &g.UpdatedBy); err != nil {
+	if err := rows.Scan(&g.ID, &g.doc, &g.pos, &g.Block, &g.Part, &g.Source, &g.after, &tags, &g.Target, &g.State, &g.Origin, &g.Score, &g.Note, &locked, &fixed, &g.Before, &g.ref, &solo, &g.Share, &g.words, &g.UpdatedAt, &g.UpdatedBy); err != nil {
 		return nil, err
 	}
 	g.Locked, g.fixed, g.Solo, g.Changed = locked == 1, fixed == 1, solo == 1, g.Before != ""
@@ -84,11 +86,11 @@ func insertSegment(ctx context.Context, tx *sql.Tx, g *Segment) error {
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO translation_segments (id, doc_id, pos, block, part, source, after, tags, target, state, origin, score, note, locked, fixed, before, ref, solo, updated_at, updated_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	_, err = tx.ExecContext(ctx, `INSERT INTO translation_segments (id, doc_id, pos, block, part, source, after, tags, target, state, origin, score, note, locked, fixed, before, ref, solo, share, words, updated_at, updated_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET pos = excluded.pos, block = excluded.block, part = excluded.part, source = excluded.source, after = excluded.after, tags = excluded.tags, target = excluded.target,
-			state = excluded.state, origin = excluded.origin, score = excluded.score, note = excluded.note, locked = excluded.locked, fixed = excluded.fixed, before = excluded.before, ref = excluded.ref, solo = excluded.solo, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
-		g.ID, g.doc, g.pos, g.Block, g.Part, g.Source, g.after, string(tags), g.Target, g.State, g.Origin, g.Score, g.Note, store.Bool(g.Locked), store.Bool(g.fixed), g.Before, g.ref, store.Bool(g.Solo), g.UpdatedAt, g.UpdatedBy)
+			state = excluded.state, origin = excluded.origin, score = excluded.score, note = excluded.note, locked = excluded.locked, fixed = excluded.fixed, before = excluded.before, ref = excluded.ref, solo = excluded.solo, words = excluded.words, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+		g.ID, g.doc, g.pos, g.Block, g.Part, g.Source, g.after, string(tags), g.Target, g.State, g.Origin, g.Score, g.Note, store.Bool(g.Locked), store.Bool(g.fixed), g.Before, g.ref, store.Bool(g.Solo), g.Share, g.words, g.UpdatedAt, g.UpdatedBy)
 	return err
 }
 
@@ -178,10 +180,21 @@ func (s *Service) reconcile(ctx context.Context, j *Job, d *document, m *page.Me
 	}
 	var put []*Segment
 	var gone []string
+	near := ""
+	for _, sl := range slots {
+		if sl.from != nil && sl.from.Share != "" {
+			near = sl.from.Share
+			break
+		}
+	}
 	for _, sl := range slots {
 		g, o := sl.g, sl.from
+		if o != nil && o.Share != "" {
+			near = o.Share
+		}
+		g.words, _ = tm.Size(g.Source, j.Src)
 		if o == nil {
-			g.ID = ids.New()
+			g.ID, g.Share = ids.New(), near
 			if seed, ok := seeds[g.Block]; ok {
 				g.ref = seed.ID
 				g.Note, g.Locked = clip(seed.Note, maxNote), seed.Locked
@@ -208,7 +221,7 @@ func (s *Service) reconcile(ctx context.Context, j *Job, d *document, m *page.Me
 			continue
 		}
 		n := *o
-		n.Block, n.Part, n.pos, n.after, n.Tags = g.Block, g.Part, g.pos, g.after, g.Tags
+		n.Block, n.Part, n.pos, n.after, n.Tags, n.words = g.Block, g.Part, g.pos, g.after, g.Tags, g.words
 		if !sl.same || o.after != g.after || !sameTags(o.Tags, g.Tags) {
 			out.keys[g.key()] = true
 			out.fresh[g.key()] = out.fresh[g.key()] || !sameTags(o.Tags, g.Tags)
@@ -625,6 +638,9 @@ func (s *Service) syncDoc(ctx context.Context, id string) error {
 	if changed == 0 {
 		return nil
 	}
+	if err := s.reopenShares(ctx, d.id); err != nil {
+		return err
+	}
 	s.announce(ctx, d.target)
 	if t.State != TargetReview && t.State != TargetApproved {
 		return nil
@@ -893,6 +909,9 @@ func (s *Service) Edit(ctx context.Context, p *policy.Principal, jobID, lang str
 			if d.tgt < page.LevelContent {
 				return nil, httpx.ErrForbidden
 			}
+			if t.shut(g, p.UserID) && (ed.Target != nil || ed.State != nil || ed.Locked != nil || ed.Solo != nil) {
+				return nil, s.notYours(ctx, t, g)
+			}
 			before := *g
 			if err := changeSegment(g, ed, s.approver(p, t, d), p); err != nil {
 				return nil, err
@@ -991,7 +1010,7 @@ func (s *Service) Restore(ctx context.Context, p *policy.Principal, jobID, lang 
 			err = s.Store.Tx(ctx, func(tx *sql.Tx) error {
 				for _, g := range list {
 					o := byID[g.ID]
-					if o == nil || o.Source != g.Source || (g.UpdatedBy != "" && g.UpdatedBy != p.UserID) {
+					if o == nil || o.Source != g.Source || t.shut(g, p.UserID) || (g.UpdatedBy != "" && g.UpdatedBy != p.UserID) {
 						continue
 					}
 					if at, known := wrote[g.ID]; (known && at != g.UpdatedAt) || (wrote == nil && g.Target != o.Target && g.Origin == tm.OriginPerson) {

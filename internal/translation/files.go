@@ -379,6 +379,10 @@ func (s *Service) ImportXLIFF(ctx context.Context, p *policy.Principal, jobID, l
 						res.Skipped++
 						problem(id + ": the translated page was changed just now")
 						continue
+					case t.shut(g, p.UserID):
+						res.Skipped++
+						problem(id + ": the segment is in someone else's part")
+						continue
 					case g.Locked:
 						res.Skipped++
 						problem(id + ": the segment is locked")

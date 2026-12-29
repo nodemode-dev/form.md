@@ -39,6 +39,8 @@ type Progress struct {
 	Reviewed   int `json:"reviewed"`
 	Approved   int `json:"approved"`
 	Changed    int `json:"changed"`
+	Words      int `json:"words"`
+	DoneWords  int `json:"done_words"`
 }
 
 func (a *Progress) add(b Progress) {
@@ -49,6 +51,8 @@ func (a *Progress) add(b Progress) {
 	a.Reviewed += b.Reviewed
 	a.Approved += b.Approved
 	a.Changed += b.Changed
+	a.Words += b.Words
+	a.DoneWords += b.DoneWords
 }
 
 type Target struct {
@@ -63,6 +67,9 @@ type Target struct {
 	Task       *Task     `json:"task,omitempty"`
 	CanEdit    bool      `json:"can_edit"`
 	CanApprove bool      `json:"can_approve"`
+	Shares     []*Share  `json:"parts"`
+
+	Leads bool `json:"leads"`
 
 	docs []*document
 }
@@ -81,6 +88,7 @@ type Job struct {
 	Strict      bool      `json:"strict"`
 	File        string    `json:"file,omitempty"`
 	Kept        string    `json:"kept,omitempty"`
+	ProjectID   string    `json:"project_id,omitempty"`
 	CreatedAt   int64     `json:"created_at"`
 	CreatedBy   string    `json:"created_by"`
 	UpdatedAt   int64     `json:"updated_at"`
@@ -118,12 +126,12 @@ func scanDoc(rows *sql.Rows) (*document, error) {
 	return &d, nil
 }
 
-const jobColumns = "j.id, j.workspace_id, j.title, j.source_kind, j.format, j.src, j.note, j.share_memory, j.repeats, j.strict, j.created_at, j.created_by, j.updated_at"
+const jobColumns = "j.id, j.workspace_id, j.title, j.source_kind, j.format, j.src, j.note, j.share_memory, j.repeats, j.strict, COALESCE(j.project_id, ''), j.created_at, j.created_by, j.updated_at"
 
 func scanJob(row interface{ Scan(...any) error }) (*Job, error) {
 	var j Job
 	var share int
-	err := row.Scan(&j.ID, &j.WorkspaceID, &j.Title, &j.SourceKind, &j.Format, &j.Src, &j.Note, &share, &j.Repeats, &j.Strict, &j.CreatedAt, &j.CreatedBy, &j.UpdatedAt)
+	err := row.Scan(&j.ID, &j.WorkspaceID, &j.Title, &j.SourceKind, &j.Format, &j.Src, &j.Note, &share, &j.Repeats, &j.Strict, &j.ProjectID, &j.CreatedAt, &j.CreatedBy, &j.UpdatedAt)
 	j.ShareMemory, j.named = share == 1, j.Title
 	return &j, err
 }
@@ -138,19 +146,25 @@ func (s *Service) loadJob(ctx context.Context, id string) (*Job, error) {
 
 func (s *Service) progress(ctx context.Context, docID string) (Progress, error) {
 	var out Progress
-	rows, err := s.Store.R.QueryContext(ctx, "SELECT state, COUNT(*), SUM(before != '') FROM translation_segments WHERE doc_id = ? AND fixed = 0 GROUP BY state", docID)
+	rows, err := s.Store.R.QueryContext(ctx, "SELECT state, COUNT(*), SUM(before != ''), SUM(MAX(words, 0)), SUM(CASE WHEN locked = 1 THEN MAX(words, 0) ELSE 0 END) FROM translation_segments WHERE doc_id = ? AND fixed = 0 GROUP BY state", docID)
 	if err != nil {
 		return out, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var state string
-		var n, changed int
-		if err := rows.Scan(&state, &n, &changed); err != nil {
+		var n, changed, words, locked int
+		if err := rows.Scan(&state, &n, &changed, &words, &locked); err != nil {
 			return out, err
 		}
 		out.Total += n
 		out.Changed += changed
+		out.Words += words
+		if settled(state) {
+			out.DoneWords += words
+		} else {
+			out.DoneWords += locked
+		}
 		switch state {
 		case tm.StateNew:
 			out.New = n
@@ -210,6 +224,10 @@ func (s *Service) fill(ctx context.Context, p *policy.Principal, j *Job) error {
 			t.docs = append(t.docs, d)
 		}
 		if len(t.docs) > 0 {
+			if err := s.shares(ctx, t, j.ID); err != nil {
+				return err
+			}
+			t.Leads = len(t.Shares) == 0 || s.leads(ctx, p, j, t)
 			t.Task = s.task(j.ID, t.Lang)
 			j.Targets = append(j.Targets, t)
 		}
@@ -278,6 +296,8 @@ type ListInput struct {
 	PageID      string
 	Mine        bool
 	State       string
+	ProjectID   string
+	Grouped     bool
 }
 
 func (s *Service) Jobs(ctx context.Context, p *policy.Principal, in ListInput) ([]*Job, error) {
@@ -286,13 +306,20 @@ func (s *Service) Jobs(ctx context.Context, p *policy.Principal, in ListInput) (
 		q += " AND j.workspace_id = ?"
 		args = append(args, in.WorkspaceID)
 	}
+	if in.ProjectID != "" {
+		q += " AND j.project_id = ?"
+		args = append(args, in.ProjectID)
+	}
+	if in.Grouped {
+		q += " AND j.project_id IS NOT NULL"
+	}
 	if in.PageID != "" {
 		q += " AND EXISTS (SELECT 1 FROM translation_docs d WHERE d.job_id = j.id AND (d.source_page = ? OR d.target_page = ?))"
 		args = append(args, in.PageID, in.PageID)
 	}
 	if in.Mine {
-		q += " AND EXISTS (SELECT 1 FROM translation_targets t WHERE t.job_id = j.id AND (t.assignee = ? OR t.reviewer = ?))"
-		args = append(args, p.UserID, p.UserID)
+		q += " AND EXISTS (SELECT 1 FROM translation_targets t WHERE t.job_id = j.id AND (t.assignee = ? OR t.reviewer = ? OR EXISTS (SELECT 1 FROM translation_shares h WHERE h.job_id = t.job_id AND h.lang = t.lang AND h.user_id = ?)))"
+		args = append(args, p.UserID, p.UserID, p.UserID)
 	}
 	rows, err := s.Store.R.QueryContext(ctx, q+" ORDER BY j.created_at DESC, j.id LIMIT 1000", args...)
 	list, err := scanAll(rows, err, func(r *sql.Rows) (*Job, error) { return scanJob(r) })
@@ -335,6 +362,7 @@ type CreateInput struct {
 	Note        string   `json:"note"`
 	ShareMemory bool     `json:"share_memory"`
 	Repeats     string   `json:"repeats"`
+	ProjectID   string   `json:"project_id"`
 
 	kind   string
 	format string
@@ -426,6 +454,14 @@ func (s *Service) Create(ctx context.Context, p *policy.Principal, in CreateInpu
 	if len(sources) > maxPages {
 		return nil, bad("too_many", fmt.Sprintf("a job can have up to %d pages", maxPages))
 	}
+	var group *Project
+	var under any
+	if in.ProjectID != "" {
+		if group, err = s.joinable(ctx, p, in.ProjectID, sources[0].WorkspaceID); err != nil {
+			return nil, err
+		}
+		under = group.ID
+	}
 	title := strings.Join(strings.Fields(in.Title), " ")
 	if r := []rune(title); len(r) > page.MaxTitle {
 		title = string(r[:page.MaxTitle])
@@ -436,8 +472,8 @@ func (s *Service) Create(ctx context.Context, p *policy.Principal, in CreateInpu
 	now := store.NowMS()
 	j := &Job{ID: ids.New(), WorkspaceID: sources[0].WorkspaceID, Title: title, SourceKind: in.kind, Format: in.format, Src: src, Note: note, ShareMemory: in.ShareMemory, Repeats: repeats, CreatedAt: now, CreatedBy: p.UserID, UpdatedAt: now}
 	err = s.Store.Tx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO translation_jobs (id, workspace_id, title, source_kind, format, src, note, share_memory, repeats, created_at, created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			j.ID, j.WorkspaceID, j.Title, j.SourceKind, j.Format, j.Src, j.Note, store.Bool(j.ShareMemory), j.Repeats, now, p.UserID, now); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO translation_jobs (id, workspace_id, title, source_kind, format, src, note, share_memory, repeats, project_id, created_at, created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			j.ID, j.WorkspaceID, j.Title, j.SourceKind, j.Format, j.Src, j.Note, store.Bool(j.ShareMemory), j.Repeats, under, now, p.UserID, now); err != nil {
 			return err
 		}
 		return s.record(ctx, tx, p, "job_create", j.WorkspaceID, sources[0].ID, j.ID+" "+src+" > "+strings.Join(langs, ", "))
@@ -458,7 +494,12 @@ func (s *Service) Create(ctx context.Context, p *policy.Principal, in CreateInpu
 		}
 		made = append(made, got...)
 	}
-	if err == nil && (in.Assignee != "" || in.Reviewer != "" || in.DueAt > 0) {
+	if err == nil && group != nil {
+		var whole *Job
+		if whole, err = s.Job(ctx, p, j.ID); err == nil {
+			err = s.staff(ctx, p, whole, group, in)
+		}
+	} else if err == nil && (in.Assignee != "" || in.Reviewer != "" || in.DueAt > 0) {
 		for _, lang := range langs {
 			if _, err = s.UpdateTarget(ctx, p, j.ID, lang, TargetInput{Assignee: &in.Assignee, Reviewer: &in.Reviewer, DueAt: &in.DueAt}); err != nil {
 				break
@@ -633,6 +674,7 @@ type JobInput struct {
 	ShareMemory *bool   `json:"share_memory"`
 	Repeats     *string `json:"repeats"`
 	Strict      *bool   `json:"strict"`
+	ProjectID   *string `json:"project_id"`
 }
 
 func (s *Service) Update(ctx context.Context, p *policy.Principal, jobID string, in JobInput) (*Job, error) {
@@ -671,10 +713,23 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, jobID string,
 	if in.Strict != nil && *in.Strict != j.Strict {
 		changes = append(changes, audit.Change{Field: "strict", Before: j.Strict, After: *in.Strict})
 	}
+	if in.ProjectID != nil && *in.ProjectID != j.ProjectID {
+		if *in.ProjectID != "" {
+			if _, err := s.joinable(ctx, p, *in.ProjectID, j.WorkspaceID); err != nil {
+				return nil, err
+			}
+		}
+		changes = append(changes, audit.Change{Field: "project_id", Before: j.ProjectID, After: *in.ProjectID})
+	}
 	if len(changes) == 0 {
 		return j, nil
 	}
 	err = s.Store.Tx(ctx, func(tx *sql.Tx) error {
+		if in.ProjectID != nil {
+			if _, err := tx.ExecContext(ctx, "UPDATE translation_jobs SET project_id = NULLIF(?, '') WHERE id = ?", *in.ProjectID, j.ID); err != nil {
+				return err
+			}
+		}
 		if in.Strict != nil {
 			if err := strictSet(ctx, tx, j.ID, *in.Strict); err != nil {
 				return err
@@ -783,6 +838,9 @@ func (s *Service) advance(ctx context.Context, p *policy.Principal, j *Job, t *T
 		if !t.CanEdit || !p.CanWrite() {
 			return httpx.ErrForbidden
 		}
+		if next == TargetReview && !t.Leads && slices.ContainsFunc(t.Shares, func(x *Share) bool { return x.State != ShareDone }) {
+			return httpx.Fail(http.StatusConflict, "parts_open", "other people have not handed in their parts yet; hand in yours")
+		}
 		return nil
 	case TargetApproved:
 		if !t.CanApprove {
@@ -850,6 +908,7 @@ func (s *Service) notify(ctx context.Context, p *policy.Principal, j *Job, was, 
 
 func (s *Service) remind(ctx context.Context) {
 	now := store.NowMS()
+	s.remindShares(ctx, now)
 	rows, err := s.Store.R.QueryContext(ctx, `SELECT t.job_id, t.lang, t.assignee, j.created_by, COALESCE((SELECT d.target_page FROM translation_docs d WHERE d.job_id = t.job_id AND d.lang = t.lang ORDER BY d.pos LIMIT 1), '')
 		FROM translation_targets t JOIN translation_jobs j ON j.id = t.job_id WHERE t.reminded_at = 0 AND t.due_at > 0 AND t.due_at <= ? AND t.state != 'approved' LIMIT 200`, now)
 	list, err := scanAll(rows, err, func(r *sql.Rows) ([5]string, error) {

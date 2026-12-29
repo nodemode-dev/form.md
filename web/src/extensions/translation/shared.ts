@@ -1,7 +1,7 @@
 import type { Engine, Member } from "../../engine";
 import { ApiError } from "../../engine/api";
 import { formatDate } from "../../engine/format";
-import { plural, t } from "../../engine/i18n";
+import { currentLang, plural, t } from "../../engine/i18n";
 import { avatar, updateAvatar } from "../../ui/avatar";
 import { confirmDialog, simpleDialog } from "../../ui/dialog";
 import { h, setAttr, setText } from "../../ui/dom";
@@ -11,6 +11,7 @@ import { type MenuEntry, openMenu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
 import { apiOf, type ImportResult, type Job, type Target, type TargetChange, type TargetState, TARGET_STATES } from "./api";
 import { langName, languageSelect, targetLabel } from "./labels";
+import { nameOf } from "./people";
 
 export async function saveFile(url: string, name: string): Promise<void> {
   const res = await fetch(url, { credentials: "same-origin" });
@@ -142,7 +143,17 @@ export function pickDue(anchor: HTMLElement, current: number, pick: (at: number)
   });
 }
 
-function dayOf(ms: number): string {
+export function numbers(n: number): string {
+  return new Intl.NumberFormat(currentLang()).format(n);
+}
+
+export function whoText(target: Target, people: Map<string, Member>): string {
+  if (target.state === "review" && target.reviewer) return nameOf(people.get(target.reviewer));
+  if (target.parts.length) return [...new Set(target.parts.map((x) => nameOf(people.get(x.user_id))))].join(", ");
+  return target.assignee ? nameOf(people.get(target.assignee)) : t("Nobody");
+}
+
+export function dayOf(ms: number): string {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -160,9 +171,11 @@ export function targetEntries(engine: Engine, anchor: HTMLElement, job: Job, tar
   const entries: MenuEntry[] = [
     { kind: "separator" },
     { label: t("Translator"), icon: "user", run: later(() => pickPerson(engine, anchor, job.workspace_id, target.assignee, t("Translator"), (assignee) => set({ assignee }))) },
-    { label: t("Reviewer"), icon: "users", run: later(() => pickPerson(engine, anchor, job.workspace_id, target.reviewer, t("Reviewer"), (reviewer) => set({ reviewer }))) },
+    ...(target.leads ? [{ label: t("Split between translators"), icon: "users" as const, run: later(() => void import("./split").then((m) => m.openSplit(engine, job, target, done)).catch(engine.reportError)) }] : []),
+    { label: t("Reviewer"), icon: "check", run: later(() => pickPerson(engine, anchor, job.workspace_id, target.reviewer, t("Reviewer"), (reviewer) => set({ reviewer }))) },
     { label: t("Due"), icon: "calendar", hint: target.due_at ? formatDate(target.due_at) : "", run: later(() => pickDue(anchor, target.due_at, (due_at) => set({ due_at }))) },
     { label: t("Add a language"), icon: "plus", run: later(() => addLanguage(engine, job, done)) },
+    { label: t("Project"), icon: "board", run: later(() => pickProject(engine, anchor, job, done)) },
     { kind: "separator" },
   ];
   if (job.targets.length > 1) {
@@ -186,6 +199,15 @@ export function targetEntries(engine: Engine, anchor: HTMLElement, job: Job, tar
       }),
   });
   return entries;
+}
+
+function pickProject(engine: Engine, anchor: HTMLElement, job: Job, done: (j: Job) => void): void {
+  const api = apiOf(engine);
+  void api.projects(job.workspace_id).then((list) => {
+    const put = (project_id: string) => void api.update(job.id, { project_id }).then(done, engine.reportError);
+    const open = list.filter((x) => !x.closed_at || x.id === job.project_id);
+    openMenu(anchor, [{ label: t("No project"), checked: !job.project_id, run: () => put("") }, ...open.map((x) => ({ label: x.name, checked: x.id === job.project_id, run: () => put(x.id) }))], { align: "end", label: t("Project") });
+  }, engine.reportError);
 }
 
 function addLanguage(engine: Engine, job: Job, done: (j: Job) => void): void {

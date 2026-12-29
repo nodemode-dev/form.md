@@ -9,7 +9,7 @@ import { toast } from "../../ui/toast";
 import { apiOf, type Job } from "./api";
 import { langName, languageSelect } from "./labels";
 import { programRow } from "./programs";
-import { endOfDay, labelled } from "./shared";
+import { dayOf, endOfDay, labelled } from "./shared";
 
 const LAST = "formmd.translate.last";
 
@@ -28,7 +28,7 @@ export function goTo(engine: Engine, job: Job, lang?: string): void {
   engine.navigate({ name: "translations", at: only ? `${job.id}/${only}` : "" });
 }
 
-export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
+export async function openNewJob(engine: Engine, pageId = "", projectId = "", made?: () => void): Promise<void> {
   const api = apiOf(engine);
   const ws = engine.pages.get(pageId)?.workspace_id ?? engine.state.get("detail")?.workspace_id ?? engine.state.get("workspaceId");
   const known = pageId ? await api.jobs({ page_id: pageId }).catch(() => [] as Job[]) : [];
@@ -40,6 +40,7 @@ export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
   const mine = known.filter((j) => j.targets.some((x) => x.pages.some((p) => p.source_page === pageId)));
   const joined = mine.find((j) => j.can_manage);
   const last = lastUsed();
+  const projects = joined ? [] : (await api.projects(ws).catch(() => [])).filter((x) => x.can_manage && (!x.closed_at || x.id === projectId));
   const chosen = new Set<string>();
   let file: File | null = null;
 
@@ -145,12 +146,25 @@ export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
         for (const s of [who, reviewer]) for (const m of people) if (!m.disabled) s.append(h("option", { attrs: { value: m.user_id }, text: m.name || m.email }));
       }, () => undefined);
       const due = input({ type: "date" });
+      const project = select<string>([["", t("No project")], ...projects.map((x) => [x.id, x.name] as [string, string])], projectId);
+      const follow = () => {
+        const p = projects.find((x) => x.id === project.value);
+        if (!p) return;
+        if (p.src) src.value = p.src;
+        if (p.teams.length) {
+          chosen.clear();
+          for (const x of p.teams) if (x.lang !== src.value) chosen.add(x.lang);
+        }
+        due.value = p.due_at ? dayOf(p.due_at) : due.value;
+        paint();
+      };
+      project.addEventListener("change", follow);
 
       const form = h("form", { class: "form-grid", attrs: { novalidate: "" } });
       if (mine.length) form.append(existing);
       if (page) form.append(h("div", { class: "field" }, h("span", { class: "field__label", text: t("What to translate") }), h("div", { class: "form-row form-row--inline" }, page, fileBtn)), offer);
       form.append(h("div", { class: "form-row" }, labelled(t("From"), src), labelled(t("Into"), pick)), chips, deep.el);
-      if (!joined) form.append(h("div", { class: "form-row" }, labelled(t("Translator"), who), labelled(t("Reviewer"), reviewer), labelled(t("Due"), due)));
+      if (!joined) form.append(h("div", { class: "form-row" }, labelled(t("Translator"), who), labelled(t("Reviewer"), reviewer), labelled(t("Due"), due), labelled(t("Project"), project)));
       form.append(h("p", { class: "section__lead", text: t("Each language gets a page of its own inside the source page. When the source changes, the changed parts are marked to translate again.") }), st.el, actions(cancel, go));
       form.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -163,7 +177,7 @@ export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
             for (const lang of targets) j = await api.addTarget(joined.id, lang);
             return j;
           }
-          const common = { src: src.value, targets, ...(who.value ? { assignee: who.value } : {}), ...(reviewer.value ? { reviewer: reviewer.value } : {}), ...(due.value ? { due_at: endOfDay(due.value) } : {}) };
+          const common = { src: src.value, targets, ...(who.value ? { assignee: who.value } : {}), ...(reviewer.value ? { reviewer: reviewer.value } : {}), ...(due.value ? { due_at: endOfDay(due.value) } : {}), ...(project.value ? { project_id: project.value } : {}) };
           if (file) {
             const r = await api.createFrom(ws, file, common);
             if (r.warnings?.length) toast({ id: "tr-import", tone: "warning", message: r.warnings[0] as string });
@@ -173,15 +187,17 @@ export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
         };
         void busy(go, work).then((job) => {
           try {
-            localStorage.setItem(LAST, JSON.stringify({ src: src.value, targets }));
+            if (!project.value) localStorage.setItem(LAST, JSON.stringify({ src: src.value, targets }));
           } catch {
             st.clear();
           }
           close();
-          goTo(engine, job, targets.length === 1 ? targets[0] : undefined);
+          if (made) made();
+          else goTo(engine, job, targets.length === 1 ? targets[0] : undefined);
         }, st.error);
       });
       body.append(form);
+      if (projectId) follow();
       paint();
       if (!pageId) program.load();
       return page ?? pick;

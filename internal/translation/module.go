@@ -90,7 +90,7 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 
 	route("GET /api/translation/jobs", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		q := r.URL.Query()
-		list, err := s.Jobs(r.Context(), p, ListInput{WorkspaceID: q.Get("workspace_id"), PageID: q.Get("page_id"), Mine: q.Get("mine") == "1", State: q.Get("state")})
+		list, err := s.Jobs(r.Context(), p, ListInput{WorkspaceID: q.Get("workspace_id"), PageID: q.Get("page_id"), Mine: q.Get("mine") == "1", State: q.Get("state"), ProjectID: q.Get("project_id")})
 		if err != nil {
 			return err
 		}
@@ -128,7 +128,7 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 		}
 		due, _ := strconv.ParseInt(fields["due_at"], 10, 64)
 		j, warnings, err := s.Import(r.Context(), p, ImportInput{WorkspaceID: fields["workspace_id"], ParentID: fields["parent_id"], Name: part.FileName(), Data: data,
-			Job: CreateInput{Title: fields["title"], Src: fields["src"], Targets: langs, Assignee: fields["assignee"], Reviewer: fields["reviewer"], DueAt: due, Note: fields["note"], ShareMemory: fields["share_memory"] == "1" || fields["share_memory"] == "true"}})
+			Job: CreateInput{Title: fields["title"], Src: fields["src"], Targets: langs, Assignee: fields["assignee"], Reviewer: fields["reviewer"], DueAt: due, Note: fields["note"], ProjectID: fields["project_id"], ShareMemory: fields["share_memory"] == "1" || fields["share_memory"] == "true"}})
 		if err != nil {
 			return err
 		}
@@ -519,6 +519,8 @@ func (m module) mountShared(route func(string, handler)) {
 		}
 	}
 	m.mountPrograms(route, admin)
+	m.mountShares(route)
+	m.mountProjects(route)
 	route("POST /api/translation/worker/models/{id}", admin(func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		t, err := s.InstallModel(r.Context(), p, r.PathValue("id"))
 		if err != nil {

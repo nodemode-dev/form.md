@@ -10,13 +10,15 @@ import { apiOf, type Job, type Target, TARGET_STATES, type TargetState } from ".
 import { langName, meter, paintMeter, share, targetLabel } from "./labels";
 import type { Panel } from "./library";
 import { goTo, openNewJob } from "./newjob";
-import { changedLabel, paintDue, paintPerson, personCell, stateEntries, targetEntries } from "./shared";
+import { changedLabel, paintDue, paintPerson, personCell, stateEntries, targetEntries, whoText } from "./shared";
 
 interface Item {
   key: string;
   job: Job;
   target: Target;
 }
+
+type Projects = Panel & { open(id: string): void };
 
 const LAYOUT = "formmd.translations.layout";
 
@@ -39,6 +41,7 @@ export function createView(engine: Engine): TranslationsView {
   }
   let where = "";
   let library: { memory: Panel; terms: Panel } | null = null;
+  let projects: Projects | null = null;
 
   const tabs = h("div", { class: "lib-tabs", attrs: { role: "tablist", "aria-label": t("Translations") } });
   const tab = (id: string, label: string, icon: IconName, go: () => void) => {
@@ -58,6 +61,7 @@ export function createView(engine: Engine): TranslationsView {
   };
   tab("table", t("Table"), "table", () => setLayout("table"));
   tab("board", t("Board"), "board", () => setLayout("board"));
+  tab("projects", t("Projects"), "dashboard", () => engine.navigate({ name: "translations", at: "projects" }));
   tab("memory", t("Translation memory"), "restore", () => engine.navigate({ name: "translations", at: "memory" }));
   tab("terms", t("Terms"), "tag", () => engine.navigate({ name: "translations", at: "terms" }));
 
@@ -88,7 +92,7 @@ export function createView(engine: Engine): TranslationsView {
     for (const job of jobs)
       for (const target of job.targets) {
         if (lang.value && target.lang !== lang.value) continue;
-        if (whose.value === "mine" && target.assignee !== me && target.reviewer !== me) continue;
+        if (whose.value === "mine" && target.assignee !== me && target.reviewer !== me && !target.parts.some((x) => x.user_id === me)) continue;
         if (q && !job.title.toLowerCase().includes(q) && !langName(target.lang).toLowerCase().includes(q)) continue;
         out.push({ key: `${job.id}/${target.lang}`, job, target });
       }
@@ -140,7 +144,7 @@ export function createView(engine: Engine): TranslationsView {
     setText(part("tr-line__lang"), langName(x.target.lang));
     paintMeter(part("tr-meter"), x.target.progress);
     setText(part("tr-line__pct"), `${share(x.target.progress)}%`);
-    paintPerson(part("person"), people.get(x.target.state === "review" && x.target.reviewer ? x.target.reviewer : x.target.assignee), t("Nobody"));
+    paintPerson(part("person"), x.target.parts.length && !(x.target.state === "review" && x.target.reviewer) ? undefined : people.get(x.target.state === "review" && x.target.reviewer ? x.target.reviewer : x.target.assignee), whoText(x.target, people));
     paintDue(part("tr-due"), x.target);
   };
 
@@ -214,7 +218,7 @@ export function createView(engine: Engine): TranslationsView {
   };
 
   const paint = () => {
-    const shown = where === "memory" || where === "terms" ? where : layout;
+    const shown = where || layout;
     for (const b of Array.from(tabs.children) as HTMLElement[]) {
       const on = b.dataset.tab === shown;
       setAttr(b, "aria-selected", on ? "true" : "false");
@@ -364,15 +368,29 @@ export function createView(engine: Engine): TranslationsView {
   engine.state.watch("me", paint);
 
   const show = (at: string) => {
-    where = at === "memory" || at === "terms" ? at : "";
+    const id = /^projects(?:-(\w+))?$/.exec(at);
+    where = at === "memory" || at === "terms" ? at : id ? "projects" : "";
     paint();
     if (!where) {
       void load();
       return;
     }
+    if (id) {
+      const openProjects = (p: Projects) => {
+        if (where !== "projects") return;
+        if (shelf.firstElementChild !== p.el) shelf.replaceChildren(p.el);
+        p.open(id[1] ?? "");
+      };
+      if (projects) openProjects(projects);
+      else {
+        shelf.replaceChildren();
+        void import("./projects").then((m) => openProjects((projects ??= m.projectsPanel(engine))), engine.reportError);
+      }
+      return;
+    }
     const open = (l: { memory: Panel; terms: Panel }) => {
-      if (!where) return;
-      const p = l[where as "memory" | "terms"];
+      if (where !== "memory" && where !== "terms") return;
+      const p = l[where];
       if (shelf.firstElementChild !== p.el) shelf.replaceChildren(p.el);
       p.show();
     };

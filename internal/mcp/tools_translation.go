@@ -11,11 +11,15 @@ import (
 func (s *Server) registerTranslation() {
 	job, lang := str("Translation job id, from translation_jobs"), str("The job's target language, such as fr or pt-BR")
 	s.add(&Tool{Name: "translation_jobs", Title: "List translation jobs",
-		Description: "Translation jobs this credential can see, newest first: the source language, each target language with its state, assignee, reviewer, due date and progress, and the source and target page of each document. Pass job_id for one job.",
+		Description: "Translation jobs this credential can see, newest first: the source language, each target language with its state, assignee, reviewer, due date and progress, and the source and target page of each document. parts is there when a language is split between several translators: each part has its person, due date, words and whether it is handed in. Pass job_id for one job.",
 		Props:       map[string]any{"job_id": str("Only this job"), "workspace_id": str("Only this workspace"), "page_id": str("Only jobs that translate this page or made it"), "mine": boolp("Only jobs assigned to this person to translate or review")},
 		Run:         s.translationJobs})
+	s.add(&Tool{Name: "translation_projects", Title: "List translation projects",
+		Description: "The translation projects of a workspace: the due date, the languages with their translators and reviewer, words done and in all for the project and for each language, and for each person the words left, the words to review, the next due date and how many parts are late. Use it to say who has what and what is late.",
+		Props:       map[string]any{"workspace_id": str("Workspace id")},
+		Required:    []string{"workspace_id"}, Run: s.translationProjects})
 	s.add(&Tool{Name: "translation_segments", Title: "Read a translation's segments",
-		Description: "The segments of one target language in page order: id, source, target, state (new, draft, translated, reviewed, approved), origin and note. {1}, {2} and so on stand for formatting, links, mentions and other parts that are not text; a translation must keep every one of them. changed is true when the source was edited after it was translated, and before is the text it was translated from.",
+		Description: "The segments of one target language in page order: id, source, target, state (new, draft, translated, reviewed, approved), origin and note. {1}, {2} and so on stand for formatting, links, mentions and other parts that are not text; a translation must keep every one of them. changed is true when the source was edited after it was translated, and before is the text it was translated from. part names the part of a split language the segment is in; only that part's translator, the reviewer and whoever runs the job can write it.",
 		Props:       map[string]any{"job_id": job, "language": lang, "state": enum("Only segments in this state", "new", "draft", "translated", "reviewed", "approved", "changed"), "query": str("Only segments holding this text"), "from": intp("Skip this many"), "count": intp("Up to 500, default 100")},
 		Required:    []string{"job_id", "language"}, Run: s.translationSegments})
 	s.add(&Tool{Name: "translation_matches", Title: "Find earlier translations of a segment",
@@ -39,7 +43,7 @@ func (s *Server) registerTranslation() {
 		Props:       map[string]any{}, Run: s.translationWorker})
 	s.add(&Tool{Name: "translation_create", Title: "Start a translation", Write: true,
 		Description: "Start a translation job for one or more pages into one or more languages. Each language gets a page of its own inside its source page, holding the source text until its segments are translated.",
-		Props:       map[string]any{"page_ids": strs("Pages to translate, up to 100, all in one workspace"), "source": str("Language the pages are in, such as en"), "targets": strs("Languages to translate into"), "title": str("Name of the job; the first page's title when omitted"), "note": str("Instructions for whoever translates")},
+		Props:       map[string]any{"page_ids": strs("Pages to translate, up to 100, all in one workspace"), "source": str("Language the pages are in, such as en"), "targets": strs("Languages to translate into"), "title": str("Name of the job; the first page's title when omitted"), "note": str("Instructions for whoever translates"), "project_id": str("Project to put the job in, from translation_projects; it brings its translators, reviewer and due date")},
 		Required:    []string{"page_ids", "source", "targets"}, Run: s.translationCreate})
 	s.add(&Tool{Name: "translation_write", Title: "Write translations", Write: true, Idempotent: true,
 		Description: "Write the translation, state or note of up to 200 segments of one target language. The target page changes with it, live in open editors. Keep every placeholder of the source. State is translated unless given; use draft when unsure. Reviewed and approved are for the reviewer: set them only when the person asked for it, because approved translations go into the shared memory. A translated segment also fills the job's other segments with the same source, unless the job's repeats is off; repeated says how many.",
@@ -85,6 +89,20 @@ func (s *Server) translationJobs(ctx context.Context, x *exec, raw json.RawMessa
 	return map[string]any{"jobs": list}, fmt.Sprintf("%d translation jobs", len(list)), nil
 }
 
+func (s *Server) translationProjects(ctx context.Context, x *exec, raw json.RawMessage) (any, string, error) {
+	var in struct {
+		WorkspaceID string `json:"workspace_id"`
+	}
+	if err := decode(raw, &in); err != nil {
+		return nil, "", err
+	}
+	list, err := s.Translation.Projects(ctx, x.p, in.WorkspaceID)
+	if err != nil {
+		return nil, "", err
+	}
+	return map[string]any{"projects": list}, fmt.Sprintf("%d translation projects", len(list)), nil
+}
+
 func (s *Server) translationSegments(ctx context.Context, x *exec, raw json.RawMessage) (any, string, error) {
 	var in struct {
 		translationArgs
@@ -111,6 +129,9 @@ func (s *Server) translationSegments(ctx context.Context, x *exec, raw json.RawM
 		}
 		if g.Locked {
 			m["locked"] = true
+		}
+		if g.Share != "" {
+			m["part"] = g.Share
 		}
 		if g.Changed {
 			m["changed"], m["before"] = true, g.Before
@@ -203,6 +224,7 @@ func (s *Server) translationCreate(ctx context.Context, x *exec, raw json.RawMes
 		Targets []string `json:"targets"`
 		Title   string   `json:"title"`
 		Note    string   `json:"note"`
+		Project string   `json:"project_id"`
 	}
 	if err := decode(raw, &in); err != nil {
 		return nil, "", err
@@ -210,7 +232,7 @@ func (s *Server) translationCreate(ctx context.Context, x *exec, raw json.RawMes
 	if _, err := x.openRun(ctx); err != nil {
 		return nil, "", err
 	}
-	j, err := s.Translation.Create(ctx, x.p, translation.CreateInput{Pages: in.PageIDs, Src: in.Source, Targets: in.Targets, Title: in.Title, Note: in.Note})
+	j, err := s.Translation.Create(ctx, x.p, translation.CreateInput{Pages: in.PageIDs, Src: in.Source, Targets: in.Targets, Title: in.Title, Note: in.Note, ProjectID: in.Project})
 	if err != nil {
 		return nil, "", err
 	}

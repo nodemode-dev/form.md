@@ -189,7 +189,7 @@ func (s *Service) pretranslate(ctx context.Context, p *policy.Principal, j *Job,
 			return err
 		}
 		for _, g := range list {
-			if s.candidate(g, in.Overwrite) {
+			if s.candidate(g, in.Overwrite) && !t.shut(g, p.UserID) {
 				lists[d.id] = append(lists[d.id], g)
 			}
 		}

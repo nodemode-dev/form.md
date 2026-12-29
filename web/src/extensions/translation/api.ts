@@ -9,7 +9,42 @@ export type Repeats = "off" | "forward" | "all";
 export const SEG_STATES: readonly SegState[] = ["new", "draft", "translated", "reviewed", "approved"];
 export const TARGET_STATES: readonly TargetState[] = ["new", "translating", "review", "approved"];
 
-export type Progress = Record<SegState, number> & { total: number; changed: number };
+export type Progress = Record<SegState, number> & { total: number; changed: number; words: number; done_words: number };
+
+export interface Part {
+  id: string;
+  user_id: string;
+  due_at: number;
+  state: "open" | "done";
+  segments: number;
+  words: number;
+  left: number;
+  done_words: number;
+}
+
+export interface Team {
+  lang: string;
+  people: string[];
+  reviewer: string;
+}
+
+export interface Project {
+  id: string;
+  workspace_id: string;
+  name: string;
+  note: string;
+  src: string;
+  teams: Team[];
+  due_at: number;
+  closed_at: number;
+  can_manage: boolean;
+  jobs: number;
+  words: number;
+  done_words: number;
+  late: number;
+  languages: { lang: string; jobs: number; words: number; done_words: number; states: Record<string, number>; late: number }[];
+  people: { user_id: string; words: number; left_words: number; review_words: number; parts: number; next_due: number; late: number }[];
+}
 
 export interface PageRef {
   source_page: string;
@@ -41,6 +76,8 @@ export interface Target {
   task?: Task;
   can_edit: boolean;
   can_approve: boolean;
+  leads: boolean;
+  parts: Part[];
 }
 
 export interface Job {
@@ -57,6 +94,7 @@ export interface Job {
   strict: boolean;
   file?: string;
   kept?: string;
+  project_id?: string;
   created_at: number;
   created_by: string;
   updated_at: number;
@@ -81,6 +119,7 @@ export interface Segment {
   note: string;
   locked: boolean;
   solo?: boolean;
+  share?: string;
   before?: string;
   tags?: Tag[];
   updated_at: number;
@@ -207,6 +246,7 @@ export interface NewJob {
   reviewer?: string;
   due_at?: number;
   note?: string;
+  project_id?: string;
 }
 
 export type TargetChange = Partial<Pick<Target, "assignee" | "reviewer" | "due_at" | "state">> & { note?: string };
@@ -263,8 +303,13 @@ function translationApi(engine: Engine) {
     job: (id: string) => get<{ job: Job }>(`${ROOT}/jobs/${enc(id)}`).then((r) => r.job),
     create: (body: NewJob) => request<{ job: Job }>(fetch, "POST", `${ROOT}/jobs`, body, 120000).then((r) => r.job),
     createFrom: (ws: string, file: File, body: Omit<NewJob, "pages">) =>
-      send<{ job: Job; warnings?: string[] }>(`${ROOT}/jobs/import${query({ workspace_id: ws, title: body.title, src: body.src, targets: body.targets.join(","), assignee: body.assignee, reviewer: body.reviewer, due_at: body.due_at, note: body.note })}`, file),
-    update: (id: string, body: { title?: string; note?: string; repeats?: Repeats; strict?: boolean }) => patch<{ job: Job }>(`${ROOT}/jobs/${enc(id)}`, body).then((r) => r.job),
+      send<{ job: Job; warnings?: string[] }>(`${ROOT}/jobs/import${query({ workspace_id: ws, title: body.title, src: body.src, targets: body.targets.join(","), assignee: body.assignee, reviewer: body.reviewer, due_at: body.due_at, note: body.note, project_id: body.project_id })}`, file),
+    split: (id: string, lang: string, body: { people: { user_id: string; weight: number; due_at: number }[]; whole_pages: boolean }) => request<{ job: Job }>(fetch, "PUT", `${target(id, lang)}/parts`, body, 60000).then((r) => r.job),
+    part: (id: string, lang: string, part: string, body: { user_id?: string; due_at?: number; state?: Part["state"]; from?: string; to?: string }) => patch<{ job: Job }>(`${target(id, lang)}/parts/${enc(part)}`, body).then((r) => r.job),
+    projects: (ws: string) => request<{ projects: Project[] }>(fetch, "GET", `${ROOT}/projects${query({ workspace_id: ws })}`, undefined, 60000).then((r) => r.projects),
+    saveProject: (id: string, body: Partial<Pick<Project, "workspace_id" | "name" | "note" | "src" | "teams" | "due_at">> & { closed?: boolean }) => (id ? patch<{ project: Project }>(`${ROOT}/projects/${enc(id)}`, body) : post<{ project: Project }>(`${ROOT}/projects`, body)).then((r) => r.project),
+    removeProject: (id: string) => del(`${ROOT}/projects/${enc(id)}`),
+    update: (id: string, body: { title?: string; note?: string; repeats?: Repeats; strict?: boolean; project_id?: string }) => patch<{ job: Job }>(`${ROOT}/jobs/${enc(id)}`, body).then((r) => r.job),
     remove: (id: string) => del(`${ROOT}/jobs/${enc(id)}`),
     addTarget: (id: string, lang: string) => request<{ job: Job }>(fetch, "POST", `${ROOT}/jobs/${enc(id)}/targets`, { lang }, 120000).then((r) => r.job),
     updateTarget: (id: string, lang: string, body: TargetChange) => patch<{ job: Job }>(target(id, lang), body).then((r) => r.job),

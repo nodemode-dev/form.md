@@ -95,7 +95,7 @@ func New(d Deps) *Service {
 
 func moveJobs(ctx context.Context, tx *sql.Tx, ids []string, workspaceID string) error {
 	for _, id := range ids {
-		if _, err := tx.ExecContext(ctx, `UPDATE translation_jobs SET workspace_id = ? WHERE id IN (SELECT job_id FROM translation_docs WHERE source_page = ? OR target_page = ?)
+		if _, err := tx.ExecContext(ctx, `UPDATE translation_jobs SET workspace_id = ?, project_id = NULL WHERE id IN (SELECT job_id FROM translation_docs WHERE source_page = ? OR target_page = ?)
 			AND NOT EXISTS (SELECT 1 FROM translation_docs d JOIN pages p ON p.id IN (d.source_page, d.target_page) WHERE d.job_id = translation_jobs.id AND p.workspace_id != ?)`, workspaceID, id, id, workspaceID); err != nil {
 			return err
 		}
@@ -150,6 +150,7 @@ func (s *Service) Drain(ctx context.Context) {
 func (s *Service) Run(ctx context.Context) {
 	t := time.NewTicker(remindEvery)
 	defer t.Stop()
+	s.countWords(ctx)
 	for {
 		s.remind(ctx)
 		select {

@@ -1,4 +1,4 @@
-import type { Engine } from "../../engine";
+import type { Engine, Member } from "../../engine";
 import { ApiError } from "../../engine/api";
 import { formatRelative } from "../../engine/format";
 import { plural, t } from "../../engine/i18n";
@@ -17,6 +17,8 @@ import { direction, langName, meter, originLabel, paintMeter, percent, segLabel,
 import { mountLookup } from "./lookup";
 import { createRow, markMissing, missingTags, paintRow, type RowEl } from "./row";
 import { openDelivery } from "./deliver";
+import { mountParts } from "./parts";
+import { nameOf, peopleOf } from "./people";
 import { needsProblemsFixed, openAccept, openHistory, openOnly, problemRow, saveProblems } from "./quality";
 import { importedMessage, saveFile, stateEntries, targetEntries } from "./shared";
 import { openTermDialog } from "./terms";
@@ -148,12 +150,35 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
   const lookup = mountLookup(engine, () => (job ? { ws: job.workspace_id, src: job.src, tgt: lang } : null), (text) => insertAtCaret(text), () => editable(at()));
   const buttons = h("div", { class: "tr-side__acts" }, confirmBtn, reviewBtn, approveBtn, lockBtn);
   const side = h("aside", { class: "tr-ed__side", attrs: { "aria-label": t("Help for this segment") } }, buttons, changedSec, problemSec, section(t("Suggestions"), matchList, matchEmpty, machineBtn, machineNote), section(t("Terms"), termList, termEmpty, termBtn), section(t("Note"), noteArea, facts), lookup.el);
-  const root = h("div", { class: "tr-ed" }, head, tools, taskBar, h("div", { class: "tr-ed__main" }, scroller, side));
+  let part = "";
+  let people = new Map<string, Member>();
+  const parts = mountParts(
+    engine,
+    (id) => {
+      part = part === id ? "" : id;
+      setFilter(filter);
+      paintParts();
+    },
+    (x, state) => {
+      keepDraft();
+      void Promise.allSettled([...flying.values()]).then(() => api.part(jobId, lang, x.id, { state })).then((j) => {
+        take(j);
+        toast({ id: "tr-part", tone: "success", message: state === "done" ? t("Your part is handed in.") : t("Your part is open again.") });
+      }, engine.reportError);
+    },
+  );
+  const paintParts = () => parts.paint(target, people, part);
+  const root = h("div", { class: "tr-ed" }, head, tools, parts.el, taskBar, h("div", { class: "tr-ed__main" }, scroller, side));
   root.hidden = true;
   host.append(root);
 
   const canEdit = () => !!target?.can_edit && engine.canWrite(job?.workspace_id ?? "") !== false;
-  const editable = (s: Segment | undefined) => !!s && canEdit() && !s.locked && (s.state !== "approved" || !!target?.can_approve);
+  const ownerOf = (s: Segment | undefined) => (s?.share ? target?.parts.find((x) => x.id === s.share) : undefined);
+  const shut = (s: Segment | undefined) => {
+    const x = ownerOf(s);
+    return !!x && !target?.leads && x.user_id !== engine.state.get("me")?.user.id;
+  };
+  const editable = (s: Segment | undefined) => !!s && canEdit() && !shut(s) && !s.locked && (s.state !== "approved" || !!target?.can_approve);
   const at = () => (active >= 0 ? segs[active] : undefined);
 
   const list = new VList<RowEl>({
@@ -175,7 +200,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
           el.dir = direction(code);
         }
       }
-      paintRow(row, { segment: s, number: i + 1, place: list.position(i), size: list.items().length, active: i === active, problems: openOnly(findings.get(s.id) ?? []).length, failed: failed.has(s.id), terms: hints.get(s.id)?.terms ?? [] });
+      paintRow(row, { segment: s, number: i + 1, place: list.position(i), size: list.items().length, active: i === active, problems: openOnly(findings.get(s.id) ?? []).length, failed: failed.has(s.id), terms: hints.get(s.id)?.terms ?? [], shut: shut(s), starts: !!s.share && s.share !== segs[i - 1]?.share });
     },
   });
   scroller.append(list.el, empty);
@@ -187,6 +212,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
   };
 
   const wanted = (s: Segment): boolean => {
+    if (part && s.share !== part) return false;
     if (filter === "open" && s.state !== "new" && s.state !== "draft") return false;
     if (filter === "changed" && !s.before) return false;
     if (filter === "repeated" && !twice(s)) return false;
@@ -205,8 +231,10 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
   };
 
   const progress = () => {
-    const p = { total: segs.length, new: 0, draft: 0, translated: 0, reviewed: 0, approved: 0, changed: 0, repeated: 0 };
+    const p = { total: 0, new: 0, draft: 0, translated: 0, reviewed: 0, approved: 0, changed: 0, repeated: 0, words: 0, done_words: 0 };
     for (const s of segs) {
+      if (part && s.share !== part) continue;
+      p.total++;
       p[s.state]++;
       if (twice(s)) p.repeated++;
       if (s.before) p.changed++;
@@ -262,6 +290,8 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     setAttr(stateBtn, "data-target", target.state);
     fillBtn.hidden = !canEdit();
     stateBtn.disabled = !canEdit();
+    if (part && !target.parts.some((x) => x.id === part)) part = "";
+    paintParts();
     paintCounts();
     paintTask();
   };
@@ -694,6 +724,13 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     cmd("translate.lookup", "search");
     cmd("translate.lock", "lock");
     if (canSolo()) entries.push({ label: t("Translate this one separately"), icon: "copy", checked: !!s.solo, run: solo });
+    const own = ownerOf(s);
+    if (own && target?.leads && job?.can_manage) {
+      const last = segs.findLast((x) => x.share === own.id);
+      entries.push({ kind: "separator" }, { kind: "heading", label: t("From here to the end of this part") });
+      for (const x of target.parts) if (x.id !== own.id) entries.push({ label: t("Give to {name}", { name: nameOf(people.get(x.user_id)) }), icon: "user", run: () => void api.part(jobId, lang, x.id, { from: s.id, to: last?.id ?? s.id }).then((j) => { take(j); void refresh(); }, engine.reportError) });
+      entries.push({ kind: "separator" });
+    }
     entries.push({ label: t("Open the source page"), icon: "page", run: () => openPage(s, "source_page") }, { label: t("Open the translated page"), icon: "page", run: () => openPage(s, "target_page") });
     openMenu(row.querySelector<HTMLElement>(".tr-row__side") ?? row, entries, { align: "end", label: t("Segment") });
   });
@@ -725,7 +762,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     if (unmoved) {
       next.forEach((s, i) => {
         const cur = segs[i] as Segment;
-        if (s.updated_at === cur.updated_at && s.source === cur.source && s.before === cur.before) return;
+        if (s.updated_at === cur.updated_at && s.source === cur.source && s.before === cur.before && s.share === cur.share) return;
         if (waiting.has(s.id) || flying.has(s.id)) return;
         if (s.source !== cur.source) hints.delete(s.id);
         const typing = i === active && draftTimer !== undefined;
@@ -760,6 +797,13 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
         leave();
         return;
       }
+      const me = engine.state.get("me")?.user.id;
+      part = target.leads ? "" : (target.parts.find((x) => x.user_id === me && x.state === "open")?.id ?? "");
+      if (target.parts.length)
+        void peopleOf(engine, j.workspace_id).then((m) => {
+          people = m;
+          if (!mine.aborted) paintParts();
+        }, () => undefined);
       paintHead();
       let total = 1;
       while (segs.length < total) {
@@ -774,8 +818,8 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
         if (!r.segments.length) break;
         applyOrder();
         if (first) {
-          const open = segs.findIndex((s) => !s.locked && (s.state === "new" || s.state === "draft"));
-          activate(Math.max(0, open), !matchMedia("(hover: none)").matches, true);
+          const open = segs.findIndex((s) => wanted(s) && !s.locked && (s.state === "new" || s.state === "draft"));
+          activate(Math.max(0, open < 0 ? segs.findIndex(wanted) : open), !matchMedia("(hover: none)").matches, true);
         }
         await new Promise((r2) => requestAnimationFrame(r2));
       }
@@ -822,6 +866,8 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     forced.clear();
     clash.clear();
     filter = "all";
+    part = "";
+    parts.paint(null, people, "");
     search.value = "";
     job = null;
     target = null;
