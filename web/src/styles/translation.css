@@ -694,6 +694,83 @@ button.tr-tag {
   color: var(--text-faint);
 }
 
+.tr-look > .input,
+.tr-look__pdfs,
+.tr-look__pdfs > .tr-hints {
+  inline-size: 100%;
+}
+
+.tr-look__pdfs {
+  display: grid;
+  justify-items: start;
+  row-gap: var(--space-2);
+}
+
+.tr-look__pdfs[hidden] {
+  display: none;
+}
+
+.tr-look__row {
+  cursor: default;
+}
+
+.tr-look__row:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.tr-look__hit {
+  color: var(--accent);
+  background: var(--accent-wash);
+  border-radius: 2px;
+}
+
+.tr-look__text {
+  display: grid;
+  row-gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.tr-look__text > p {
+  margin: 0;
+}
+
+.tr-look__text > [data-hit] {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--accent);
+}
+
+.tr-count {
+  inline-size: 100%;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+
+.tr-count th,
+.tr-count td {
+  block-size: var(--control);
+  padding-inline: var(--space-2);
+  font-weight: inherit;
+  text-align: end;
+  border-block-end: 1px solid var(--border);
+}
+
+.tr-count th:first-child {
+  padding-inline-start: 0;
+  text-align: start;
+}
+
+.tr-count thead th {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.tr-count tfoot :is(th, td) {
+  font-weight: var(--weight-semibold);
+  border-block-end: 0;
+}
+
 .tr-diff {
   font-size: var(--text-sm);
   color: var(--text-muted);

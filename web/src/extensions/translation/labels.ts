@@ -46,6 +46,7 @@ export function originLabel(o: Origin, score: number): string {
   if (o === "machine") return t("Machine");
   if (o === "memory") return t("Memory {score}%", { score: percent(score) });
   if (o === "import") return t("Imported");
+  if (o === "repeat") return t("Repeated");
   return "";
 }
 
