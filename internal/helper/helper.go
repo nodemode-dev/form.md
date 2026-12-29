@@ -6,6 +6,7 @@ import (
 	"embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -19,6 +20,7 @@ import (
 	"time"
 
 	"github.com/nodemode-ai/form.md/internal/httpx"
+	"github.com/nodemode-ai/form.md/internal/nowindow"
 )
 
 const (
@@ -36,10 +38,11 @@ var lockFile []byte
 var code embed.FS
 
 type asset struct {
-	To     string `json:"to,omitempty"`
-	URL    string `json:"url"`
-	SHA256 string `json:"sha256"`
-	Size   int64  `json:"size"`
+	To      string `json:"to,omitempty"`
+	URL     string `json:"url"`
+	SHA256  string `json:"sha256"`
+	Size    int64  `json:"size"`
+	Program string `json:"program,omitempty"`
 }
 
 type lock struct {
@@ -50,8 +53,9 @@ type lock struct {
 }
 
 type bundle struct {
-	dir  string
-	list []asset
+	dir     string
+	list    []asset
+	program string
 }
 
 type Part struct {
@@ -103,10 +107,14 @@ func platform() string {
 
 func named(kind string, list []asset) bundle {
 	h := sha256.New()
+	program := ""
 	for _, a := range list {
 		h.Write([]byte(a.To + a.SHA256))
+		if a.Program != "" {
+			program = a.Program
+		}
 	}
-	return bundle{dir: kind + "-" + hex.EncodeToString(h.Sum(nil))[:12], list: list}
+	return bundle{dir: kind + "-" + hex.EncodeToString(h.Sum(nil))[:12], list: list, program: program}
 }
 
 func New(dataDir string, log *slog.Logger) *Manager {
@@ -127,6 +135,8 @@ func New(dataDir string, log *slog.Logger) *Manager {
 	m.python = named("python", []asset{py})
 	m.parts[Translate] = named(Translate, l.Translate[at])
 	m.parts[Convert] = named(Convert, append(slices.Clone(l.Convert[at]), l.Fonts...))
+	m.clean(m.parts[Translate])
+	m.tidy()
 	return m
 }
 
@@ -148,12 +158,16 @@ func (m *Manager) has(b bundle) bool {
 }
 
 func (m *Manager) Ready(part string) bool {
-	return m.has(m.python) && m.has(m.parts[part])
+	b := m.parts[part]
+	return m.has(b) && (b.program != "" || m.has(m.python))
 }
 
 func (m *Manager) needs(part string) []bundle {
 	var out []bundle
 	for _, b := range []bundle{m.python, m.parts[part]} {
+		if b.dir == m.python.dir && m.parts[part].program != "" {
+			continue
+		}
 		if !m.has(b) {
 			out = append(out, b)
 		}
@@ -223,6 +237,9 @@ func (m *Manager) Install(part string) error {
 			}
 		}
 		if err == nil {
+			err = m.try(m.ctx, b)
+		}
+		if err == nil {
 			m.clean(b)
 		}
 		m.mu.Lock()
@@ -255,15 +272,39 @@ func (m *Manager) Remove(part string) error {
 		m.Leave(part)
 	}
 	err := os.RemoveAll(m.at(b.dir))
-	for _, x := range m.parts {
-		if m.has(x) {
-			return err
-		}
-	}
-	if e := os.RemoveAll(m.at(m.python.dir)); err == nil {
+	if e := m.tidy(); err == nil {
 		err = e
 	}
 	return err
+}
+
+func (m *Manager) tidy() error {
+	for _, x := range m.parts {
+		if x.program == "" && m.has(x) {
+			return nil
+		}
+	}
+	return os.RemoveAll(m.at(m.python.dir))
+}
+
+func (m *Manager) try(ctx context.Context, b bundle) error {
+	if b.program == "" {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, tryTime)
+	defer cancel()
+	cmd := nowindow.CommandContext(ctx, m.at(b.dir, filepath.FromSlash(b.program)), "--check")
+	cmd.Dir = m.at(b.dir)
+	cmd.WaitDelay = 2 * time.Second
+	said, err := cmd.CombinedOutput()
+	if err == nil {
+		return nil
+	}
+	m.log.Warn("helper: the program does not start", "err", err, "said", strings.TrimSpace(string(said)))
+	if e := os.RemoveAll(m.at(b.dir)); e != nil {
+		_ = os.Remove(m.at(b.dir, done))
+	}
+	return errOld
 }
 
 func (m *Manager) clean(b bundle) {
@@ -338,6 +379,9 @@ func (m *Manager) Command(part, module string) (string, []string, bool) {
 	if !m.Ready(part) {
 		return "", nil, false
 	}
+	if b := m.parts[part]; b.program != "" {
+		return m.at(b.dir, filepath.FromSlash(b.program)), nil, true
+	}
 	src, err := m.source()
 	if err != nil {
 		m.log.Warn("helper: write the program", "err", err)
@@ -347,6 +391,9 @@ func (m *Manager) Command(part, module string) (string, []string, bool) {
 }
 
 func skip(name string) bool {
+	if !strings.HasPrefix(name, "python/") {
+		return false
+	}
 	if strings.HasPrefix(name, "python/share/") || strings.HasPrefix(name, "python/include/") {
 		return true
 	}
@@ -359,4 +406,9 @@ func skip(name string) bool {
 	return false
 }
 
-const wait = 2 * time.Hour
+const (
+	wait    = 2 * time.Hour
+	tryTime = 2 * time.Minute
+)
+
+var errOld = errors.New("the program does not start on this computer; it needs Windows 10, macOS 14 or a Linux system with glibc 2.35, or newer")

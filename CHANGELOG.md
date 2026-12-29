@@ -2,6 +2,16 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.78.1
+
+### Changed
+
+- On Intel and AMD computers, machine translation is now the published formtranslate program, which holds none of Intel's libraries. The packages that 0.78.0 downloaded there held Intel's Math Kernel Library or OpenMP library. They are deleted when 0.78.1 starts; install the program again in Settings, Translation. Models stay.
+- That program needs Windows 10, a Linux system with glibc 2.35, or macOS 14 on an Intel Mac. Installing starts it once and says so when the computer is too old.
+- The download is smaller: 49 MB instead of 78 MB on Linux.
+
+Not tried for this version: the program on Windows and on an Intel Mac inside form.md.
+
 ## 0.78.0
 
 Nothing has to be fetched from another app any more: machine translation, PDF files, layouts and call sound all work from form.md itself, and a team can share one translation.

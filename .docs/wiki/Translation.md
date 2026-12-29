@@ -122,12 +122,22 @@ Approved segments go into the workspace's memory only when everyone in the works
 
 form.md starts the program when it is first needed, talks to it over standard input and output, and stops it after ten idle minutes or with the server. It opens no port, is never started through a shell, and gets no `FORMMD_` variable. When it ends during a request it is started once more; a request that takes too long ends it.
 
-Settings, Translation, Install downloads the program into `helper` in the data folder, about 78 MB, and checks every file against the hash form.md was built with. It has a Python of its own and touches nothing else on the computer. File conversion uses the same Python: about 82 MB alone, 51 MB when the translation program is there. Linux with glibc, macOS and Windows are covered on Intel and ARM processors; Alpine Linux is not. Then install a model for the languages you need.
+Settings, Translation, Install downloads the program into `helper` in the data folder, 27 to 49 MB, checks every file against the hash form.md was built with, and starts it once to see that it runs. It touches nothing else on the computer. Then install a model for the languages you need. File conversion is a download of its own, about 82 MB on Linux.
+
+| Computer | Translation program | Needs |
+|---|---|---|
+| Linux on Intel or AMD | The published formtranslate worker | glibc 2.35, such as Ubuntu 22.04 or Debian 12 |
+| Windows | The published formtranslate worker | Windows 10 |
+| Mac with an Intel processor | The published formtranslate worker | macOS 14 |
+| Mac with Apple silicon, Linux on ARM | formtranslate with a Python and CTranslate2's own packages | macOS 11, or glibc 2.28 |
+
+Alpine Linux is not covered. None of these holds Intel's Math Kernel Library or Intel's OpenMP library. CTranslate2's own packages for Intel and AMD processors do, under Intel's licences, which is why the published worker is built from source without them. Version 0.78.0 used those packages; a later version deletes them when it starts, and the program is installed again with the same button.
 
 | Part | Licence |
 |---|---|
-| Python, from python-build-standalone | PSF, with the licences of the libraries in it |
-| CTranslate2, SentencePiece, NumPy and what they need | MIT, Apache-2.0, BSD |
+| Python, from python-build-standalone or inside the worker | PSF, with the licences of the libraries in it |
+| CTranslate2, oneDNN, LLVM's OpenMP, SentencePiece, NumPy, PyYAML | MIT, Apache-2.0, Apache-2.0 with the LLVM exception, BSD |
+| The published worker as a whole | Apache-2.0; its `THIRD-PARTY-NOTICES.txt` and `licences` folder come with it |
 | python-docx, pdfplumber, pypdf, pypdfium2, ReportLab, Pillow, lxml and what they need | MIT, BSD, Apache-2.0, MIT-CMU |
 | Fonts put into PDF files | SIL Open Font License 1.1 |
 | FormTxt's file code and formtranslate, part of form.md | see [NOTICES](https://github.com/nodemode-dev/form.md/blob/main/NOTICES.md) |

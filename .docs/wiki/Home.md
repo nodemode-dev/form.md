@@ -6,7 +6,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## At a glance
 
-**Current version:** v0.78.0 · every version is on [[Releases]]
+**Current version:** v0.78.1 · every version is on [[Releases]]
 
 | | |
 |---|---|
@@ -67,6 +67,7 @@ For the person using form.md: [[User-Manual]], then [[Manual-Workspace]] · [[Ma
 
 ## What's new
 
+- **v0.78.1** installs a translation program that holds none of Intel's libraries (see [[Translation]]).
 - **v0.78.0** installs machine translation with one button, translates PDF and old Word files, keeps a file's layout in every format, splits a language between translators, and adds projects with a board of who has what (see [[Translation]]). The macOS and Linux apps now record the sound of a call (see [[Meetings]]).
 - **v0.77.0** translates files and gives them back with their layout: a FormTxt document first of all, and Word, OpenDocument, RTF, HTML, EPUB and text files; and makes a new file in any of those formats from a translated page (see [[Translation]]).
 - **v0.76.0** lets your own agents work in a meeting you allow them to read, and tightens translation: the same text translated in two ways is reported, a problem can be accepted with a reason, approval can wait until no problem is open, and every segment keeps its earlier versions (see [[Meetings]] and [[Translation]]).

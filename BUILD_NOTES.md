@@ -2,6 +2,12 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.78.1 · the translator without Intel's libraries (2026-12-29)
+
+- `lock.json` names `formtranslate-worker-0.1.0` from formai-binaries for `linux/amd64`, `darwin/amd64` and `windows/amd64`; ARM keeps the Python and CTranslate2's own wheels, which hold no Intel library. See internal/HASHOUT_LOG.md #worker-0-78-1.
+- The worker's own needs decide what runs: glibc 2.35, macOS 14 on Intel, Windows 10.
+- For a new worker release, take the three archives' SHA-256 and size from the release's `formtranslate-worker.json`, and copy `formtranslate/` into `internal/helper/py/` at the same version for ARM.
+
 ## v0.78.0 · no other app needed, and teams (2026-12-29)
 
 | Part | Where |
@@ -13,7 +19,7 @@ Build state and decisions that outlive one change. Rationale for code lives in t
 
 - Migrations: `0043_translation_origin.sql`, `0044_translation_shares.sql`, `0045_translation_projects.sql`.
 - New Go dependency: `github.com/jfreymuth/pulse` v0.1.3 (MIT), a PulseAudio client without C.
-- The helper is a Python 3.13 from python-build-standalone with pinned wheels, 78 MB for translation and 82 MB for conversion, 51 MB where Python is there already. `lock.json` holds every address, size and SHA-256.
+- The helper is a Python 3.13 from python-build-standalone with pinned wheels, 78 MB for translation and 82 MB for conversion, 51 MB where Python is there already (translation changed in v0.78.1). `lock.json` holds every address, size and SHA-256.
 - `internal/helper/py/app/` is FormTxt 0.43.0's file code and `py/formtranslate/` is formtranslate 0.1.0, both unchanged. Update them by copying, never by editing.
 - `cargo check` passes for macOS (arm64 and x64) and Linux. The macOS recording has not run on a Mac.
 - Agents: 52 tools, 26 of them read-only.
