@@ -1,6 +1,7 @@
 package translation
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -25,10 +26,12 @@ type Delivery struct {
 	Name     string   `json:"name"`
 	Format   string   `json:"format"`
 	Original bool     `json:"original"`
+	Layout   bool     `json:"layout"`
 	Open     int      `json:"open"`
 	Changed  int      `json:"changed"`
 	Extra    int      `json:"extra"`
 	LeftOut  []string `json:"left_out"`
+	Notes    []string `json:"notes"`
 
 	data []byte
 }
@@ -123,19 +126,19 @@ func (s *Service) pageOfFile(ctx context.Context, p *policy.Principal, in Import
 	return m.ID, blocks, s.begin(ctx, p, m.ID, nodes)
 }
 
-func (s *Service) keepFile(ctx context.Context, jobID, name, format string, blocks []string, data []byte) error {
+func (s *Service) keepFile(ctx context.Context, jobID, name, origin, format string, blocks []string, data []byte) error {
 	b, err := json.Marshal(blocks)
 	if err != nil {
 		return err
 	}
-	_, err = s.Store.W.ExecContext(ctx, "INSERT INTO translation_files (job_id, name, format, blocks, data) VALUES (?, ?, ?, ?, ?)", jobID, name, format, string(b), data)
+	_, err = s.Store.W.ExecContext(ctx, "INSERT INTO translation_files (job_id, name, format, blocks, data, origin) VALUES (?, ?, ?, ?, ?, ?)", jobID, name, format, string(b), data, origin)
 	return err
 }
 
-func (s *Service) keptName(ctx context.Context, jobID string) string {
-	var name string
-	_ = s.Store.R.QueryRowContext(ctx, "SELECT name FROM translation_files WHERE job_id = ?", jobID).Scan(&name)
-	return name
+func (s *Service) keptName(ctx context.Context, jobID string) (string, string) {
+	var name, origin string
+	_ = s.Store.R.QueryRowContext(ctx, "SELECT name, origin FROM translation_files WHERE job_id = ?", jobID).Scan(&name, &origin)
+	return cmp.Or(origin, name), extension(name)
 }
 
 func (s *Service) Deliver(ctx context.Context, p *policy.Principal, jobID, lang, format string) (*Delivery, error) {
@@ -143,32 +146,40 @@ func (s *Service) Deliver(ctx context.Context, p *policy.Principal, jobID, lang,
 	if err != nil {
 		return nil, err
 	}
-	var name, kind, list string
+	var name, origin, kind, list string
 	var data []byte
-	err = s.Store.R.QueryRowContext(ctx, "SELECT name, format, blocks, data FROM translation_files WHERE job_id = ?", j.ID).Scan(&name, &kind, &list, &data)
+	err = s.Store.R.QueryRowContext(ctx, "SELECT name, origin, format, blocks, data FROM translation_files WHERE job_id = ?", j.ID).Scan(&name, &origin, &kind, &list, &data)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
-	ext := strings.TrimPrefix(strings.ToLower(path.Ext(name)), ".")
-	if format == "" || format == kind {
+	ext := extension(name)
+	if format == kind {
 		format = ext
 	}
-	if format == "" {
-		format = "ftxt"
-	}
-	d := &Delivery{Format: format, LeftOut: []string{}}
+	format = wanted(format, ext, extension(origin), s.converts())
+	d := &Delivery{Format: format, LeftOut: []string{}, Notes: []string{}}
 	stem := j.Title
 	d.Name = clip(fileSafe(stem), 100) + " (" + t.Lang + ")." + format
 	var blocks []string
 	if data != nil && json.Unmarshal([]byte(list), &blocks) != nil {
 		return nil, carrierErr(carrier.ErrFile)
 	}
-	if format == ext && data != nil {
+	same := data != nil && format == ext
+	if !same && !slices.Contains(delivers, format) {
+		return nil, bad("bad_format", "a translation is delivered as "+strings.Join(delivers, ", "))
+	}
+	switch {
+	case same:
+		d.Original = origin == ""
 		err = s.intoOriginal(ctx, j, t, d, name, data, blocks)
-	} else {
-		if !slices.Contains(carrier.Writes, format) {
-			return nil, bad("bad_format", "a translation is delivered as "+strings.Join(carrier.Writes, ", "))
+	case data != nil && slices.Contains(convertsIn, ext) && (format == "pdf" || s.converts()):
+		if err = s.intoOriginal(ctx, j, t, d, name, data, blocks); err == nil {
+			d.Layout = true
+			err = s.reshape(ctx, d, name, t.Lang)
 		}
+	case format == "pdf":
+		err = s.asPDF(ctx, p, t, d, name, data, blocks)
+	default:
 		err = s.asNew(ctx, p, t, d, name, data, blocks)
 	}
 	if err != nil {
@@ -235,7 +246,6 @@ func (s *Service) intoOriginal(ctx context.Context, j *Job, t *Target, d *Delive
 	if d.data, err = f.Save(out, t.Lang); err != nil {
 		return carrierErr(err)
 	}
-	d.Original = true
 	return nil
 }
 
@@ -479,9 +489,9 @@ func (m module) mountFiles(route func(string, handler)) {
 		if err := s.record(r.Context(), nil, p, "export", j.WorkspaceID, t.docs[0].target, j.ID+" "+t.Lang+" "+d.Format); err != nil {
 			return err
 		}
-		kind := carrier.Mime(d.Format)
-		if kind == "" {
-			kind = "application/octet-stream"
+		kind := cmp.Or(carrier.Mime(d.Format), "application/octet-stream")
+		if d.Format == "pdf" {
+			kind = pdfMime
 		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		attach(w, kind, d.Name)

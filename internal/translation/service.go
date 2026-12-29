@@ -17,6 +17,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/doc"
 	"github.com/nodemode-ai/form.md/internal/events"
 	"github.com/nodemode-ai/form.md/internal/files"
+	"github.com/nodemode-ai/form.md/internal/helper"
 	"github.com/nodemode-ai/form.md/internal/httpx"
 	"github.com/nodemode-ai/form.md/internal/page"
 	"github.com/nodemode-ai/form.md/internal/policy"
@@ -58,6 +59,7 @@ type Deps struct {
 	Import Importer
 	Open   func(ctx context.Context, p *policy.Principal, ref string) (*files.File, io.ReadCloser, error)
 	Worker *Worker
+	Helper *helper.Manager
 	Log    *slog.Logger
 }
 
@@ -87,12 +89,13 @@ func New(d Deps) *Service {
 	s := &Service{Deps: d, tm: tm.New(d.Store), ctx: ctx, cancel: cancel, timers: map[string]*time.Timer{}, locks: map[string]*docLock{}, tasks: map[string]*Task{}}
 	d.Pages.OnChange(func(_ context.Context, ids []string) { s.touch(ids) })
 	d.Pages.OnMoveWorkspace(moveJobs)
+	s.useHelper()
 	return s
 }
 
 func moveJobs(ctx context.Context, tx *sql.Tx, ids []string, workspaceID string) error {
 	for _, id := range ids {
-		if _, err := tx.ExecContext(ctx, `UPDATE translation_jobs SET workspace_id = ? WHERE id IN (SELECT job_id FROM translation_docs WHERE source_page = ? OR target_page = ?)
+		if _, err := tx.ExecContext(ctx, `UPDATE translation_jobs SET workspace_id = ?, project_id = NULL WHERE id IN (SELECT job_id FROM translation_docs WHERE source_page = ? OR target_page = ?)
 			AND NOT EXISTS (SELECT 1 FROM translation_docs d JOIN pages p ON p.id IN (d.source_page, d.target_page) WHERE d.job_id = translation_jobs.id AND p.workspace_id != ?)`, workspaceID, id, id, workspaceID); err != nil {
 			return err
 		}
@@ -126,6 +129,9 @@ func (s *Service) Stop() {
 	s.mu.Unlock()
 	s.cancel()
 	s.Worker.Stop()
+	if s.Helper != nil {
+		s.Helper.Stop()
+	}
 }
 
 func (s *Service) Drain(ctx context.Context) {
@@ -144,6 +150,7 @@ func (s *Service) Drain(ctx context.Context) {
 func (s *Service) Run(ctx context.Context) {
 	t := time.NewTicker(remindEvery)
 	defer t.Stop()
+	s.countWords(ctx)
 	for {
 		s.remind(ctx)
 		select {

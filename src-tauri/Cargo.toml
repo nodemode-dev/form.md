@@ -1,6 +1,6 @@
 [package]
 name = "form-md-desktop"
-version = "0.77.0"
+version = "0.78.0"
 description = "form.md desktop app"
 authors = ["NodeAgentc, Inc."]
 license = "Apache-2.0"
@@ -26,6 +26,7 @@ windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Secur
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWindow", "NSView", "NSResponder", "objc2-core-foundation", "NSColor"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSObject", "NSString", "NSValue"] }
 
 [profile.release]
 codegen-units = 1

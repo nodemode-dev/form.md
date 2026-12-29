@@ -50,8 +50,10 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 	s.mountServices(r, route)
 	route("GET /api/speech", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		st := s.Speech.Status()
+		st.Sound = s.sounds(p)
 		return speechStatus(w, p, http.StatusOK, st)
 	})
+	route("POST /api/speech/sound/{channel}", s.sound)
 	route("POST /api/speech/models/{id}", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		if err := admin(p); err != nil {
 			return err

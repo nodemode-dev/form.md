@@ -26,11 +26,13 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
       -o /out/form-md ./cmd/form-md \
  && mkdir -p /out/data
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/cc-debian12:nonroot
+COPY --from=debian:bookworm-slim /lib/*-linux-gnu/libz.so.1* /usr/lib/
 COPY --from=server /out/form-md /usr/local/bin/form-md
 COPY --from=server --chown=65532:65532 /out/data /data
 ENV FORMMD_DATA=/data \
-    FORMMD_ADDR=0.0.0.0:8750
+    FORMMD_ADDR=0.0.0.0:8750 \
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 VOLUME ["/data"]
 EXPOSE 8750
 USER 65532:65532

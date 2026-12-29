@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -142,6 +143,35 @@ func ftxtSame(root map[string]any) {
 			}
 		}
 	}
+}
+
+var ftxtField = regexp.MustCompile(`\{(?:PAGE|NUMPAGES)\}`)
+
+func ftxtFields(m map[string]any) *Unit {
+	u := &Unit{content: func(list []any) {
+		var b strings.Builder
+		for _, x := range list {
+			b.WriteString(str(map[string]any{"t": dig(x, "text")}, "t"))
+		}
+		m["text"] = b.String()
+	}}
+	s, at := str(m, "text"), 0
+	add := func(text, atom string) {
+		if text != "" {
+			x := Slot{Text: text, Marks: map[string]string{}, node: map[string]any{"text": text}}
+			if atom != "" {
+				x.Atom, x.Text = atom, ""
+			}
+			u.Slots = append(u.Slots, x)
+		}
+	}
+	for _, x := range ftxtField.FindAllStringIndex(s, -1) {
+		add(s[at:x[0]], "")
+		add(s[x[0]:x[1]], "page number")
+		at = x[1]
+	}
+	add(s[at:], "")
+	return u
 }
 
 func ftxtUnits(root map[string]any) []*Unit {
@@ -305,7 +335,9 @@ func ftxtUnits(root map[string]any) []*Unit {
 		for _, kind := range []string{"headers", "footers"} {
 			m, _ := dig(s, kind).(map[string]any)
 			for _, k := range slices.Sorted(maps.Keys(m)) {
-				if h, ok := m[k].(map[string]any); ok {
+				if h, ok := m[k].(map[string]any); ok && ftxtField.MatchString(str(h, "text")) {
+					put(ftxtFields(h))
+				} else if ok {
 					plain(h, "text", 0)
 				}
 			}

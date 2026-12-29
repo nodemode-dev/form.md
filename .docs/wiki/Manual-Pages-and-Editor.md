@@ -27,7 +27,7 @@ Every block has a handle on its left: drag it to move the block, click it for op
 
 **Meeting notes** in the slash menu makes a block for your notes and the transcript of a meeting.
 
-- **Start:** choose **Microphone** for people in the room, or **Microphone and the sound of a call** and share the tab or window of the call with its sound. The first time, **Set up speech recognition on this computer** downloads what is needed. The words and who said them are worked out on the computer form.md runs on.
+- **Start:** choose **Microphone** for people in the room, or **Microphone and the sound of a call**. In a browser, share the tab or window of the call with its sound; the macOS and Linux apps hear what the computer plays, and a Mac asks for permission once. The first time, **Set up speech recognition on this computer** downloads what is needed. The words and who said them are worked out on the computer form.md runs on.
 - **While it runs:** write your notes in the block; the transcript grows below them. Speakers become exact after **Stop**.
 - **Speakers and words:** click a name to name the person, give a line to someone else or join two speakers. Click a line to correct it.
 - **A finished meeting:** **From Zoom, Google Meet or Teams** brings in a meeting's own transcript, and **A recording or a transcript file** opens a file. Choose several recordings at once when each holds one person. In **Meeting options**, **Names from the call** puts the call's names on lines you recorded.
@@ -38,7 +38,11 @@ See [[Meetings]] for what is stored and which programs are used.
 
 ## Translating a file
 
-**Translations**, **New translation**, **Use a file** takes a FormTxt, Word, OpenDocument, RTF, HTML, EPUB, Markdown, text or XLIFF file. When the work is done, **Files**, **Save the translated file** gives the same file back in the new language with its layout, or a new file in another format. Save a PDF or an old `.doc` as `.ftxt` in FormTxt first. See [[Translation]].
+**Translations**, **New translation**, **Use a file** takes a FormTxt, Word, PDF, OpenDocument, RTF, HTML, EPUB, Markdown, text or XLIFF file. PDF and old `.doc` files need file conversion, which the dialog offers to install the first time. When the work is done, **Files**, **Save the translated file** gives the same file back in the new language with its layout, or with the same layout in another format. See [[Translation]].
+
+- **Machine translation:** in **Settings**, **Translation**, choose **Install**, then a model for your languages.
+- **Several translators:** **Split between translators**, in a translation's menu, gives each person a run of paragraphs. Each one works in **My part** and chooses **Hand in my part** at the end.
+- **Projects:** **Translations**, **Projects** keeps the files and pages of one piece of work together, with who has what, the words left and what is late.
 
 ## Citations and bibliographies
 

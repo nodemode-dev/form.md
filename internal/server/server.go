@@ -38,6 +38,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/formext"
 	"github.com/nodemode-ai/form.md/internal/formslot"
 	"github.com/nodemode-ai/form.md/internal/graph"
+	"github.com/nodemode-ai/form.md/internal/helper"
 	"github.com/nodemode-ai/form.md/internal/httpx"
 	"github.com/nodemode-ai/form.md/internal/i18n"
 	"github.com/nodemode-ai/form.md/internal/inbox"
@@ -194,7 +195,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	packer := contextpack.New(contextpack.Deps{Store: st, Gate: gate, Pages: pages, Docs: docs, Search: finder, Policy: packPolicy, Log: log, Family: fam})
 	runs.Handle(contextpack.UndoKind, packer.Undo)
 	moves := transfer.New(st, authSvc, gate, pages, docs, cols, fsvc, sites, hub, log, cfg.DataDir)
-	tongues := translation.New(translation.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Audit: al, Hub: hub, Notes: notes, Import: moves.ImportFile, Open: fsvc.Open, Worker: translation.NewWorker(cfg.TranslateWorker, cfg.DataDir, log), Log: log})
+	tongues := translation.New(translation.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Audit: al, Hub: hub, Notes: notes, Import: moves.ImportFile, Open: fsvc.Open, Worker: translation.NewWorker(cfg.TranslateWorker, cfg.DataDir, log), Helper: helper.New(cfg.DataDir, log), Log: log})
 	runs.Handle(translation.UndoKind, tongues.Undo)
 	listener := speech.New(cfg.DataDir, &http.Client{}, log)
 	listener.Chosen = func() string { return set.Get("speech.model") }

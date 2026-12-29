@@ -19,6 +19,8 @@ export interface RowView {
   problems: number;
   failed: boolean;
   terms: TermHit[];
+  shut: boolean;
+  starts: boolean;
 }
 
 export function tagsOf(text: string): string[] {
@@ -105,6 +107,8 @@ export function paintRow(row: RowEl, v: RowView): void {
   setAttr(row, "aria-setsize", String(v.size));
   setAttr(row, "data-state", s.state);
   setAttr(row, "data-locked", s.locked ? "true" : null);
+  setAttr(row, "data-shut", v.shut ? "true" : null);
+  setAttr(row, "data-starts", v.starts ? "true" : null);
   setText(parts.num, String(v.number));
   const key = `${s.source}\u0000${v.active ? `1${v.terms.map((x) => `${x.start}-${x.end}`).join()}` : ""}`;
   if (parts.shown !== key) {

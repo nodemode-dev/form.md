@@ -95,7 +95,7 @@ func (s *Service) repeat(ctx context.Context, p *policy.Principal, jobID, lang s
 		}
 		pick := func(g *Segment) *Segment {
 			f, ok := from[g.Source]
-			if !ok || named[g.ID] || !g.open() || (g.Target == f.g.Target && settled(g.State)) {
+			if !ok || named[g.ID] || !g.open() || t.shut(g, p.UserID) || (g.Target == f.g.Target && settled(g.State)) {
 				return nil
 			}
 			if j.Repeats == RepeatsForward && (i < f.doc || (i == f.doc && g.pos < f.pos)) {

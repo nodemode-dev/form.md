@@ -2,6 +2,23 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.78.0 · no other app needed, and teams (2026-12-29)
+
+| Part | Where |
+| --- | --- |
+| Translation program and file conversion | `internal/helper/`, `internal/translation/programs.go`, `convert.go`; internal/HASHOUT_LOG.md #helper |
+| Call sound in the apps | `internal/soundin/`, `internal/meeting/sound.go`, `src-tauri/src/system_sound.rs`; src-tauri/HASHOUT_LOG.md #system-sound |
+| Parts and projects | `internal/translation/shares.go`, `projects.go`; internal/HASHOUT_LOG.md #parts-and-projects |
+| Window | `web/src/extensions/translation/programs.ts`, `split.ts`, `parts.ts`, `projects.ts`, `web/src/extensions/blocks/meeting-native.ts`; web/HASHOUT_LOG.md #projects |
+
+- Migrations: `0043_translation_origin.sql`, `0044_translation_shares.sql`, `0045_translation_projects.sql`.
+- New Go dependency: `github.com/jfreymuth/pulse` v0.1.3 (MIT), a PulseAudio client without C.
+- The helper is a Python 3.13 from python-build-standalone with pinned wheels, 78 MB for translation and 82 MB for conversion, 51 MB where Python is there already. `lock.json` holds every address, size and SHA-256.
+- `internal/helper/py/app/` is FormTxt 0.43.0's file code and `py/formtranslate/` is formtranslate 0.1.0, both unchanged. Update them by copying, never by editing.
+- `cargo check` passes for macOS (arm64 and x64) and Linux. The macOS recording has not run on a Mac.
+- Agents: 52 tools, 26 of them read-only.
+- Strings: `46-translation-projects.json` in every language folder (63 keys).
+
 ## v0.77.0 · files in and out of a translation (2026-12-29)
 
 | Part | Where |
@@ -54,7 +71,7 @@ Build state and decisions that outlive one change. Rationale for code lives in t
 - Models: Whisper base or small (MIT), Silero VAD (MIT), pyannote segmentation 3.0 (MIT), WeSpeaker voxceleb resnet34 (CC BY 4.0, credited on the wiki's Meetings page). Downloaded by the user, never part of the binary.
 - Strings: `42-meetings.json` in every language folder (59 keys).
 - Diarization on three public samples gave the right number of speakers (4, 2, 2). Short interjections can still land on the wrong person. There is no measured error rate against labelled meetings.
-- WebKit, in the macOS and Linux desktop windows, cannot capture the sound of a call.
+- WebKit, in the macOS and Linux desktop windows, cannot capture the sound of a call. Since v0.78.0 the server does it there.
 
 ## v0.73.0 · repeated text, word counts, look-up (2026-12-28)
 
@@ -82,7 +99,7 @@ Build state and decisions that outlive one change. Rationale for code lives in t
 - Migrations: 0034 the memory and terms, 0035 the jobs, 0036 FormCite, 0037 what was last written to a translated page.
 - Start bundle: 270.5 KB gzip of 272 KB with Go 1.26.9, the version `go.mod` names (271.4 KB at 0.71.1). Go 1.27 compresses less and goes over the budget with the same files, so build with the version CI uses.
 - Strings: `38-translation.json` (159 keys), `38-citations.json` (46 keys) and `server-translation.json` in every language folder.
-- Machine translation: form.md only talks to the formtranslate program; it does not carry it, and the program is not published yet.
+- Machine translation: form.md only talked to the formtranslate program here. Since v0.78.0 it installs it (see above).
 
 ## v0.71.2 · who can open what, and work that is kept (2026-12-25)
 

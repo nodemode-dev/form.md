@@ -1,6 +1,6 @@
 # Translation
 
-form.md translates pages and keeps the work in order: a job for one page, several pages or an imported file, one or more target languages, people to translate and review, and a memory of what was approved. All of it works without machine translation, which is a separate program the owner can add.
+form.md translates pages and keeps the work in order: a job for one page, several pages or an imported file, one or more target languages, people to translate and review, and a memory of what was approved. A language can be split between several translators, and a project keeps several jobs together on one board. All of it works without machine translation, which is installed from Settings with one button.
 
 ## Layout
 
@@ -9,6 +9,8 @@ form.md translates pages and keeps the work in order: a job for one page, severa
 | `internal/translation/` | Jobs, target languages, segments, files, background tasks, the client of the machine translation program, the routes |
 | `internal/translation/tm/` | The translation memory, the term base, exchange files, checks and the sentence splitter |
 | `internal/translation/carrier/` | Reading a file's text, writing the translation back into it, and making new files |
+| `internal/translation/shares.go`, `projects.go` | A language split between translators; projects and who has what |
+| `internal/helper/` | The program that translates by machine and converts files: the list of parts with hashes, the download, running it |
 | `internal/doc/nodes.go` | Reading a page's blocks and writing text into them in place, so open editors change live |
 | `internal/transfer/single.go` | One Markdown file into a page |
 | `internal/mcp/tools_translation.go` | The agents' tools |
@@ -19,6 +21,21 @@ form.md translates pages and keeps the work in order: a job for one page, severa
 A job has a source language and one or more target languages. Each language gets a page of its own inside its source page, so it starts with the same readers. It holds the source text until its segments are translated. Deleting a job leaves the pages.
 
 A language goes from `new` to `translating`, `review` and `approved`. Assigning a person or a reviewer, a due date that passes, a review, a return and an approval reach people through the inbox, and by mail and push where those are on.
+
+## Splitting a language between translators
+
+Split between translators, in the menu of a language, gives each person a run of paragraphs. You set each person's share of the words, and the split falls between paragraphs. Keep each page with one person splits between pages instead. A part has a due date of its own, and one person can have several.
+
+- Everyone sees the whole text. Only the part's translator, the reviewer, whoever started the job, the language's own translator and a workspace admin can change a segment of a part; for others the answer is `not_your_part`. Notes are open to everyone.
+- In the editor, My part shows only your segments. Hand in my part says it is done, and is refused while segments of it are not translated. When the last part is handed in, the language goes to its reviewer.
+- Give to, in the menu of a segment, moves everything from there to the end of the part to the next person. Splitting again hands the paragraphs out anew; what is translated stays.
+- A paragraph added to the source page goes to the part it was added in, and that part opens again.
+
+## Projects
+
+A project keeps the jobs of one piece of work together. It has a source language, a due date and, for each target language, its translators and reviewer. A file or page added to the project gets those languages and people, and with more than one translator a language is split between them at once.
+
+The board shows each file or page against each language, with its state, people, due date and words done, and under it who has what: words left, words to review, the next due date and what is late. A person sees the jobs whose pages they may see. Deleting a project keeps its translations.
 
 ## Segments
 
@@ -51,14 +68,24 @@ A job can start from a file, and the translation goes back into that same file: 
 | OpenDocument (`.odt`, `.ott`) | yes | yes | `.odt` |
 | RTF, HTML, EPUB, plain text | yes | yes | yes |
 | Markdown | yes, as pages | no | yes |
-| PDF | no | no | from one page, with form.md's own PDF export |
-| Word 97-2003 (`.doc`) and PDF files | open them in FormTxt first and save as `.ftxt` | | |
+| PDF | yes, with file conversion | as a PDF, Word or other file with the layout rebuilt | yes, with file conversion; without it from one page |
+| Word 97-2003 (`.doc`, `.dot`) | yes, with file conversion | as `.docx` or another format | no |
 
 Every paragraph, cell, caption, note, header and chart label becomes a paragraph of the source page, in the file's order. A picture, a note mark, a formula or a tab inside a sentence is a placeholder such as `{1}`. Text with a look of its own, such as one coloured phrase, stands between two of them. Text that is struck out as a tracked change stays as it is. Bibliography entries and computed fields are kept.
 
 Save the translated file, under Files, says before you save how many segments still have the source text, whether a paragraph could not be placed exactly, and whether paragraphs were added to the source page that the file does not have. A placeholder that a translation lost is put at the end of its paragraph, so no picture goes missing.
 
-A new file has a plain layout made from the translated page. To have a FormTxt file's layout in another format, save the `.ftxt` and export it from FormTxt.
+With file conversion installed, a FormTxt, Word, OpenDocument, RTF or HTML file also comes back in any of the other formats with its styles, pictures, tables and page setup. Without it, a file in another format has a plain layout made from the translated page.
+
+### File conversion
+
+An instance admin installs it once under Settings, Translation, or from New translation when a file needs it. It is FormTxt's own code for reading and writing files, run by form.md on this server: FormTxt does not have to be installed, and nothing is sent anywhere.
+
+A PDF has no paragraphs of its own, so form.md works them out from where the text stands: lines become paragraphs, two columns are read one after the other, and pictures and tables are kept where they can be found. The translated file is laid out anew, in one column. Look through it before you send it.
+
+- An old Word file keeps its text, styles, tables and pictures; footnotes, text boxes and drawings are left out, and New translation says how many. Save it as `.docx` in Word or LibreOffice first when you need them.
+- A PDF that is only scanned pictures has no text to translate and is refused. Run text recognition on it first.
+- A PDF in Arabic, Hebrew, Thai, Hindi or a similar script cannot be made, because letters in these scripts join and stack in ways the PDF writer does not do. Save a Word file instead.
 
 Limits: headers and footers of RTF files are not translated; text direction is not switched in the original file for right-to-left languages; files are up to 64 MB and 20,000 paragraphs.
 
@@ -85,7 +112,9 @@ Access is the access to the pages, checked on every request.
 | assign, set a due date, add or remove a language, delete | edit access to the source pages, or to have started the job |
 | read the memory and terms | membership of the workspace |
 | change the memory and terms | write access to the workspace |
-| install or remove a model | an instance admin in a signed-in window |
+| split a language, change a part, put a job in a project | edit access to the source pages, or to have started the job |
+| make, change or delete a project | write access to the workspace |
+| install or remove a model, the translation program or file conversion | an instance admin in a signed-in window |
 
 Approved segments go into the workspace's memory only when everyone in the workspace can read both pages, or when the job was started with `share_memory`. Guests are never shown the memory. A job without a title of its own is shown under the title of the first of its pages the person may see. When all its pages move to another workspace the job moves with them; approved text of a page that is no longer in the job's workspace goes into no memory.
 
@@ -93,7 +122,17 @@ Approved segments go into the workspace's memory only when everyone in the works
 
 form.md starts the program when it is first needed, talks to it over standard input and output, and stops it after ten idle minutes or with the server. It opens no port, is never started through a shell, and gets no `FORMMD_` variable. When it ends during a request it is started once more; a request that takes too long ends it.
 
-`FORMMD_TRANSLATE_WORKER` names the program: its path, a Python that has formtranslate installed, or a folder holding one. Unset, form.md looks in `translate` in the data folder for `formtranslate-worker` (the program or the folder it comes in), `bin/formtranslate-worker` or `venv`. Models are kept in that folder too. A `.bat` or `.cmd` file is refused.
+Settings, Translation, Install downloads the program into `helper` in the data folder, about 78 MB, and checks every file against the hash form.md was built with. It has a Python of its own and touches nothing else on the computer. File conversion uses the same Python: about 82 MB alone, 51 MB when the translation program is there. Linux with glibc, macOS and Windows are covered on Intel and ARM processors; Alpine Linux is not. Then install a model for the languages you need.
+
+| Part | Licence |
+|---|---|
+| Python, from python-build-standalone | PSF, with the licences of the libraries in it |
+| CTranslate2, SentencePiece, NumPy and what they need | MIT, Apache-2.0, BSD |
+| python-docx, pdfplumber, pypdf, pypdfium2, ReportLab, Pillow, lxml and what they need | MIT, BSD, Apache-2.0, MIT-CMU |
+| Fonts put into PDF files | SIL Open Font License 1.1 |
+| FormTxt's file code and formtranslate, part of form.md | see [NOTICES](https://github.com/nodemode-dev/form.md/blob/main/NOTICES.md) |
+
+To use another copy, `FORMMD_TRANSLATE_WORKER` names the program: its path, a Python that has formtranslate installed, or a folder holding one. Without it and without the installed program, form.md looks in `translate` in the data folder for `formtranslate-worker` (the program or the folder it comes in), `bin/formtranslate-worker` or `venv`. Models are kept in that folder too. A `.bat` or `.cmd` file is refused.
 
 ## Routes
 
@@ -103,12 +142,15 @@ All are under `/api/translation`. `GET /api/openapi.json` lists every one.
 |---|---|
 | `GET /api/translation/jobs` | Jobs, by `workspace_id`, `page_id`, `mine=1` or `state` |
 | `POST /api/translation/jobs` | Start one: `pages`, `src`, `targets`, and `assignee`, `reviewer`, `due_at`, `note`, `share_memory` |
-| `POST /api/translation/jobs/import` | Start one from a FormTxt, Word, OpenDocument, RTF, HTML, EPUB, Markdown, text or XLIFF file (multipart, `file`) |
+| `/api/translation/projects` | Projects of a workspace, by `workspace_id`; `POST` makes one. `/{id}`: `GET`, `PATCH`, `DELETE`. A job joins one with `project_id` |
+| `targets/{lang}/parts` | `PUT` splits the language between `people` (`user_id`, `weight`, `due_at`), or joins it again with an empty list; `PATCH` one part by id: its person, due date, `state` (`open` or `done`), or the segments `from` and `to` that move into it |
+| `/api/translation/programs` | The translation program and file conversion: installed, size, download; `POST` or `DELETE` with `/{part}` |
+| `POST /api/translation/jobs/import` | Start one from a FormTxt, Word, PDF, OpenDocument, RTF, HTML, EPUB, Markdown, text or XLIFF file (multipart, `file`) |
 | `/api/translation/jobs/{id}` | `GET`, `PATCH`, `DELETE`; languages under `targets/{lang}` |
 | `targets/{lang}/segments` | Segments with `from`, `count`, `state` and `q`; `PATCH` one by id, with `updated_at` to refuse a write over someone else's |
 | `targets/{lang}/pretranslate` | `POST` fills from the memory, then by machine, in the background; `DELETE` stops it |
 | `targets/{lang}/check`, `approve`, `refresh`, `xliff` | Checks, approval of several segments, following the source page now, and XLIFF out and in |
-| `targets/{lang}/file` | The translated file: the original's format, or `format` as `ftxt`, `docx`, `dotx`, `odt`, `rtf`, `html`, `md`, `epub` or `txt`; `check=1` answers with what is open or left out |
+| `targets/{lang}/file` | The translated file: the original's format, or `format` as `ftxt`, `docx`, `dotx`, `odt`, `rtf`, `html`, `md`, `epub`, `txt` or `pdf`; `check=1` answers with what is open or left out |
 | `targets/{lang}/restore` | Takes back what a write filled in |
 | `targets/{lang}/analysis` | Segments, words and characters by band; `left=1` counts only what is not translated |
 | `/api/translation/memory/lookup`, `/api/translation/memory/phrase`, `/api/translation/terms` | The shared memory and terms; each needs `workspace_id` |
@@ -119,7 +161,7 @@ All are under `/api/translation`. `GET /api/openapi.json` lists every one.
 
 1. `internal/translation/tm` holds the scores, terms, checks and file formats; nothing else computes them.
 2. Text reaches a target page only through `internal/doc`, as the person who caused it.
-3. A file is delivered by replacing text in the original, never by building a likeness of it.
+3. A file is delivered by replacing text in the original, never by building a likeness of it. Another format is made from that delivered original.
 4. A new route checks the pages' levels through `fill` or `workspace`, never the token type.
 
 ## Related
