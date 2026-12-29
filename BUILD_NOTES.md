@@ -2,6 +2,20 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.75.0 · names from the call (2026-12-29)
+
+| Part | Where |
+| --- | --- |
+| Zoom, Google Meet, Teams | `internal/meeting/connect.go`, `routes_services.go`; internal/HASHOUT_LOG.md #meeting-services |
+| Transcripts and names | `internal/meeting/official.go` |
+| Files and the dialog | `web/src/extensions/blocks/meeting-files.ts`; web/HASHOUT_LOG.md #meeting-services |
+
+- Migration: `0040_meeting_services.sql` (`meeting_links`). Settings: `meeting.zoom`, `meeting.meet` and `meeting.teams`, each with `client_id` and `client_secret`.
+- Zoom's paid Developer Pack is not needed: its live feed is not used.
+- Checked against stand-ins for the three services, not against the real ones: no app is registered with them yet.
+- The return address has the port of the server in it, so a desktop app that starts on another port needs the new address registered.
+- Strings: `43-meeting-services.json` in every language folder (22 keys).
+
 ## v0.74.0 · meetings (2026-12-29)
 
 | Part | Where |

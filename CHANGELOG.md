@@ -2,6 +2,23 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.75.0
+
+Zoom, Google Meet and Teams tell form.md who spoke.
+
+### New
+
+- Connect Zoom, Google Meet or Microsoft Teams to fetch the transcript of a finished meeting. It becomes a meeting of its own, or its names go on the lines you recorded, and your words and corrections stay.
+- An admin sets each service up once with an app of their own; the dialog says how and shows the address to register. Every person then connects their own account and can disconnect it. Access is read only.
+- Zoom's paid Developer Pack is not needed. An ordinary Zoom plan with cloud recording is enough.
+- Open a recording. Choose one file for everybody, or several with one person in each, as Zoom saves them, and every line has the right name.
+- Open a transcript file: VTT, SRT, Zoom's saved captions, and the Word and text files of Teams and Google Meet.
+
+### Not there yet
+
+- The three connections were checked against stand-ins, not yet with a real Zoom, Google or Microsoft account.
+- Teams needs a work or school account whose admin allows transcripts for apps.
+
 ## 0.74.0
 
 Meetings are written down as they happen, with who said what, on your own computer.

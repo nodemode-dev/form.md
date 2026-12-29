@@ -2,7 +2,7 @@
 
 What each version of form.md brought, newest first. One row per version; the wording is the project's own record of that release.
 
-- **Current version:** v0.74.0
+- **Current version:** v0.75.0
 - **Where releases come from:** Releases built by formcompiler and the update check and installer reading its form.md-updates release.
 - **Downloads:** the README's Download section, and [[Install]] for servers.
 - **How a release is cut:** [[Releasing]] (the version sites, the checks, formcompiler and `formai-build`), and `BRANCHING.md` at the repo root.
@@ -11,6 +11,7 @@ What each version of form.md brought, newest first. One row per version; the wor
 
 | Version | What it brought |
 |---|---|
+| v0.75.0 | Added: a connection to Zoom, Google Meet and Microsoft Teams, set up once by an admin and then by each person for their own account, which brings in the transcript of a finished meeting or puts its names on the lines form.md recorded; recordings from a file, one for everybody or one for each person, as Zoom can save them; transcript files as VTT, SRT, Zoom's saved captions, Word and text. |
 | v0.74.0 | Added: meeting blocks with a live transcript and speakers, worked out on the computer form.md runs on by programs and models it downloads and checks, from the microphone or from the microphone and the sound of a call; naming, joining and correcting speakers and lines; a second, exact pass after Stop; a summary whose decisions and tasks name their line, with the ones that name none marked; Who saw this; a setting per meeting for what agents may read, off at first; the transcript as a VTT file. Changed: a recording is no longer sent to an AI provider once speech is set up on the computer. |
 | v0.73.0 | Added: confirming a segment fills in the same text in the rest of the job, with one Undo and a setting per job; Word count, with what repeats, is in the memory, is similar or is new, and CSV; Look up, which finds words inside earlier translations and in the PDFs of a connected FormCite library; the agent tools `translation_analyse` and `translation_concordance`. Changed: new jobs fill in repeated segments that follow, existing jobs do not until it is turned on. Fixed: citations on a translated page start at that page's language, a citation language starts at its usual country, a double click on a citation opens one dialog, and `FORMCITE_DATA_DIR` may start with `~`. |
 | v0.72.0 | Added: translation jobs for a page, several pages or a Word, Markdown or XLIFF file, with a page for each language, a translator, a reviewer, a due date, notices in the inbox and an editor with suggestions, terms and checks; a workspace memory of approved translations and a list of terms, with TMX, TBX and CSV files in and out; a source edit marks only the changed segments; nine agent tools and `form-md cli translate`. Machine translation needs the separate formtranslate program, which is not published yet; everything else works without it. Added: citations and a bibliography from FormCite, on the same computer, kept in the page for everyone and in its Markdown, HTML and PDF exports. Changed: a window of an older version must be reloaded before it opens a page that holds a citation. |
