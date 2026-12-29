@@ -308,7 +308,7 @@ func (e *Engine) Detect(ctx context.Context, pcm []int16) (string, error) {
 	return "", nil
 }
 
-var noise = regexp.MustCompile(`\[[^\]]{1,40}\]|\((?:[A-Z][A-Z ]{2,30}|[a-z]+ing|[a-z]+ (?:[a-z]+ing|music|playing))\)|♪+`)
+var noise = regexp.MustCompile(`\[[^\]]{1,40}\]|\((?:[A-Z][A-Z ]{2,30}|[a-z]+ing|[a-z]+ (?:[a-z]+ing|music|playing))\)|\x{266A}+`)
 
 func Clean(text string) string {
 	text = strings.Join(strings.Fields(noise.ReplaceAllString(text, " ")), " ")
