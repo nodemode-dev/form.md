@@ -1,6 +1,7 @@
 package translation
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -76,6 +77,7 @@ type Job struct {
 	State       string    `json:"state"`
 	Note        string    `json:"note"`
 	ShareMemory bool      `json:"share_memory"`
+	Repeats     string    `json:"repeats"`
 	CreatedAt   int64     `json:"created_at"`
 	CreatedBy   string    `json:"created_by"`
 	UpdatedAt   int64     `json:"updated_at"`
@@ -113,12 +115,12 @@ func scanDoc(rows *sql.Rows) (*document, error) {
 	return &d, nil
 }
 
-const jobColumns = "j.id, j.workspace_id, j.title, j.source_kind, j.format, j.src, j.note, j.share_memory, j.created_at, j.created_by, j.updated_at"
+const jobColumns = "j.id, j.workspace_id, j.title, j.source_kind, j.format, j.src, j.note, j.share_memory, j.repeats, j.created_at, j.created_by, j.updated_at"
 
 func scanJob(row interface{ Scan(...any) error }) (*Job, error) {
 	var j Job
 	var share int
-	err := row.Scan(&j.ID, &j.WorkspaceID, &j.Title, &j.SourceKind, &j.Format, &j.Src, &j.Note, &share, &j.CreatedAt, &j.CreatedBy, &j.UpdatedAt)
+	err := row.Scan(&j.ID, &j.WorkspaceID, &j.Title, &j.SourceKind, &j.Format, &j.Src, &j.Note, &share, &j.Repeats, &j.CreatedAt, &j.CreatedBy, &j.UpdatedAt)
 	j.ShareMemory, j.named = share == 1, j.Title
 	return &j, err
 }
@@ -328,6 +330,7 @@ type CreateInput struct {
 	DueAt       int64    `json:"due_at"`
 	Note        string   `json:"note"`
 	ShareMemory bool     `json:"share_memory"`
+	Repeats     string   `json:"repeats"`
 
 	kind   string
 	format string
@@ -386,6 +389,10 @@ func (s *Service) Create(ctx context.Context, p *policy.Principal, in CreateInpu
 	if in.DueAt < 0 {
 		return nil, bad("bad_due", "the due date is a time in milliseconds")
 	}
+	repeats, err := cleanRepeats(cmp.Or(in.Repeats, RepeatsForward))
+	if err != nil {
+		return nil, err
+	}
 	list := in.Pages
 	if in.Page != "" {
 		list = append([]string{in.Page}, list...)
@@ -423,10 +430,10 @@ func (s *Service) Create(ctx context.Context, p *policy.Principal, in CreateInpu
 		in.kind = KindPage
 	}
 	now := store.NowMS()
-	j := &Job{ID: ids.New(), WorkspaceID: sources[0].WorkspaceID, Title: title, SourceKind: in.kind, Format: in.format, Src: src, Note: note, ShareMemory: in.ShareMemory, CreatedAt: now, CreatedBy: p.UserID, UpdatedAt: now}
+	j := &Job{ID: ids.New(), WorkspaceID: sources[0].WorkspaceID, Title: title, SourceKind: in.kind, Format: in.format, Src: src, Note: note, ShareMemory: in.ShareMemory, Repeats: repeats, CreatedAt: now, CreatedBy: p.UserID, UpdatedAt: now}
 	err = s.Store.Tx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO translation_jobs (id, workspace_id, title, source_kind, format, src, note, share_memory, created_at, created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			j.ID, j.WorkspaceID, j.Title, j.SourceKind, j.Format, j.Src, j.Note, store.Bool(j.ShareMemory), now, p.UserID, now); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO translation_jobs (id, workspace_id, title, source_kind, format, src, note, share_memory, repeats, created_at, created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			j.ID, j.WorkspaceID, j.Title, j.SourceKind, j.Format, j.Src, j.Note, store.Bool(j.ShareMemory), j.Repeats, now, p.UserID, now); err != nil {
 			return err
 		}
 		return s.record(ctx, tx, p, "job_create", j.WorkspaceID, sources[0].ID, j.ID+" "+src+" > "+strings.Join(langs, ", "))
@@ -620,6 +627,7 @@ type JobInput struct {
 	Title       *string `json:"title"`
 	Note        *string `json:"note"`
 	ShareMemory *bool   `json:"share_memory"`
+	Repeats     *string `json:"repeats"`
 }
 
 func (s *Service) Update(ctx context.Context, p *policy.Principal, jobID string, in JobInput) (*Job, error) {
@@ -631,7 +639,7 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, jobID string,
 		return nil, httpx.ErrForbidden
 	}
 	var changes []audit.Change
-	title, note, share := j.named, j.Note, j.ShareMemory
+	title, note, share, repeats := j.named, j.Note, j.ShareMemory, j.Repeats
 	if in.Title != nil {
 		title = strings.Join(strings.Fields(*in.Title), " ")
 		if title == "" || utf8.RuneCountInString(title) > page.MaxTitle {
@@ -649,11 +657,17 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, jobID string,
 		share = *in.ShareMemory
 		changes = append(changes, audit.Change{Field: "share_memory", Before: j.ShareMemory, After: share})
 	}
+	if in.Repeats != nil {
+		if repeats, err = cleanRepeats(*in.Repeats); err != nil {
+			return nil, err
+		}
+		changes = append(changes, audit.Change{Field: "repeats", Before: j.Repeats, After: repeats})
+	}
 	if len(changes) == 0 {
 		return j, nil
 	}
 	err = s.Store.Tx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, "UPDATE translation_jobs SET title = ?, note = ?, share_memory = ?, updated_at = ? WHERE id = ?", title, note, store.Bool(share), store.NowMS(), j.ID); err != nil {
+		if _, err := tx.ExecContext(ctx, "UPDATE translation_jobs SET title = ?, note = ?, share_memory = ?, repeats = ?, updated_at = ? WHERE id = ?", title, note, store.Bool(share), repeats, store.NowMS(), j.ID); err != nil {
 			return err
 		}
 		return s.record(ctx, tx, p, "job_update", j.WorkspaceID, j.Targets[0].docs[0].source, j.ID, changes...)

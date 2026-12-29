@@ -203,11 +203,32 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 		if in.Origin == tm.OriginMachine || in.Origin == tm.OriginMemory {
 			in.origin, in.score = in.Origin, min(max(in.Score, 0), 1.01)
 		}
-		res, err := s.Edit(r.Context(), p, r.PathValue("id"), r.PathValue("lang"), []SegmentEdit{in.SegmentEdit}, nil)
+		res, err := s.Write(r.Context(), p, r.PathValue("id"), r.PathValue("lang"), []SegmentEdit{in.SegmentEdit}, nil)
 		if err != nil {
 			return err
 		}
-		return ok(w, map[string]any{"segment": res.Segments[0], "page": res.Page})
+		body := map[string]any{"segment": res.Segments[0], "page": res.Page}
+		if len(res.Filled) > 0 {
+			body["filled"], body["prior"] = res.Filled, res.FilledPrior
+		}
+		return ok(w, body)
+	})
+	route("POST "+target+"/restore", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+		var in RestoreInput
+		if err := httpx.Decode(r, &in); err != nil {
+			return err
+		}
+		if err := s.TakeBackFill(r.Context(), p, r.PathValue("id"), r.PathValue("lang"), in); err != nil {
+			return err
+		}
+		return done(w)
+	})
+	route("GET "+target+"/analysis", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+		out, err := s.Analyse(r.Context(), p, r.PathValue("id"), r.PathValue("lang"), r.URL.Query().Get("left") == "1")
+		if err != nil {
+			return err
+		}
+		return ok(w, map[string]any{"analysis": out})
 	})
 	route("GET "+target+"/segments/{sid}/suggest", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		got, err := s.Matches(r.Context(), p, r.PathValue("id"), r.PathValue("lang"), r.PathValue("sid"))
@@ -311,6 +332,18 @@ func (m module) mountShared(route func(string, handler)) {
 			return err
 		}
 		return ok(w, map[string]any{"count": n})
+	}))
+	route("GET /api/translation/memory/phrase", space(false, func(w http.ResponseWriter, r *http.Request, p *policy.Principal, ws string) error {
+		q := r.URL.Query()
+		src, tgt, err := pair(q)
+		if err != nil {
+			return err
+		}
+		list, err := s.Phrase(r.Context(), p, ws, q.Get("text"), src, tgt, number0(q, "limit"))
+		if err != nil {
+			return err
+		}
+		return ok(w, map[string]any{"matches": list})
 	}))
 	route("GET /api/translation/memory/lookup", space(false, func(w http.ResponseWriter, r *http.Request, p *policy.Principal, ws string) error {
 		q := r.URL.Query()
