@@ -33,6 +33,8 @@ type Status struct {
 	CanManage bool    `json:"can_manage"`
 	Models    []Model `json:"models"`
 	Task      *Task   `json:"task,omitempty"`
+
+	Sound map[string]bool `json:"sound,omitempty"`
 }
 
 func (e *Engine) has(names ...string) bool {

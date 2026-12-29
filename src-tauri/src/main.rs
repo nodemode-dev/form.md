@@ -7,6 +7,8 @@ mod desktop_entry;
 mod engine_start;
 mod menu;
 mod reveal;
+#[cfg(target_os = "macos")]
+mod system_sound;
 #[cfg(target_os = "linux")]
 mod system_wayland;
 mod titlebar;
@@ -24,7 +26,7 @@ use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
-use tauri_plugin_shell::process::{CommandChild, CommandEvent};
+use tauri_plugin_shell::process::{Command, CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
 const READY: &str = "form-md desktop ready http://127.0.0.1:";
@@ -250,6 +252,19 @@ fn fail_start(handle: &AppHandle, failure: engine_start::Failure, tail: &engine_
     fail(handle, &engine_start::message(&failure, &lines, log.as_deref()));
 }
 
+#[cfg(target_os = "macos")]
+fn sound_helper(cmd: Command) -> Command {
+    match std::env::current_exe() {
+        Ok(path) if system_sound::available() => cmd.env(system_sound::HELPER_ENV, path),
+        _ => cmd,
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn sound_helper(cmd: Command) -> Command {
+    cmd
+}
+
 fn start(handle: AppHandle) {
     let dir = data_dir(&handle);
     if let Err(err) = std::fs::create_dir_all(&dir) {
@@ -260,7 +275,7 @@ fn start(handle: AppHandle) {
         .shell()
         .sidecar("form-md-server")
         .map(|cmd| {
-            cmd.args(["serve"])
+            sound_helper(cmd.args(["serve"]))
                 .env("FORMMD_DESKTOP", "1")
                 .env("FORMMD_DATA", dir.as_os_str())
                 .env("FORMMD_ADDR", PREFERRED_ADDR)
@@ -387,6 +402,10 @@ fn stop_server(handle: &AppHandle) {
 }
 
 fn main() {
+    #[cfg(target_os = "macos")]
+    if std::env::args().nth(1).as_deref() == Some(system_sound::FLAG) {
+        std::process::exit(system_sound::run());
+    }
     #[cfg(target_os = "linux")]
     system_wayland::use_system_wayland();
     reveal::mark_launch();

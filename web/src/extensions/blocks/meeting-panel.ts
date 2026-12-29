@@ -374,12 +374,12 @@ export function mountPanel(host: PanelHost): Panel {
   };
 
   const start = async (withCall: boolean) => {
-    if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === "undefined") {
+    if (!speech?.sound?.mic && (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === "undefined")) {
       toast({ message: t("This browser cannot record audio."), tone: "warning" });
       return;
     }
     try {
-      const got = await Recording.start(engine, host.page(), host.block(), withCall, engine.state.get("me")?.user.name ?? "");
+      const got = await Recording.start(engine, host.page(), host.block(), withCall, engine.state.get("me")?.user.name ?? "", speech?.sound);
       got.rec.onChange = () => {
         if (dead) return;
         paint();

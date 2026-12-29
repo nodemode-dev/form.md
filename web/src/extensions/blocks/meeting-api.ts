@@ -16,6 +16,7 @@ export interface SpeechStatus {
   can_manage: boolean;
   models: SpeechModel[];
   prompt: string;
+  sound?: { mic?: boolean; call?: boolean };
   task?: { state: string; model: string; done: number; total: number; error?: string };
 }
 
