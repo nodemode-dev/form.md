@@ -80,6 +80,7 @@ type Job struct {
 	Repeats     string    `json:"repeats"`
 	Strict      bool      `json:"strict"`
 	File        string    `json:"file,omitempty"`
+	Kept        string    `json:"kept,omitempty"`
 	CreatedAt   int64     `json:"created_at"`
 	CreatedBy   string    `json:"created_by"`
 	UpdatedAt   int64     `json:"updated_at"`
@@ -219,7 +220,7 @@ func (s *Service) fill(ctx context.Context, p *policy.Principal, j *Job) error {
 	if j.named == "" {
 		j.Title = j.Targets[0].Pages[0].Title
 	}
-	j.File = s.keptName(ctx, j.ID)
+	j.File, j.Kept = s.keptName(ctx, j.ID)
 	j.CanManage = manage && p.CanWrite()
 	j.State = jobState(j.Targets)
 	return nil

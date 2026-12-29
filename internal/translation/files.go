@@ -104,16 +104,24 @@ func (s *Service) Import(ctx context.Context, p *policy.Principal, in ImportInpu
 			return nil, nil, err
 		}
 		job.seeds, job.seedLang = map[string]map[string]seed{id: seeds}, x.Tgt
-	case ".doc", ".dot", ".pdf":
-		return nil, nil, bad("convert_first", "open this file in FormTxt or Word, save it as .ftxt or .docx, and start the translation from that copy")
 	default:
-		if !carrier.Reads(in.Name) {
-			return nil, nil, bad("bad_format", "a translation starts from a FormTxt, Word, OpenDocument, RTF, HTML, EPUB, Markdown, text or XLIFF file")
+		old := ext == ".doc" || ext == ".dot" || ext == ".pdf"
+		if !old && !carrier.Reads(in.Name) {
+			return nil, nil, bad("bad_format", "a translation starts from a FormTxt, Word, PDF, OpenDocument, RTF, HTML, EPUB, Markdown, text or XLIFF file")
 		}
 		if _, _, err := languages(job.Src, job.Targets); err != nil {
 			return nil, nil, err
 		}
-		f, err := carrier.Open(in.Name, in.Data)
+		kept, origin := in.Name, ""
+		if old {
+			data, notes, err := s.convert(ctx, in.Name, in.Data, "ftxt", job.Src)
+			if err != nil {
+				return nil, nil, err
+			}
+			in.Data, warnings, origin = data, notes, in.Name
+			kept = strings.TrimSuffix(in.Name, path.Ext(in.Name)) + ".ftxt"
+		}
+		f, err := carrier.Open(kept, in.Data)
 		if err != nil {
 			return nil, nil, carrierErr(err)
 		}
@@ -129,7 +137,7 @@ func (s *Service) Import(ctx context.Context, p *policy.Principal, in ImportInpu
 			s.discard(context.WithoutCancel(ctx), p, made)
 			return nil, nil, err
 		}
-		keep = func(jobID string) error { return s.keepFile(ctx, jobID, in.Name, f.Format, blocks, in.Data) }
+		keep = func(jobID string) error { return s.keepFile(ctx, jobID, kept, origin, f.Format, blocks, in.Data) }
 	}
 	job.Pages = made
 	if job.Title == "" {
@@ -144,7 +152,7 @@ func (s *Service) Import(ctx context.Context, p *policy.Principal, in ImportInpu
 		if err := keep(j.ID); err != nil {
 			return nil, warnings, err
 		}
-		j.File = in.Name
+		j.File, j.Kept = s.keptName(ctx, j.ID)
 	}
 	return j, warnings, nil
 }

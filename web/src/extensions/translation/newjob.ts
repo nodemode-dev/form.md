@@ -8,6 +8,7 @@ import { reconcile } from "../../ui/list";
 import { toast } from "../../ui/toast";
 import { apiOf, type Job } from "./api";
 import { langName, languageSelect } from "./labels";
+import { programRow } from "./programs";
 import { endOfDay, labelled } from "./shared";
 
 const LAST = "formmd.translate.last";
@@ -54,6 +55,9 @@ export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
       const cancel = button(t("Cancel"), "ghost");
       cancel.addEventListener("click", close);
       const taken = new Set(joined?.targets.map((x) => x.lang) ?? []);
+      const program = programRow(engine, "convert", () => paint());
+      const offer = h("div", { class: "rows tr-offer" }, program.el);
+      const converted = (f: File) => /\.(pdf|doc|dot)$/i.test(f.name);
 
       const existing = h("div", { class: "rows" });
       reconcile(
@@ -89,7 +93,9 @@ export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
           () => undefined,
         );
         chips.hidden = chosen.size === 0;
-        go.disabled = chosen.size === 0 || (!pageId && !file && !page?.value);
+        const waits = !!file && converted(file) && !program.part()?.installed;
+        offer.hidden = !waits || !program.part();
+        go.disabled = chosen.size === 0 || (!pageId && !file && !page?.value) || waits;
       };
       for (const x of last.targets) if (x !== src.value && !taken.has(x) && !joined) chosen.add(x);
       pick.addEventListener("change", () => {
@@ -105,9 +111,9 @@ export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
       const docs = pageId ? [] : engine.pages.all(ws).filter((p) => p.kind === "doc" && engine.can(p.id, "edit"));
       const page = pageId ? null : select<string>([["", t("Choose a page")], ...docs.sort((a, b) => a.title.localeCompare(b.title)).map((p) => [p.id, p.title || t("Untitled")] as [string, string])], "");
       const fileBtn = button(t("Use a file"), "default", "upload");
-      fileBtn.setAttribute("title", "FormTxt, DOCX, DOTX, ODT, RTF, HTML, EPUB, Markdown, TXT, XLIFF");
+      fileBtn.setAttribute("title", "FormTxt, PDF, DOC, DOCX, DOTX, ODT, RTF, HTML, EPUB, Markdown, TXT, XLIFF");
       fileBtn.addEventListener("click", () => {
-        void chooseFiles(".ftxt,.docx,.dotx,.docm,.odt,.ott,.rtf,.html,.htm,.xhtml,.epub,.md,.markdown,.txt,.xlf,.xliff", false).then(([f]) => {
+        void chooseFiles(".ftxt,.pdf,.doc,.dot,.docx,.dotx,.docm,.odt,.ott,.rtf,.html,.htm,.xhtml,.epub,.md,.markdown,.txt,.xlf,.xliff", false).then(([f]) => {
           if (!f) return;
           file = f;
           setText(fileBtn.querySelector("span") as HTMLElement, f.name);
@@ -142,7 +148,7 @@ export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
 
       const form = h("form", { class: "form-grid", attrs: { novalidate: "" } });
       if (mine.length) form.append(existing);
-      if (page) form.append(h("div", { class: "field" }, h("span", { class: "field__label", text: t("What to translate") }), h("div", { class: "form-row form-row--inline" }, page, fileBtn)));
+      if (page) form.append(h("div", { class: "field" }, h("span", { class: "field__label", text: t("What to translate") }), h("div", { class: "form-row form-row--inline" }, page, fileBtn)), offer);
       form.append(h("div", { class: "form-row" }, labelled(t("From"), src), labelled(t("Into"), pick)), chips, deep.el);
       if (!joined) form.append(h("div", { class: "form-row" }, labelled(t("Translator"), who), labelled(t("Reviewer"), reviewer), labelled(t("Due"), due)));
       form.append(h("p", { class: "section__lead", text: t("Each language gets a page of its own inside the source page. When the source changes, the changed parts are marked to translate again.") }), st.el, actions(cancel, go));
@@ -177,6 +183,7 @@ export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
       });
       body.append(form);
       paint();
+      if (!pageId) program.load();
       return page ?? pick;
     },
     undefined,
