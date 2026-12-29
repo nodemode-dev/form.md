@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Guardar el archivo traducido",
+  "{file}, same layout": "{file}, mismo diseño",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Solo cambian las palabras. Los estilos, imágenes, tablas y la configuración de página quedan como en tu archivo.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Esto crea un archivo nuevo con un diseño sencillo. Para conservar el diseño en otro formato, guarda {format} y ábrelo en FormTxt o Word.",
+  "This makes a new file from the translated page.": "Esto crea un archivo nuevo a partir de la página traducida.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "No se pudieron incluir imágenes, notas, bases de datos u otros elementos que no son texto.",
+  "Save as": "Guardar como",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} segmento aún no está traducido y conserva el texto de origen.|{count} segmentos aún no están traducidos y conservan el texto de origen.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "En {count} párrafo no se pudo colocar con exactitud algún formato o marca. Revísalo antes de enviar el archivo.|En {count} párrafos no se pudo colocar con exactitud algún formato o marca. Revísalos antes de enviar el archivo.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} párrafo se agregó después a la página de origen. No está en tu archivo, así que no se incluye.|{count} párrafos se agregaron después a la página de origen. No están en tu archivo, así que no se incluyen."
+}

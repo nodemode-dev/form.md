@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Çevrilen dosyayı kaydet",
+  "{file}, same layout": "{file}, aynı düzen",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Yalnızca sözcükler değişir. Stiller, resimler, tablolar ve sayfa yapısı dosyanızdaki gibi kalır.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Bu, sade düzenli yeni bir dosya oluşturur. Düzeni başka bir biçimde korumak için {format} olarak kaydedip FormTxt veya Word’de açın.",
+  "This makes a new file from the translated page.": "Bu, çevrilen sayfadan yeni bir dosya oluşturur.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Resimler, notlar, veritabanları veya metin olmayan diğer öğeler aktarılamadı.",
+  "Save as": "Farklı kaydet",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} parça henüz çevrilmedi ve kaynak metni koruyor.|{count} parça henüz çevrilmedi ve kaynak metni koruyor.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "{count} paragrafta bir biçimlendirme veya işaret tam yerine konamadı. Dosyayı göndermeden önce bakın.|{count} paragrafta bir biçimlendirme veya işaret tam yerine konamadı. Dosyayı göndermeden önce bakın.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} paragraf kaynak sayfaya sonradan eklendi. Dosyanızda olmadığı için dışarıda bırakıldı.|{count} paragraf kaynak sayfaya sonradan eklendi. Dosyanızda olmadıkları için dışarıda bırakıldı."
+}

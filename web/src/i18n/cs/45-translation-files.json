@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Uložit přeložený soubor",
+  "{file}, same layout": "{file}, stejné rozvržení",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Mění se jen slova. Styly, obrázky, tabulky a nastavení stránky zůstanou jako ve vašem souboru.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Vznikne nový soubor s jednoduchým rozvržením. Chcete-li rozvržení zachovat v jiném formátu, uložte {format} a otevřete ho ve FormTxt nebo Wordu.",
+  "This makes a new file from the translated page.": "Vznikne nový soubor z přeložené stránky.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Obrázky, poznámky pod čarou, databáze a další prvky, které nejsou text, nešlo převést.",
+  "Save as": "Uložit jako",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} segment ještě není přeložen a ponechává si zdrojový text.|Dosud nepřeložené segmenty, které si ponechávají zdrojový text: {count}.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "V {count} odstavci nešlo přesně umístit formátování nebo značku. Podívejte se na něj, než soubor odešlete.|Odstavce, ve kterých nešlo přesně umístit formátování nebo značku: {count}. Podívejte se na ně, než soubor odešlete.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} odstavec byl na zdrojovou stránku přidán později. Ve vašem souboru není, proto chybí.|Odstavce přidané na zdrojovou stránku později: {count}. Ve vašem souboru nejsou, proto chybějí."
+}

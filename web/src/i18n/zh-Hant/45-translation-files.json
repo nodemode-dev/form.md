@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "儲存翻譯後的檔案",
+  "{file}, same layout": "{file}，版面不變",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "只改變文字。樣式、圖片、表格和版面設定與你的檔案保持一致。",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "這會產生一個版面簡單的新檔案。要在其他格式中保留版面，請儲存為 {format}，再用 FormTxt 或 Word 開啟。",
+  "This makes a new file from the translated page.": "這會用翻譯後的頁面產生新檔案。",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "圖片、註釋、資料庫或其他非文字內容無法帶入。",
+  "Save as": "儲存格式",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} 個句段尚未翻譯，保留原文。|{count} 個句段尚未翻譯，保留原文。",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "有 {count} 個段落的格式或標記無法精確放置。傳送檔案前請查看。|有 {count} 個段落的格式或標記無法精確放置。傳送檔案前請查看。",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "有 {count} 個段落是後來加到來源頁面的，不在你的檔案中，因此未包含。|有 {count} 個段落是後來加到來源頁面的，不在你的檔案中，因此未包含。"
+}

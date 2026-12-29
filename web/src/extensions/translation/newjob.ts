@@ -105,9 +105,9 @@ export async function openNewJob(engine: Engine, pageId = ""): Promise<void> {
       const docs = pageId ? [] : engine.pages.all(ws).filter((p) => p.kind === "doc" && engine.can(p.id, "edit"));
       const page = pageId ? null : select<string>([["", t("Choose a page")], ...docs.sort((a, b) => a.title.localeCompare(b.title)).map((p) => [p.id, p.title || t("Untitled")] as [string, string])], "");
       const fileBtn = button(t("Use a file"), "default", "upload");
-      fileBtn.setAttribute("title", "DOCX, Markdown, XLIFF");
+      fileBtn.setAttribute("title", "FormTxt, DOCX, DOTX, ODT, RTF, HTML, EPUB, Markdown, TXT, XLIFF");
       fileBtn.addEventListener("click", () => {
-        void chooseFiles(".docx,.md,.markdown,.xlf,.xliff", false).then(([f]) => {
+        void chooseFiles(".ftxt,.docx,.dotx,.docm,.odt,.ott,.rtf,.html,.htm,.xhtml,.epub,.md,.markdown,.txt,.xlf,.xliff", false).then(([f]) => {
           if (!f) return;
           file = f;
           setText(fileBtn.querySelector("span") as HTMLElement, f.name);

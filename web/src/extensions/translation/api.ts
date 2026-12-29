@@ -55,6 +55,7 @@ export interface Job {
   share_memory: boolean;
   repeats: Repeats;
   strict: boolean;
+  file?: string;
   created_at: number;
   created_by: string;
   updated_at: number;
@@ -143,6 +144,16 @@ export interface Earlier {
   origin: Origin;
   by: string;
   at: number;
+}
+
+export interface Delivery {
+  name: string;
+  format: string;
+  original: boolean;
+  open: number;
+  changed: number;
+  extra: number;
+  left_out: string[];
 }
 
 export interface Model {
@@ -260,6 +271,8 @@ function translationApi(engine: Engine) {
     check: (id: string, lang: string) => request<{ findings: Finding[] }>(fetch, "POST", `${target(id, lang)}/check`, {}, 60000).then((r) => r.findings),
     accept: (id: string, lang: string, sid: string, rule: string, reason: string) => post(`${target(id, lang)}/segments/${enc(sid)}/accept`, { rule, reason }),
     history: (id: string, lang: string, sid: string) => get<{ history: Earlier[] }>(`${target(id, lang)}/segments/${enc(sid)}/history`).then((r) => r.history),
+    delivery: (id: string, lang: string, format: string) => request<{ delivery: Delivery }>(fetch, "GET", `${target(id, lang)}/file${query({ format, check: "1" })}`, undefined, 120000).then((r) => r.delivery),
+    deliveryUrl: (id: string, lang: string, format: string) => `${target(id, lang)}/file${query({ format })}`,
     xliffUrl: (id: string, lang: string) => `${target(id, lang)}/xliff`,
     xliffIn: (id: string, lang: string, file: File) => send<{ result: ImportResult }>(`${target(id, lang)}/xliff`, file).then((r) => r.result),
     memory: (ws: string) => get<{ count: number }>(`${ROOT}/memory${query({ workspace_id: ws })}`),

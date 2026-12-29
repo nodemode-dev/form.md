@@ -854,6 +854,18 @@ button.tr-tag {
   padding-inline: var(--space-2);
 }
 
+.tr-facts {
+  display: grid;
+  align-content: start;
+  row-gap: var(--space-1);
+  min-block-size: 6.5em;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  list-style: none;
+}
+
 .tr-past {
   align-content: start;
   min-block-size: 9em;

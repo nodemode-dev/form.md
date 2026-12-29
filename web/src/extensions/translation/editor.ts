@@ -16,6 +16,7 @@ import { diffNodes } from "./diff";
 import { direction, langName, meter, originLabel, paintMeter, percent, segLabel, share, targetLabel } from "./labels";
 import { mountLookup } from "./lookup";
 import { createRow, markMissing, missingTags, paintRow, type RowEl } from "./row";
+import { openDelivery } from "./deliver";
 import { needsProblemsFixed, openAccept, openHistory, openOnly, problemRow, saveProblems } from "./quality";
 import { importedMessage, saveFile, stateEntries, targetEntries } from "./shared";
 import { openTermDialog } from "./terms";
@@ -894,6 +895,14 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
   menuButton(
     filesBtn,
     () => [
+      {
+        label: t("Save the translated file"),
+        icon: "download",
+        run: () => {
+          keepDraft();
+          if (job) void Promise.allSettled([...flying.values()]).then(() => job && openDelivery(engine, job, lang));
+        },
+      },
       { label: t("Export the list of problems"), icon: "table", run: () => void recheck().then((ok) => ok && job && saveProblems(job, lang, segs, findings), engine.reportError) },
       { kind: "separator" },
       { label: t("Export XLIFF"), icon: "download", run: () => void saveFile(api.xliffUrl(jobId, lang), `${job?.title || "translation"}.${lang}.xlf`).catch(engine.reportError) },

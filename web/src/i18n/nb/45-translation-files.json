@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Lagre den oversatte filen",
+  "{file}, same layout": "{file}, samme oppsett",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Bare ordene endres. Stiler, bilder, tabeller og sideoppsett blir som i filen din.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Dette lager en ny fil med enkelt oppsett. Vil du beholde oppsettet i et annet format, lagre {format} og åpne den i FormTxt eller Word.",
+  "This makes a new file from the translated page.": "Dette lager en ny fil fra den oversatte siden.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Bilder, noter, databaser eller annet som ikke er tekst, kunne ikke tas med.",
+  "Save as": "Lagre som",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} segment er ikke oversatt ennå og beholder kildeteksten.|{count} segmenter er ikke oversatt ennå og beholder kildeteksten.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "I {count} avsnitt kunne ikke formatering eller en markering plasseres nøyaktig. Se på det før du sender filen.|I {count} avsnitt kunne ikke formatering eller en markering plasseres nøyaktig. Se på dem før du sender filen.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} avsnitt ble lagt til på kildesiden senere. Det er ikke i filen din og er utelatt.|{count} avsnitt ble lagt til på kildesiden senere. De er ikke i filen din og er utelatt."
+}
