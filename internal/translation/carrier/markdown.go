@@ -3,7 +3,6 @@ package carrier
 import (
 	"encoding/base64"
 	"regexp"
-	"strconv"
 	"strings"
 )
 
@@ -49,12 +48,14 @@ func runsMD(runs []Run, cell bool) string {
 
 func (p Paper) md() []byte {
 	var b strings.Builder
-	list := false
+	var c counter
+	last := Block{}
 	for _, x := range p.Blocks {
-		if b.Len() > 0 && !(list && x.Kind == Item) {
+		count := c.next(x)
+		if b.Len() > 0 && !(last.Kind == Item && x.Kind == Item && (last.List == x.List || x.Level > last.Level)) {
 			b.WriteByte('\n')
 		}
-		list = x.Kind == Item
+		last = x
 		line := mdStart.ReplaceAllString(runsMD(x.Runs, false), `$1\$2$3`)
 		switch x.Kind {
 		case NewDoc:
@@ -72,7 +73,7 @@ func (p Paper) md() []byte {
 			}
 			b.WriteString(fence + "\n" + text + "\n" + fence)
 		case Item:
-			mark := map[string]string{"number": strconv.Itoa(max(1, x.Start)) + ". ", "check": "- [ ] "}[x.List]
+			mark := map[string]string{"number": count + " ", "check": "- [ ] "}[x.List]
 			if mark == "" {
 				mark = "- "
 			}

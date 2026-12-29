@@ -514,7 +514,11 @@ func (p Paper) ftxt() ([]byte, error) {
 	var files []entry
 	stored := map[string]bool{}
 	paragraph := func(style string, runs []obj) obj {
-		return obj{"type": "paragraph", "id": token("p_"), "style": style, "section": sec, "content": runs}
+		x := obj{"type": "paragraph", "id": token("p_"), "style": style, "section": sec, "content": runs}
+		if p.dir() == "rtl" {
+			x["props"] = obj{"dir": "rtl", "align": "right"}
+		}
+		return x
 	}
 	var tabs []obj
 	var body []obj
@@ -1023,7 +1027,7 @@ func (p Paper) odt() ([]byte, error) {
 	}
 	direction := ""
 	if p.dir() == "rtl" {
-		direction = ` style:writing-mode="rl-tb" fo:text-align="start"`
+		direction = ` style:writing-mode="rl-tb" fo:text-align="right"`
 	}
 	fonts := `<office:font-face-decls><style:font-face style:name="Sans" svg:font-family="Calibri, Carlito, sans-serif"/><style:font-face style:name="Mono" svg:font-family="Consolas, 'Liberation Mono', monospace" style:font-pitch="fixed"/></office:font-face-decls>`
 	named := `<style:default-style style:family="paragraph"><style:text-properties style:font-name="Sans" fo:font-size="11pt" fo:language="` + attrXML(lang) + `" fo:country="` + attrXML(country) + `"/></style:default-style><style:style style:name="Standard" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="8pt" fo:line-height="120%"` + direction + `/></style:style>` +
