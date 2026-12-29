@@ -201,7 +201,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	meetings := meeting.New(meeting.Deps{Store: st, Auth: authSvc, Pages: pages, Hub: hub, Settings: set, Speech: listener, Ask: brain.Ask, Box: box, Client: fetcher, Desktop: cfg.DesktopKey != "", DataDir: cfg.DataDir, Log: log})
 	harness := claudecode.New(authSvc, hub, cfg.Addr, cfg.DataDir)
 	harness.SetReach(ws.Reachable)
-	agents := mcp.New(mcp.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Cols: cols, Search: finder, Comments: comments, Workspace: ws, Runs: runs, Context: packer, Skill: skill, Window: harness, Version: app.Version, Log: log, Family: fam, Translation: tongues})
+	agents := mcp.New(mcp.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Cols: cols, Search: finder, Comments: comments, Workspace: ws, Runs: runs, Context: packer, Skill: skill, Window: harness, Version: app.Version, Log: log, Family: fam, Translation: tongues, Meetings: meetings})
 	crew := agent.New(agent.Deps{Store: st, Auth: authSvc, Gate: gate, AI: brain, Tools: agents, Docs: docs, Cols: cols, Runs: runs, Context: packer, Log: log})
 	hooks.UsePages(pages)
 	hooks.OnEvent(crew.OnEvent)

@@ -35,6 +35,8 @@
       "translation_write",
       "translation_pretranslate",
       "translation_set_state",
+      "meeting_list",
+      "meeting_transcript",
       "create_page",
       "update_page",
       "set_tag_color",
@@ -77,7 +79,9 @@
       "translation_check",
       "translation_analyse",
       "translation_concordance",
-      "translation_worker"
+      "translation_worker",
+      "meeting_list",
+      "meeting_transcript"
     ],
     "approval_gated": [],
     "transports": [

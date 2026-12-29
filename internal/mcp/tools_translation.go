@@ -23,7 +23,7 @@ func (s *Server) registerTranslation() {
 		Props:       map[string]any{"job_id": job, "language": lang, "segment_id": str("Segment id")},
 		Required:    []string{"job_id", "language", "segment_id"}, Run: s.translationMatches})
 	s.add(&Tool{Name: "translation_check", Title: "Check a translation",
-		Description: "Problems found in one target language: empty segments, lost placeholders, numbers that differ, missing or forbidden terms, end punctuation, double spaces and unusual length. Run it before asking for a review.",
+		Description: "Problems found in one target language: empty segments, lost placeholders, numbers that differ, missing or forbidden terms, end punctuation, double spaces, unusual length, the same source translated in different ways (inconsistent) and different sources with the same translation (same-target). accepted holds the reason a person gave for keeping a finding as it is; only a person can accept one. When the job is strict, segments with open findings cannot be approved. Run it before asking for a review.",
 		Props:       map[string]any{"job_id": job, "language": lang},
 		Required:    []string{"job_id", "language"}, Run: s.translationCheck})
 	s.add(&Tool{Name: "translation_analyse", Title: "Count the words of a translation",
