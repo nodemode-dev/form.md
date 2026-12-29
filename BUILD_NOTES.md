@@ -2,6 +2,18 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.76.0 · agents in meetings, translation quality (2026-12-29)
+
+| Part | Where |
+| --- | --- |
+| Meeting tools | `internal/mcp/tools_meeting.go`, `internal/meeting/list.go`; internal/HASHOUT_LOG.md #quality |
+| Checks, acceptance, gate, history | `internal/translation/quality.go`, `internal/translation/tm/across.go` |
+| Window | `web/src/extensions/translation/quality.ts`, `editor.ts`; web/HASHOUT_LOG.md #quality |
+
+- Migration: `0041_translation_quality.sql` adds `translation_jobs.strict`, `translation_accepted`, `translation_history` and the trigger that fills it.
+- Agents: 51 tools, 25 of them read-only. Agents cannot accept a problem and cannot change what agents may read.
+- Strings: `44-translation-quality.json` in every language folder (15 keys).
+
 ## v0.75.0 · names from the call (2026-12-29)
 
 | Part | Where |

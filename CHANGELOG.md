@@ -2,6 +2,23 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.76.0
+
+Your own agents can follow a meeting you open to them, and a translation can be held to its checks.
+
+### New
+
+- Agents have `meeting_list` and `meeting_transcript`. With The transcript, while people speak, an agent can follow a running meeting and write notes in the page. Each read is in Who saw this.
+- Check also reports the same source translated in different ways, and one translation used for different sources.
+- A problem can be accepted with a reason, and taken back. When the text changes, the problem is reported again. Only people can accept one.
+- Approve only without open problems, in a job's menu, stops approval while a segment has an open problem, for people and agents.
+- Earlier versions lists what a segment's translation was before, with who wrote it and when, and puts one back.
+- Export the list of problems, in Files, saves them as CSV with their reasons.
+
+### Fixed
+
+- A problem names the number, placeholder or term it is about. Before, the message was always the general one.
+
 ## 0.75.0
 
 Zoom, Google Meet and Teams tell form.md who spoke.
