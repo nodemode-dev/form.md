@@ -6,9 +6,10 @@ import (
 	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/nodemode-ai/form.md/internal/nowindow"
 )
 
 const helperEnv = "FORMMD_SOUND_HELPER"
@@ -22,7 +23,7 @@ func open(ctx context.Context, kind string, to *sink, ready func()) error {
 	if path == "" || kind != Call {
 		return errors.New("there is no helper")
 	}
-	cmd := exec.CommandContext(ctx, path, "--system-sound")
+	cmd := nowindow.CommandContext(ctx, path, "--system-sound")
 	cmd.WaitDelay = 3 * time.Second
 	in, err := cmd.StdinPipe()
 	if err != nil {
