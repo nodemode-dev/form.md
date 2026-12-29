@@ -26,6 +26,14 @@ func (s *Server) registerTranslation() {
 		Description: "Problems found in one target language: empty segments, lost placeholders, numbers that differ, missing or forbidden terms, end punctuation, double spaces and unusual length. Run it before asking for a review.",
 		Props:       map[string]any{"job_id": job, "language": lang},
 		Required:    []string{"job_id", "language"}, Run: s.translationCheck})
+	s.add(&Tool{Name: "translation_analyse", Title: "Count the words of a translation",
+		Description: "How much work one target language is: segments, words and characters by how well the memory covers them. The bands are repeat (the same source came earlier in the job), context and 100 (translated before), 95, 85 and 75 (the lowest score of a near match, in the memory or earlier in the job) and new. Totals are for the job and for each page.",
+		Props:       map[string]any{"job_id": job, "language": lang, "left": boolp("Count only the segments that are not translated yet; default false")},
+		Required:    []string{"job_id", "language"}, Run: s.translationAnalyse})
+	s.add(&Tool{Name: "translation_concordance", Title: "Find words in the translation memory",
+		Description: "Earlier translations whose source holds these words next to each other, newest first, to see how a phrase was translated before. Whole words, in any case. translation_matches compares whole segments; this looks inside them.",
+		Props:       map[string]any{"workspace_id": str("Workspace whose memory to look in"), "text": str("The words to look for, in the source language"), "source": str("Source language, such as en"), "target": str("Target language, such as de"), "limit": intp("Up to 100, default 20")},
+		Required:    []string{"workspace_id", "text", "source", "target"}, Run: s.translationConcordance})
 	s.add(&Tool{Name: "translation_worker", Title: "Machine translation status",
 		Description: "Whether machine translation is installed on this server, which models it has and what is missing. Everything else about translation works without it.",
 		Props:       map[string]any{}, Run: s.translationWorker})
@@ -34,7 +42,7 @@ func (s *Server) registerTranslation() {
 		Props:       map[string]any{"page_ids": strs("Pages to translate, up to 100, all in one workspace"), "source": str("Language the pages are in, such as en"), "targets": strs("Languages to translate into"), "title": str("Name of the job; the first page's title when omitted"), "note": str("Instructions for whoever translates")},
 		Required:    []string{"page_ids", "source", "targets"}, Run: s.translationCreate})
 	s.add(&Tool{Name: "translation_write", Title: "Write translations", Write: true, Idempotent: true,
-		Description: "Write the translation, state or note of up to 200 segments of one target language. The target page changes with it, live in open editors. Keep every placeholder of the source. State is translated unless given; use draft when unsure. Reviewed and approved are for the reviewer: set them only when the person asked for it, because approved translations go into the shared memory.",
+		Description: "Write the translation, state or note of up to 200 segments of one target language. The target page changes with it, live in open editors. Keep every placeholder of the source. State is translated unless given; use draft when unsure. Reviewed and approved are for the reviewer: set them only when the person asked for it, because approved translations go into the shared memory. A translated segment also fills the job's other segments with the same source, unless the job's repeats is off; repeated says how many.",
 		Props: map[string]any{"job_id": job, "language": lang, "segments": map[string]any{"type": "array", "items": obj(map[string]any{"id": str("Segment id"), "target": str("The translation"),
 			"state": enum("State to set", "new", "draft", "translated", "reviewed", "approved"), "note": str("A note for people working on it")}, "id")}},
 		Required: []string{"job_id", "language", "segments"}, Run: s.translationWrite})
@@ -146,6 +154,39 @@ func (s *Server) translationCheck(ctx context.Context, x *exec, raw json.RawMess
 	return map[string]any{"findings": list}, fmt.Sprintf("%d findings", len(list)), nil
 }
 
+func (s *Server) translationAnalyse(ctx context.Context, x *exec, raw json.RawMessage) (any, string, error) {
+	var in struct {
+		translationArgs
+		Left bool `json:"left"`
+	}
+	if err := decode(raw, &in); err != nil {
+		return nil, "", err
+	}
+	out, err := s.Translation.Analyse(ctx, x.p, in.JobID, in.Language, in.Left)
+	if err != nil {
+		return nil, "", err
+	}
+	return map[string]any{"analysis": out}, fmt.Sprintf("%d words in %d segments, %d of them new", out.Total.Words, out.Total.Segments, out.Bands["new"].Words), nil
+}
+
+func (s *Server) translationConcordance(ctx context.Context, x *exec, raw json.RawMessage) (any, string, error) {
+	var in struct {
+		WorkspaceID string `json:"workspace_id"`
+		Text        string `json:"text"`
+		Source      string `json:"source"`
+		Target      string `json:"target"`
+		Limit       int    `json:"limit"`
+	}
+	if err := decode(raw, &in); err != nil {
+		return nil, "", err
+	}
+	list, err := s.Translation.Phrase(ctx, x.p, in.WorkspaceID, in.Text, in.Source, in.Target, in.Limit)
+	if err != nil {
+		return nil, "", err
+	}
+	return map[string]any{"matches": list}, fmt.Sprintf("%d earlier translations hold these words", len(list)), nil
+}
+
 func (s *Server) translationWorker(ctx context.Context, x *exec, _ json.RawMessage) (any, string, error) {
 	st := s.Translation.WorkerStatus(ctx, x.p)
 	text := "Machine translation is ready"
@@ -206,21 +247,25 @@ func (s *Server) translationWrite(ctx context.Context, x *exec, raw json.RawMess
 	if _, err := x.openRun(ctx); err != nil {
 		return nil, "", err
 	}
-	res, err := s.Translation.Edit(ctx, x.p, in.JobID, in.Language, edits, x.agent)
+	res, err := s.Translation.Write(ctx, x.p, in.JobID, in.Language, edits, x.agent)
 	if err != nil {
 		return nil, "", err
 	}
-	for _, g := range res.Prior {
+	prior := append(res.Prior, res.FilledPrior...)
+	for _, g := range prior {
 		g.Tags = nil
 	}
 	wrote := map[string]int64{}
-	for _, g := range res.Segments {
+	for _, g := range append(res.Segments, res.Filled...) {
 		wrote[g.ID] = g.UpdatedAt
 	}
-	if err := x.record(ctx, translation.UndoKind, res.Segments[0].Page, fmt.Sprintf("wrote %d segments", len(res.Segments)), translation.UndoData{Job: in.JobID, Lang: in.Language, Prior: res.Prior, Wrote: wrote}); err != nil {
+	if err := x.record(ctx, translation.UndoKind, res.Segments[0].Page, fmt.Sprintf("wrote %d segments", len(res.Segments)), translation.UndoData{Job: in.JobID, Lang: in.Language, Prior: prior, Wrote: wrote}); err != nil {
 		return nil, "", err
 	}
 	text := fmt.Sprintf("Wrote %d segments", len(res.Segments))
+	if n := len(res.Filled); n > 0 {
+		text += fmt.Sprintf(" and filled %d repeated ones", n)
+	}
 	switch res.Page {
 	case translation.PageBusy:
 		text += "; a person is typing in one of the blocks, so the page shows it after the next change there"
@@ -229,7 +274,7 @@ func (s *Server) translationWrite(ctx context.Context, x *exec, raw json.RawMess
 	case translation.PageMissing:
 		text += "; a block of the target page is gone, so the page does not show it"
 	}
-	return map[string]any{"written": len(res.Segments), "page": res.Page}, text, nil
+	return map[string]any{"written": len(res.Segments), "repeated": len(res.Filled), "page": res.Page}, text, nil
 }
 
 func (s *Server) translationPretranslate(ctx context.Context, x *exec, raw json.RawMessage) (any, string, error) {

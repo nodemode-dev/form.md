@@ -25,6 +25,8 @@ const translateHelp = `form-md cli translate: translation jobs on the form.md se
   set JOB LANG SEGMENT target=... [state=draft]    write one segment
   pretranslate JOB LANG [memory=true] [machine=true]
   check JOB LANG                                   empty segments, lost placeholders, numbers, terms
+  analyse JOB LANG [left=1]                        words by how well the memory covers them
+  phrase text=... src=en tgt=de workspace_id=ID    words inside earlier translations
   state JOB LANG translating|review|approved       move a language on
   export JOB LANG FILE                             write an XLIFF file
   import JOB LANG FILE                             read an XLIFF file back
@@ -122,7 +124,7 @@ func cliTranslate(args []string) (any, error) {
 	if len(args) == 0 {
 		return nil, errUsage
 	}
-	need := map[string]int{"jobs": 0, "job": 1, "create": 0, "new": 1, "segments": 2, "set": 3, "pretranslate": 2, "check": 2, "state": 3, "export": 3, "import": 3, "worker": 0}
+	need := map[string]int{"jobs": 0, "job": 1, "create": 0, "new": 1, "segments": 2, "set": 3, "pretranslate": 2, "check": 2, "analyse": 2, "phrase": 0, "state": 3, "export": 3, "import": 3, "worker": 0}
 	n, known := need[args[0]]
 	if !known || len(args) < n+1 {
 		return nil, errUsage
@@ -177,6 +179,10 @@ func cliTranslate(args []string) (any, error) {
 		return cliCall("POST", target+"/pretranslate", body)
 	case "check":
 		return cliCall("POST", target+"/check", map[string]any{})
+	case "analyse":
+		return cliCall("GET", target+"/analysis"+query(opts), nil)
+	case "phrase":
+		return cliCall("GET", "/api/translation/memory/phrase"+query(opts), nil)
 	case "state":
 		return cliCall("PATCH", target, map[string]any{"state": at[2], "note": opts["note"]})
 	case "export":

@@ -28,6 +28,8 @@
       "translation_segments",
       "translation_matches",
       "translation_check",
+      "translation_analyse",
+      "translation_concordance",
       "translation_worker",
       "translation_create",
       "translation_write",
@@ -73,6 +75,8 @@
       "translation_segments",
       "translation_matches",
       "translation_check",
+      "translation_analyse",
+      "translation_concordance",
       "translation_worker"
     ],
     "approval_gated": [],
