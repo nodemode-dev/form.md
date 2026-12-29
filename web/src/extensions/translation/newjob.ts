@@ -149,6 +149,7 @@ export async function openNewJob(engine: Engine, pageId = "", projectId = "", ma
       const project = select<string>([["", t("No project")], ...projects.map((x) => [x.id, x.name] as [string, string])], projectId);
       const follow = () => {
         const p = projects.find((x) => x.id === project.value);
+        for (const s of [who, reviewer]) if (s.options[0]) s.options[0].text = p?.teams.length ? t("As in the project") : t("Nobody");
         if (!p) return;
         if (p.src) src.value = p.src;
         if (p.teams.length) {
