@@ -39,6 +39,16 @@ A write that filled others answers with `filled` (what they are now) and `prior`
 
 `memory/phrase` finds words in the source side of the memory, whole words in the order given, newest first.
 
+## Checks and approval
+
+`targets/{lang}/check` reports, per segment: an empty translation, one that equals its source, lost placeholders, numbers that differ, terms that are missing or forbidden, two spaces in a row, end punctuation, a length that differs a lot, `inconsistent` (the same source is also translated in another way in this job) and `same-target` (two different sources of twelve characters or more share one translation).
+
+A person can accept a finding with a reason: `POST targets/{lang}/segments/{sid}/accept` with `rule` and `reason`; an empty reason takes it back. The acceptance belongs to the source and the translation as they were, so it ends when either changes. An empty translation cannot be accepted, and agents cannot accept anything.
+
+With `strict` on for a job, a segment with an open finding cannot be approved by anyone, one by one, all at once or by an agent. The answer is `has_problems` with how many are left. Jobs start with it off.
+
+`targets/{lang}/segments/{sid}/history` lists up to thirty earlier versions of a translation with who wrote each and when. Drafts of one person in a row count as one.
+
 ## Who may do what
 
 Access is the access to the pages, checked on every request.

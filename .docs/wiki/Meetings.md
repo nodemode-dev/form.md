@@ -74,7 +74,9 @@ The summary is written into the block as ordinary text and can be edited like th
 
 Every meeting keeps a list of the agents and providers that were given something from it: who, what, how much and when. It is in the meeting's options.
 
-Agents may read nothing of a meeting until a person who can edit the page allows it: the transcript after the meeting, or while people speak. This holds for API tokens and for agents that work through form.md.
+Agents may read nothing of a meeting until a person who can edit the page allows it: the transcript after the meeting, or while people speak. This holds for API tokens and for agents that work through form.md. Agents cannot change this setting.
+
+An agent has two tools. `meeting_list` shows the meetings of the pages it may open and whether it may read each. `meeting_transcript` gives the lines with speaker and time, from any second on, so an agent can follow a running meeting. It writes notes with the ordinary page tools, and each run can be undone.
 
 ## Routes
 

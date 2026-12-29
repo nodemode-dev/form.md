@@ -8,7 +8,7 @@ The one-page map of how agents reach form.md: the MCP server and its tools, the 
 | --- | --- |
 | `internal/mcp/` | The MCP server: `server.go`, the tools in `tools*.go`, the downloadable skill in `skill.go` |
 | `cmd/form-md/bridge.go` | `form-md mcp`, the stdio bridge for clients that start a command |
-| `agents/manifest.json` | The generated manifest: 49 tools (eleven of them for [[Translation]]), 23 read-only, transports http and stdio, the skills |
+| `agents/manifest.json` | The generated manifest: 51 tools (eleven of them for [[Translation]], two for [[Meetings]]), 25 read-only, transports http and stdio, the skills |
 | `.claude/skills/formmd-app/`, `.claude/skills/contextual-compression/` | The skill packs (formmd-app with android, menus and providers sub-skills; contextual-compression with seven). form.md keeps no `.agents` mirror; the server also offers the skill as a download |
 | `examples/agents/` | Config files for Claude Code, Codex, Cursor and Antigravity |
 | `internal/agentlookup/`, `internal/claudecode/`, `internal/agentrun/` | Finding the seven agent programs, Claude Code and OpenCode tabs, the terminal engine |
