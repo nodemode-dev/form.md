@@ -2,6 +2,21 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.73.0 · repeated text, word counts, look-up (2026-12-28)
+
+| Part | Where |
+| --- | --- |
+| Repeated segments | `internal/translation/repeat.go`, `segments.go`, `jobs.go`; internal/HASHOUT_LOG.md #translation-reuse |
+| Word count and phrase search | `internal/translation/analysis.go`, `internal/translation/tm/phrase.go`, `web/src/extensions/translation/analysis.ts` |
+| Look up, and FormCite's PDFs | `internal/cite/files.go`, `web/src/extensions/translation/lookup.ts` |
+| Citation language | `web/src/extensions/blocks/cite-panel.ts`; web/HASHOUT_LOG.md #translation-reuse |
+
+- Migration: `0038_translation_reuse.sql` adds `translation_jobs.repeats` and `translation_segments.solo`. Jobs that exist stay on `off`.
+- Start bundle: 270.8 KB gzip of 272 KB with Go 1.26.9, the same as v0.72.0; the editor, the look-up and the word count load with the translations view.
+- Strings: `41-translation-reuse.json` in every language folder (26 keys).
+- Looking in PDFs needs a FormCite that lists `file-search` and `file-text` in `/status`; an older one is asked to be updated.
+- FormCite is found through `engine.json` in its data folder. A folder moved by a setting only FormCite sees, and Android, where each app's storage is private, need a change in both apps.
+
 ## v0.72.0 · translation and citations (2026-12-26)
 
 | Part | Where |

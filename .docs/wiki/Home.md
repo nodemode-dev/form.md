@@ -6,7 +6,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## At a glance
 
-**Current version:** v0.72.0 · every version is on [[Releases]]
+**Current version:** v0.73.0 · every version is on [[Releases]]
 
 | | |
 |---|---|
@@ -67,6 +67,7 @@ For the person using form.md: [[User-Manual]], then [[Manual-Workspace]] · [[Ma
 
 ## What's new
 
+- **v0.73.0** translates a repeated sentence once: confirming it fills in the others, with one Undo; counts what repeats, is in the memory or is new before the work starts; finds words inside earlier translations and in the PDFs of your FormCite library while you translate; and offers citations on a translated page in that page's language (see [[Translation]]).
 - **v0.72.0** translates pages in the workspace: jobs with a translator, a reviewer and a due date, a memory of approved translations, terms, checks, and XLIFF, TMX, TBX and CSV files (see [[Translation]]; machine translation needs a separate program that is not published yet); and cites sources from FormCite with a bibliography, readable by everyone who opens the page and kept in its exports.
 - **v0.71.2** is a fix release about who can open what and about keeping what you typed: sign-up by email domain confirms the address by mail (it needs mail and a Public address), a person removed from a workspace loses its groups' access, private rows are private, Make private says what is still open, published databases show only what their views show, and text, cells and titles survive a lost connection or a failed save.
 - **v0.71.1** is a small fix release: right-clicking the window no longer opens the browser's menu, and a meeting recording is no longer lost by a refresh or a closed window.

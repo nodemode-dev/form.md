@@ -2,6 +2,38 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.73.0
+
+A repeated sentence is translated once, earlier translations can be searched by any words in them, and FormCite's PDFs are at hand while you translate.
+
+### New
+
+- Confirming a segment fills in the same text further down, in every page of the job, and one Undo takes that back. The job's menu chooses the ones that follow, all of them, or none. A segment can be set to be translated separately. Reviewed, approved and locked segments, and text a person wrote, are never replaced.
+- Word count, in the job's menu, says how many segments, words and characters repeat, are in the memory, are similar or are new, for the whole job or only what is left, and saves as CSV with a count for each page.
+- Look up, in the translation editor (Alt+K for the selected words), finds words inside earlier translations, not only whole sentences that are alike.
+- Look up also finds the words in the PDFs of your FormCite library and shows the passage around them. FormCite can be connected from there.
+- Agents have two more translation tools, `translation_analyse` and `translation_concordance`, and `form-md cli translate` has `analyse` and `phrase`.
+
+### Changed
+
+- Jobs started from this version on fill in repeated segments that follow. Jobs you already have stay as they are until you turn it on in their menu.
+- After Confirm, the editor goes past the segments it is about to fill in.
+
+### Fixed
+
+- Citations on a translated page offer the page's own language when you edit them or use Update citations. Before, they kept the language of the source page.
+- The citation language now starts at the usual country of a language, for example German for Germany and French for France, and traditional Chinese no longer starts as simplified.
+- A double click on a citation opens one dialog, not two.
+- `FORMCITE_DATA_DIR` may start with `~`, as it may in FormCite.
+
+### Not there yet
+
+- When only FormCite is told to keep its data in another folder, form.md cannot find it. Set `FORMCITE_DATA_DIR` for form.md too.
+- On Android, form.md and FormCite cannot reach each other.
+- Machine translation still needs the separate formtranslate program, which is not published yet.
+
+Not tried for this version: Windows, macOS, Android and the packaged apps.
+
 ## 0.72.0
 
 Pages can be translated in the workspace, with a memory, terms and review, and cite sources from your FormCite library.
