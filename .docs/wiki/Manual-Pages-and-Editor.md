@@ -23,6 +23,18 @@ Every block has a handle on its left: drag it to move the block, click it for op
 - **Images:** **Annotate** draws marks on a picture; marks can be picked, moved, recoloured and deleted.
 - **Buttons:** **New button** or **Template button** inserts content or runs an action when pressed.
 
+## Meetings
+
+**Meeting notes** in the slash menu makes a block for your notes and the transcript of a meeting.
+
+- **Start:** choose **Microphone** for people in the room, or **Microphone and the sound of a call** and share the tab or window of the call with its sound. The first time, **Set up speech recognition on this computer** downloads what is needed. The words and who said them are worked out on the computer form.md runs on.
+- **While it runs:** write your notes in the block; the transcript grows below them. Speakers become exact after **Stop**.
+- **Speakers and words:** click a name to name the person, give a line to someone else or join two speakers. Click a line to correct it.
+- **Write a summary:** asks your AI provider, and names the time of the line each decision and task comes from. Points without one are marked. Click a time to go to the line.
+- **Meeting options:** **Who saw this** lists every agent and provider that got something from the meeting. **Agents may read** is on **Nothing** until you change it. **Listen again**, **Save the transcript**, **Keep the sound afterwards** and **Delete the transcript** are here too.
+
+See [[Meetings]] for what is stored and which programs are used.
+
 ## Citations and bibliographies
 
 Cite sources from your own FormCite library. FormCite answers only on the computer it runs on, so this works in the form.md app, or in a browser on the same computer as the form.md server.
