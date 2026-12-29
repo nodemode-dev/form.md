@@ -83,6 +83,7 @@ An instance admin installs it once under Settings, Translation, or from New tran
 
 A PDF has no paragraphs of its own, so form.md works them out from where the text stands: lines become paragraphs, two columns are read one after the other, and pictures and tables are kept where they can be found. The translated file is laid out anew, in one column. Look through it before you send it.
 
+- An old Word file keeps its text, styles, tables and pictures; footnotes, text boxes and drawings are left out, and New translation says how many. Save it as `.docx` in Word or LibreOffice first when you need them.
 - A PDF that is only scanned pictures has no text to translate and is refused. Run text recognition on it first.
 - A PDF in Arabic, Hebrew, Thai, Hindi or a similar script cannot be made, because letters in these scripts join and stack in ways the PDF writer does not do. Save a Word file instead.
 

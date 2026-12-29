@@ -23,6 +23,7 @@ Nothing has to be fetched from another app any more: machine translation, PDF fi
 
 ### Not there yet
 
+- Footnotes, text boxes and drawings of an old Word file (.doc) are left out; the pictures are kept.
 - A PDF that is only scanned pictures has to go through text recognition first.
 - A translated PDF is laid out anew, in one column.
 - A PDF in Arabic, Hebrew, Thai, Hindi or a similar script cannot be made; save a Word file instead.

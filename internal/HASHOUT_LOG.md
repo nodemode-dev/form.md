@@ -3448,12 +3448,16 @@ Two parts share the interpreter, so a second one is smaller. Removing a part lea
 `lock.json` is made outside the repo: resolve the pins per platform on PyPI, take address, size and hash of each wheel, and prefer the oldest manylinux tag. To change a version, change every platform and run an install on each one that can be reached.
 
 ### internal/helper/py/ · what is ours and what is not
-- refers-to: internal/helper/py/run.py; formmd_convert.py :: `main`, `add_fonts`, `check_letters`; formmd_columns.py :: `use`, `find_gutter`, `order_items`
+- refers-to: internal/helper/py/run.py; formmd_convert.py :: `main`, `add_fonts`, `check_letters`; formmd_columns.py :: `use`, `find_gutter`, `order_items`; formmd_doc.py :: `use`, `in_line`, `floating`
 - kind: licence-note
 - kind: warning-context
 - logged: v0.78.0 · 2026-12-29
 
 `app/` is 40 modules of FormTxt 0.43.0 and `formtranslate/` is formtranslate 0.1.0, byte for byte. Never edit them; a fix goes to their own repository and comes back as a copy. What form.md needs differently is put in from outside: `formmd_columns.use` replaces the PDF reader's column and paragraph functions, because the original joined the lines of two columns side by side and made each line a paragraph.
+
+`formmd_doc.use` adds the pictures of old Word files, which the reader counts and leaves out: those in the text line from the Data stream (`sprmCPicLocation`), floating ones from the drawing store by way of `PlcfSpaMom`. A picture is put into the text as one private character before the paragraphs are built and taken out again as a picture run, so the reader's own walk stays as it is. Floating pictures come to stand in the line they are anchored in. Drawings in Windows Metafile format are still left out and counted, since nothing here can draw them.
+
+`room_for_pictures`: ReportLab starts a paragraph one font size below its top, so a tall picture in the first line covered the text above. Paragraphs whose first line is taller than their type now start at that line's height. `hold_memory` ends a conversion that wants more than 4 GB, because damaged files can ask for any amount.
 
 `add_fonts` gives the PDF writer fonts for Chinese, Japanese and Korean and for tick boxes and other signs. `check_letters` refuses a PDF whose letters no font has, and those of scripts that need shaping, which ReportLab does not do. A wrong PDF is worse than a refusal that names Word as the way out.
 

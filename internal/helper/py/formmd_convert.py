@@ -9,6 +9,7 @@ logging.disable(logging.CRITICAL)
 
 EAST = {"ja": "noto-sans-jp", "ko": "noto-sans-kr", "zh": "noto-sans-sc", "zh-hant": "noto-sans-tc", "zh-tw": "noto-sans-tc", "zh-hk": "noto-sans-tc", "zh-mo": "noto-sans-tc"}
 SUBSET = {"noto-sans-jp": "japanese", "noto-sans-kr": "korean", "noto-sans-sc": "chinese-simplified", "noto-sans-tc": "chinese-traditional"}
+MOST = 4 << 30
 FACES = {"regular": 400, "bold": 700, "italic": 400, "boldItalic": 700}
 
 
@@ -71,6 +72,33 @@ def add_fonts(folder):
     writer.ParagraphStyle = references.ParagraphStyle = Style
 
 
+def room_for_pictures():
+    from reportlab.platypus import paragraph
+
+    draw = paragraph.Paragraph.drawPara
+
+    def drawn(self, debug=0):
+        lines = getattr(self.blPara, "lines", None) if getattr(self.blPara, "kind", 0) == 1 else None
+        tall = bool(lines) and getattr(lines[0], "ascent", 0) > lines[0].fontSize
+        before = paragraph.paraFontSizeHeightOffset
+        paragraph.paraFontSizeHeightOffset = 0 if tall else before
+        try:
+            return draw(self, debug)
+        finally:
+            paragraph.paraFontSizeHeightOffset = before
+
+    paragraph.Paragraph.drawPara = drawn
+
+
+def hold_memory():
+    try:
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_AS, (MOST, MOST))
+    except (ImportError, OSError, ValueError):
+        pass
+
+
 def load(source, name):
     from app.services import exchange, printing
 
@@ -85,7 +113,14 @@ def load(source, name):
         if not text_in(doc):
             raise Refused("This PDF holds only pictures of pages, with no text in it. Make the text searchable with a scanning program first.")
         return doc, media, notes
-    doc, media = exchange.read(name, data, notes)
+    if name.lower().endswith((".doc", ".dot")):
+        import formmd_doc
+
+        formmd_doc.use()
+    try:
+        doc, media = exchange.read(name, data, notes)
+    except OSError as err:
+        raise Refused(f"{name} is damaged and could not be read.") from err
     return doc, media, notes
 
 
@@ -120,6 +155,7 @@ def text_in(value):
 
 def main():
     source, name, target, form, lang = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), sys.argv[4], sys.argv[5]
+    hold_memory()
     from app.services import exchange, package, printing
     from app.services.exchange import Unsupported
     from app.services.model import InvalidDocument
@@ -133,6 +169,7 @@ def main():
         elif form == "pdf":
             add_fonts(east(lang) if lang else None)
             check_letters(doc)
+            room_for_pictures()
             data, info = printing.render_pdf(doc, media)
             notes += [str(x) for x in info.get("warnings") or []]
         else:
@@ -141,6 +178,8 @@ def main():
         out = {"ok": True, "notes": list(dict.fromkeys(notes))[:20]}
     except (Refused, Unsupported, InvalidDocument, ValueError) as err:
         out = {"ok": False, "error": str(err)[:500]}
+    except MemoryError:
+        out = {"ok": False, "error": f"{name} needs more memory than a file of this kind should. It may be damaged."}
     sys.stdout.write(json.dumps(out) + "\n")
 
 
