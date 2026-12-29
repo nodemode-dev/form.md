@@ -1044,6 +1044,9 @@ func (s *Service) Approve(ctx context.Context, p *policy.Principal, jobID, lang 
 			return n, httpx.Fail(http.StatusForbidden, "not_reviewer", "only the reviewer or a person who can edit the page can review and approve")
 		}
 	}
+	if err := s.gate(ctx, p, j, t, want, nil); err != nil {
+		return 0, err
+	}
 	for _, d := range t.docs {
 		k, err := s.approve(ctx, p, j, d, want)
 		if err != nil {
@@ -1192,34 +1195,6 @@ func (s *Service) Matches(ctx context.Context, p *policy.Principal, jobID, lang,
 		}
 	}
 	return nil, policy.ErrHidden
-}
-
-func (s *Service) Check(ctx context.Context, p *policy.Principal, jobID, lang string) ([]tm.Finding, error) {
-	j, t, err := s.target(ctx, p, jobID, lang)
-	if err != nil {
-		return nil, err
-	}
-	var segs []tm.Segment
-	for _, d := range t.docs {
-		list, err := s.rows(ctx, d)
-		if err != nil {
-			return nil, err
-		}
-		for _, g := range list {
-			if !g.fixed {
-				segs = append(segs, g.Segment)
-			}
-		}
-	}
-	terms, err := s.terms(ctx, p, j, t.Lang)
-	if err != nil {
-		return nil, err
-	}
-	out := tm.Check(segs, terms, j.Src, t.Lang)
-	if out == nil {
-		out = []tm.Finding{}
-	}
-	return out, nil
 }
 
 func (s *Service) terms(ctx context.Context, p *policy.Principal, j *Job, lang string) ([]tm.Term, error) {

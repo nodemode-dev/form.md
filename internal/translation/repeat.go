@@ -47,6 +47,9 @@ type place struct {
 }
 
 func (s *Service) Write(ctx context.Context, p *policy.Principal, jobID, lang string, edits []SegmentEdit, agent *doc.Agent) (*EditResult, error) {
+	if err := s.gateEdits(ctx, p, jobID, lang, edits); err != nil {
+		return nil, err
+	}
 	out, err := s.Edit(ctx, p, jobID, lang, edits, agent)
 	if err != nil {
 		return nil, err

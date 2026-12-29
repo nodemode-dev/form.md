@@ -78,6 +78,7 @@ type Job struct {
 	Note        string    `json:"note"`
 	ShareMemory bool      `json:"share_memory"`
 	Repeats     string    `json:"repeats"`
+	Strict      bool      `json:"strict"`
 	CreatedAt   int64     `json:"created_at"`
 	CreatedBy   string    `json:"created_by"`
 	UpdatedAt   int64     `json:"updated_at"`
@@ -115,12 +116,12 @@ func scanDoc(rows *sql.Rows) (*document, error) {
 	return &d, nil
 }
 
-const jobColumns = "j.id, j.workspace_id, j.title, j.source_kind, j.format, j.src, j.note, j.share_memory, j.repeats, j.created_at, j.created_by, j.updated_at"
+const jobColumns = "j.id, j.workspace_id, j.title, j.source_kind, j.format, j.src, j.note, j.share_memory, j.repeats, j.strict, j.created_at, j.created_by, j.updated_at"
 
 func scanJob(row interface{ Scan(...any) error }) (*Job, error) {
 	var j Job
 	var share int
-	err := row.Scan(&j.ID, &j.WorkspaceID, &j.Title, &j.SourceKind, &j.Format, &j.Src, &j.Note, &share, &j.Repeats, &j.CreatedAt, &j.CreatedBy, &j.UpdatedAt)
+	err := row.Scan(&j.ID, &j.WorkspaceID, &j.Title, &j.SourceKind, &j.Format, &j.Src, &j.Note, &share, &j.Repeats, &j.Strict, &j.CreatedAt, &j.CreatedBy, &j.UpdatedAt)
 	j.ShareMemory, j.named = share == 1, j.Title
 	return &j, err
 }
@@ -628,6 +629,7 @@ type JobInput struct {
 	Note        *string `json:"note"`
 	ShareMemory *bool   `json:"share_memory"`
 	Repeats     *string `json:"repeats"`
+	Strict      *bool   `json:"strict"`
 }
 
 func (s *Service) Update(ctx context.Context, p *policy.Principal, jobID string, in JobInput) (*Job, error) {
@@ -663,10 +665,18 @@ func (s *Service) Update(ctx context.Context, p *policy.Principal, jobID string,
 		}
 		changes = append(changes, audit.Change{Field: "repeats", Before: j.Repeats, After: repeats})
 	}
+	if in.Strict != nil && *in.Strict != j.Strict {
+		changes = append(changes, audit.Change{Field: "strict", Before: j.Strict, After: *in.Strict})
+	}
 	if len(changes) == 0 {
 		return j, nil
 	}
 	err = s.Store.Tx(ctx, func(tx *sql.Tx) error {
+		if in.Strict != nil {
+			if err := strictSet(ctx, tx, j.ID, *in.Strict); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, "UPDATE translation_jobs SET title = ?, note = ?, share_memory = ?, repeats = ?, updated_at = ? WHERE id = ?", title, note, store.Bool(share), repeats, store.NowMS(), j.ID); err != nil {
 			return err
 		}
@@ -785,6 +795,9 @@ func (s *Service) advance(ctx context.Context, p *policy.Principal, j *Job, t *T
 		}
 		if left > 0 {
 			return httpx.Fail(http.StatusConflict, "not_ready", fmt.Sprintf("%d segments are not translated yet", left)).With("left", left)
+		}
+		if err := s.gate(ctx, p, j, t, nil, nil); err != nil {
+			return err
 		}
 		for _, d := range t.docs {
 			if _, err := s.approve(ctx, p, j, d, nil); err != nil {

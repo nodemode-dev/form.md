@@ -241,6 +241,26 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 		}
 		return ok(w, map[string]any{"matches": list, "terms": got.Terms})
 	})
+	route("POST "+target+"/segments/{sid}/accept", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+		var in struct {
+			Rule   string `json:"rule"`
+			Reason string `json:"reason"`
+		}
+		if err := httpx.Decode(r, &in); err != nil {
+			return err
+		}
+		if err := s.Accept(r.Context(), p, r.PathValue("id"), r.PathValue("lang"), r.PathValue("sid"), in.Rule, in.Reason); err != nil {
+			return err
+		}
+		return done(w)
+	})
+	route("GET "+target+"/segments/{sid}/history", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+		list, err := s.History(r.Context(), p, r.PathValue("id"), r.PathValue("lang"), r.PathValue("sid"))
+		if err != nil {
+			return err
+		}
+		return ok(w, map[string]any{"history": list})
+	})
 	route("POST "+target+"/segments/{sid}/machine", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
 		list, err := s.Machine(r.Context(), p, r.PathValue("id"), r.PathValue("lang"), r.PathValue("sid"))
 		if err != nil {
