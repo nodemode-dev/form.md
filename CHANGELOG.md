@@ -2,6 +2,29 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.77.0
+
+A file goes in, and comes back translated with its layout, FormTxt documents first of all.
+
+### New
+
+- A translation can start from a FormTxt document, and from Word files and templates, OpenDocument, RTF, HTML, EPUB and text files.
+- Save the translated file, in Files, gives the same file back with only the words changed: styles, pictures, tables, headers, notes, charts, tracked changes and page setup stay.
+- Before you save, it says how many segments still have the source text and whether something could not be placed exactly.
+- Any translated page can be saved as a new FormTxt, Word, Word template, OpenDocument, RTF, HTML, Markdown, EPUB or text file, and one page as PDF.
+
+### Changed
+
+- A Word file now becomes a page of its paragraphs, with placeholders such as {1} for pictures and notes, so that the file can be given back as it was.
+
+### Not there yet
+
+- Save a PDF or an old .doc file as .ftxt in FormTxt first.
+- A new file has a plain layout. For a FormTxt document's layout in another format, export the translated .ftxt from FormTxt.
+- Headers and footers of RTF files are not translated, and a file translated into a right-to-left language keeps its left-to-right paragraphs.
+
+Not tried for this version: Windows, macOS, Android and the packaged apps, and files opened in Microsoft Word itself.
+
 ## 0.76.0
 
 Your own agents can follow a meeting you open to them, and a translation can be held to its checks.

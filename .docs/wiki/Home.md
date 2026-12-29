@@ -6,7 +6,7 @@ This wiki is for the people who install and run an instance and for the people w
 
 ## At a glance
 
-**Current version:** v0.76.0 · every version is on [[Releases]]
+**Current version:** v0.77.0 · every version is on [[Releases]]
 
 | | |
 |---|---|
@@ -67,6 +67,7 @@ For the person using form.md: [[User-Manual]], then [[Manual-Workspace]] · [[Ma
 
 ## What's new
 
+- **v0.77.0** translates files and gives them back with their layout: a FormTxt document first of all, and Word, OpenDocument, RTF, HTML, EPUB and text files; and makes a new file in any of those formats from a translated page (see [[Translation]]).
 - **v0.76.0** lets your own agents work in a meeting you allow them to read, and tightens translation: the same text translated in two ways is reported, a problem can be accepted with a reason, approval can wait until no problem is open, and every segment keeps its earlier versions (see [[Meetings]] and [[Translation]]).
 - **v0.75.0** takes names from the call: connect Zoom, Google Meet or Teams to bring in a finished meeting's transcript or to put its names on lines you recorded, or open a recording or a transcript file (see [[Meetings]]).
 - **v0.74.0** writes meetings down as they happen: a live transcript with who said what, worked out on the computer form.md runs on, for people in a room or in a call; a summary whose points name the line they come from; and a list of every agent and provider that got something from the meeting (see [[Meetings]]).

@@ -2,6 +2,20 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.77.0 · files in and out of a translation (2026-12-29)
+
+| Part | Where |
+| --- | --- |
+| Reading, writing back, new files | `internal/translation/carrier/`; internal/HASHOUT_LOG.md #translation-files |
+| Delivery | `internal/translation/deliver.go`, `files.go` |
+| Window | `web/src/extensions/translation/deliver.ts`; web/HASHOUT_LOG.md #translation-files |
+
+- Migration: `0042_translation_files.sql` (`translation_files`, with the original file). Word jobs made before this version have no file and offer new files only.
+- FormTxt's three demo documents were translated end to end: its own reader and checker accept the results, and nothing but words and the language changed.
+- `.doc` and PDF are read by FormTxt, not here. Its engine gives documents only to its own window, so there is no live link between the two apps for this.
+- A FormTxt document with 4000 paragraphs (9204 segments) started in 1.5 s and was delivered in 0.2 s on the build computer.
+- Strings: `45-translation-files.json` in every language folder (10 keys).
+
 ## v0.76.0 · agents in meetings, translation quality (2026-12-29)
 
 | Part | Where |

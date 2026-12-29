@@ -2,7 +2,7 @@
 
 What each version of form.md brought, newest first. One row per version; the wording is the project's own record of that release.
 
-- **Current version:** v0.76.0
+- **Current version:** v0.77.0
 - **Where releases come from:** Releases built by formcompiler and the update check and installer reading its form.md-updates release.
 - **Downloads:** the README's Download section, and [[Install]] for servers.
 - **How a release is cut:** [[Releasing]] (the version sites, the checks, formcompiler and `formai-build`), and `BRANCHING.md` at the repo root.
@@ -11,6 +11,7 @@ What each version of form.md brought, newest first. One row per version; the wor
 
 | Version | What it brought |
 |---|---|
+| v0.77.0 | Added: translation jobs from FormTxt, Word, Word template, OpenDocument, RTF, HTML, EPUB and text files, which give the same file back with only the words changed; Save the translated file, which first says what is not translated or could not be placed; a new FormTxt, Word, Word template, OpenDocument, RTF, HTML, Markdown, EPUB or text file from any translated page, and PDF from one page. Changed: a Word file becomes a page of its paragraphs, with placeholders for its pictures and notes, so that it can be given back as it was. |
 | v0.76.0 | Added: the agent tools `meeting_list` and `meeting_transcript`, which follow a running meeting where a person allows it; two checks across a translation, for the same source translated in different ways and for one translation used for different sources; accepting a problem with a reason, by people only; a job setting that approves nothing with an open problem; up to thirty earlier versions of each segment; the list of problems as CSV. Fixed: problems name the number, placeholder or term they are about. |
 | v0.75.0 | Added: a connection to Zoom, Google Meet and Microsoft Teams, set up once by an admin and then by each person for their own account, which brings in the transcript of a finished meeting or puts its names on the lines form.md recorded; recordings from a file, one for everybody or one for each person, as Zoom can save them; transcript files as VTT, SRT, Zoom's saved captions, Word and text. |
 | v0.74.0 | Added: meeting blocks with a live transcript and speakers, worked out on the computer form.md runs on by programs and models it downloads and checks, from the microphone or from the microphone and the sound of a call; naming, joining and correcting speakers and lines; a second, exact pass after Stop; a summary whose decisions and tasks name their line, with the ones that name none marked; Who saw this; a setting per meeting for what agents may read, off at first; the transcript as a VTT file. Changed: a recording is no longer sent to an AI provider once speech is set up on the computer. |
