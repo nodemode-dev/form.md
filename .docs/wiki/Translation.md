@@ -27,7 +27,17 @@ A segment is `new`, `draft`, `translated`, `reviewed` or `approved`. When the so
 
 Text goes from the segments to the target page, and what a person types straight into the target page goes back into the segments a few seconds later: a new or draft segment becomes a draft, an approved one is only translated again. A write to a segment that was changed on the page a moment before is refused with `segment_changed`. Some typed text has no place in a segment: formatting, a link or a citation the source does not have, a sentence that was deleted, or a locked segment. Then the page keeps it, a write to that block answers `"page": "kept"`, and the block does not follow the source until the same write is sent with `"replace": true` or the page is put right.
 
-A citation in the target page keeps the style and language it was last formatted in there, until the citation changes in the source. The bibliography is not formatted in the target language by itself: open the target page and use Update citations.
+A citation in the target page keeps the style and language it was last formatted in there, until the citation changes in the source. Citations and the bibliography are not formatted in the target language by themselves: open the target page and use Update citations, which starts at the page's own language.
+
+## Repeated text
+
+When a segment becomes translated, reviewed or approved, the segments of the same language in the job with exactly the same source text get its translation, with the origin `repeat` and the state `translated`. The job's `repeats` says which: `forward` (those that come after it, the default for a new job), `all` or `off` (a job made before v0.73.0). A segment is filled when it is empty, was filled this way before, or holds a memory or machine draft nobody confirmed. It is left alone when it is locked, reviewed, approved, written by a person, or `solo`, which means it is translated separately.
+
+A write that filled others answers with `filled` (what they are now) and `prior` (what they were). `POST targets/{lang}/restore` with `prior` and `wrote`, the `updated_at` of each filled segment, puts back the ones nobody has touched since.
+
+`targets/{lang}/analysis` sorts every segment into one band: `repeat` (the same text came earlier in the job), `context` and `100` (in the memory, with and without the same neighbours), `95`, `85` and `75` (the lower end of how alike the closest text in the memory or earlier in the job is), and `new`. Over 5000 different texts, the comparison inside the job is left out and `inside` is `false`.
+
+`memory/phrase` finds words in the source side of the memory, whole words in the order given, newest first.
 
 ## Who may do what
 
@@ -65,7 +75,9 @@ All are under `/api/translation`. `GET /api/openapi.json` lists every one.
 | `targets/{lang}/segments` | Segments with `from`, `count`, `state` and `q`; `PATCH` one by id, with `updated_at` to refuse a write over someone else's |
 | `targets/{lang}/pretranslate` | `POST` fills from the memory, then by machine, in the background; `DELETE` stops it |
 | `targets/{lang}/check`, `approve`, `refresh`, `xliff` | Checks, approval of several segments, following the source page now, and XLIFF out and in |
-| `/api/translation/memory/lookup`, `/api/translation/terms` | The shared memory and terms; each needs `workspace_id` |
+| `targets/{lang}/restore` | Takes back what a write filled in |
+| `targets/{lang}/analysis` | Segments, words and characters by band; `left=1` counts only what is not translated |
+| `/api/translation/memory/lookup`, `/api/translation/memory/phrase`, `/api/translation/terms` | The shared memory and terms; each needs `workspace_id` |
 | `tmx`, `tbx`, `terms.csv` under the same root | The memory as TMX and the terms as TBX, out and in, and terms in from CSV; each needs `workspace_id` |
 | `/api/translation/worker` | What machine translation has and what is missing |
 

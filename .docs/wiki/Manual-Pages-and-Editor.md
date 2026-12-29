@@ -29,8 +29,9 @@ Cite sources from your own FormCite library. FormCite answers only on the comput
 
 - **Insert:** **Citation** in the slash menu, or **Insert citation** in **Find a command**. The first time, press **Connect** and approve form.md in FormCite, under its connections. Search your library, choose one or more sources, add a page, chapter or other locator, and choose the **Citation style** and **Citation language**. The page has one style: inserting a citation formats the others again, so numbers stay in order.
 - **Bibliography:** **Bibliography** in the slash menu lists every source the page cites.
-- **Update citations:** in **Find a command**, or a click on the bibliography, formats the whole page again in the style and language you choose, with the details your library has now.
+- **Update citations:** in **Find a command**, or a click on the bibliography, formats the whole page again in the style and language you choose, with the details your library has now. On a translated page it starts at that page's language.
 - **Change one:** click a citation, or select it and press Enter.
+- **Your PDFs while translating:** **Look up** in the translation editor finds words in the PDFs of your FormCite library and shows the passage around them.
 
 The page keeps what each citation needs, so everyone who opens it sees the citations and the bibliography, and they are in the published page and in every export as plain formatted text. Abstracts, notes and keywords from your library are not copied to the page. Without FormCite, for example on a server that runs elsewhere, the dialog says why sources cannot be added; you can still change a locator, remove a source or write the citation's text by hand, and the next update formats it.
 
