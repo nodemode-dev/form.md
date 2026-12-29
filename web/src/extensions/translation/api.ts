@@ -54,6 +54,7 @@ export interface Job {
   note: string;
   share_memory: boolean;
   repeats: Repeats;
+  strict: boolean;
   created_at: number;
   created_by: string;
   updated_at: number;
@@ -132,7 +133,16 @@ export interface Finding {
   id: string;
   rule: string;
   message: string;
-  args?: unknown[];
+  values?: string[] | null;
+  accepted?: { reason: string; by: string; at: number };
+}
+
+export interface Earlier {
+  target: string;
+  state: SegState;
+  origin: Origin;
+  by: string;
+  at: number;
 }
 
 export interface Model {
@@ -227,7 +237,7 @@ function translationApi(engine: Engine) {
     create: (body: NewJob) => request<{ job: Job }>(fetch, "POST", `${ROOT}/jobs`, body, 120000).then((r) => r.job),
     createFrom: (ws: string, file: File, body: Omit<NewJob, "pages">) =>
       send<{ job: Job; warnings?: string[] }>(`${ROOT}/jobs/import${query({ workspace_id: ws, title: body.title, src: body.src, targets: body.targets.join(","), assignee: body.assignee, reviewer: body.reviewer, due_at: body.due_at, note: body.note })}`, file),
-    update: (id: string, body: { title?: string; note?: string; repeats?: Repeats }) => patch<{ job: Job }>(`${ROOT}/jobs/${enc(id)}`, body).then((r) => r.job),
+    update: (id: string, body: { title?: string; note?: string; repeats?: Repeats; strict?: boolean }) => patch<{ job: Job }>(`${ROOT}/jobs/${enc(id)}`, body).then((r) => r.job),
     remove: (id: string) => del(`${ROOT}/jobs/${enc(id)}`),
     addTarget: (id: string, lang: string) => request<{ job: Job }>(fetch, "POST", `${ROOT}/jobs/${enc(id)}/targets`, { lang }, 120000).then((r) => r.job),
     updateTarget: (id: string, lang: string, body: TargetChange) => patch<{ job: Job }>(target(id, lang), body).then((r) => r.job),
@@ -248,6 +258,8 @@ function translationApi(engine: Engine) {
     approve: (id: string, lang: string) => request<{ approved: number }>(fetch, "POST", `${target(id, lang)}/approve`, {}, 60000),
     stop: (id: string, lang: string) => del(`${target(id, lang)}/pretranslate`),
     check: (id: string, lang: string) => request<{ findings: Finding[] }>(fetch, "POST", `${target(id, lang)}/check`, {}, 60000).then((r) => r.findings),
+    accept: (id: string, lang: string, sid: string, rule: string, reason: string) => post(`${target(id, lang)}/segments/${enc(sid)}/accept`, { rule, reason }),
+    history: (id: string, lang: string, sid: string) => get<{ history: Earlier[] }>(`${target(id, lang)}/segments/${enc(sid)}/history`).then((r) => r.history),
     xliffUrl: (id: string, lang: string) => `${target(id, lang)}/xliff`,
     xliffIn: (id: string, lang: string, file: File) => send<{ result: ImportResult }>(`${target(id, lang)}/xliff`, file).then((r) => r.result),
     memory: (ws: string) => get<{ count: number }>(`${ROOT}/memory${query({ workspace_id: ws })}`),

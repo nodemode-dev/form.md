@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Eerdere versies",
+  "Approve only without open problems": "Alleen goedkeuren zonder open problemen",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Niet goedgekeurd: {count} segment heeft een open probleem. Los het op of accepteer het met een reden.|Niet goedgekeurd: {count} segmenten hebben open problemen. Los ze op of accepteer elk met een reden.",
+  "Export the list of problems": "Lijst met problemen exporteren",
+  "The same source text is also translated as: {text}": "Dezelfde brontekst is ook vertaald als: {text}",
+  "This translation is also used for a different source text: {text}": "Deze vertaling wordt ook gebruikt voor een andere brontekst: {text}",
+  "Take back": "Terugnemen",
+  "Accept this problem": "Dit probleem accepteren",
+  "Reason": "Reden",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "De reden hoort bij deze tekst. Als de tekst verandert, wordt het probleem opnieuw gemeld.",
+  "There are no earlier versions of this translation.": "Er zijn geen eerdere versies van deze vertaling.",
+  "Use this text": "Deze tekst gebruiken",
+  "Source": "Bron",
+  "Problem": "Probleem",
+  "Accepted by": "Geaccepteerd door"
+}

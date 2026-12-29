@@ -63,7 +63,7 @@ export function share(p: Progress): number {
 }
 
 export function findingText(f: Finding): string {
-  const args = (f.args ?? []).map(String);
+  const args = f.values ?? [];
   const a = args[0] ?? "";
   const all = args.map((x) => x.replace(/^\+/, "")).join(", ");
   switch (f.rule) {
@@ -85,6 +85,10 @@ export function findingText(f: Finding): string {
       return t("The end punctuation differs from the source.");
     case "length":
       return t("The length differs a lot from the source.");
+    case "inconsistent":
+      return t("The same source text is also translated as: {text}", { text: args.join(" · ") });
+    case "same-target":
+      return t("This translation is also used for a different source text: {text}", { text: args.join(" · ") });
   }
   return f.message;
 }

@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Tidigare versioner",
+  "Approve only without open problems": "Godkänn bara utan öppna problem",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Inte godkänt: {count} segment har ett öppet problem. Åtgärda det eller godta det med ett skäl.|Inte godkänt: {count} segment har öppna problem. Åtgärda dem eller godta vart och ett med ett skäl.",
+  "Export the list of problems": "Exportera listan över problem",
+  "The same source text is also translated as: {text}": "Samma källtext är också översatt som: {text}",
+  "This translation is also used for a different source text: {text}": "Den här översättningen används också för en annan källtext: {text}",
+  "Take back": "Ta tillbaka",
+  "Accept this problem": "Godta det här problemet",
+  "Reason": "Skäl",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Skälet hör till den här texten. Om texten ändras rapporteras problemet igen.",
+  "There are no earlier versions of this translation.": "Det finns inga tidigare versioner av översättningen.",
+  "Use this text": "Använd den här texten",
+  "Source": "Källa",
+  "Problem": "Problem",
+  "Accepted by": "Godtaget av"
+}

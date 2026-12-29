@@ -830,6 +830,46 @@ button.tr-tag {
   color: var(--warning);
 }
 
+.tr-problems li[data-accepted]::marker {
+  color: var(--text-faint);
+}
+
+.tr-problems li[data-accepted] > span:first-child {
+  color: var(--text-muted);
+}
+
+.tr-problems__why {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.tr-problems__why[hidden] {
+  display: none;
+}
+
+.tr-problems .btn {
+  display: flex;
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+}
+
+.tr-past {
+  align-content: start;
+  min-block-size: 9em;
+  max-block-size: 50vh;
+  overflow: auto;
+}
+
+.tr-past:empty {
+  display: grid;
+}
+
+.tr-past__src {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
 .tr-chip {
   min-block-size: var(--control);
   padding: 0 var(--space-2);

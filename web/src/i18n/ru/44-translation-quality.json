@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Прежние версии",
+  "Approve only without open problems": "Утверждать только без открытых проблем",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Не утверждено: в {count} сегменте есть открытая проблема. Исправьте её или примите с указанием причины.|Не утверждено. Сегменты с открытыми проблемами: {count}. Исправьте их или примите каждую с указанием причины.",
+  "Export the list of problems": "Экспортировать список проблем",
+  "The same source text is also translated as: {text}": "Этот же исходный текст переведён и так: {text}",
+  "This translation is also used for a different source text: {text}": "Этот перевод используется и для другого исходного текста: {text}",
+  "Take back": "Отменить",
+  "Accept this problem": "Принять эту проблему",
+  "Reason": "Причина",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Причина относится к этому тексту. Если текст изменится, о проблеме будет сообщено снова.",
+  "There are no earlier versions of this translation.": "У этого перевода нет прежних версий.",
+  "Use this text": "Использовать этот текст",
+  "Source": "Источник",
+  "Problem": "Проблема",
+  "Accepted by": "Кто принял"
+}

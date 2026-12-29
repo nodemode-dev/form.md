@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Dřívější verze",
+  "Approve only without open problems": "Schvalovat jen bez otevřených problémů",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Neschváleno: {count} segment má otevřený problém. Opravte ho, nebo ho přijměte s důvodem.|Neschváleno. Segmenty s otevřenými problémy: {count}. Opravte je, nebo každý přijměte s důvodem.",
+  "Export the list of problems": "Exportovat seznam problémů",
+  "The same source text is also translated as: {text}": "Stejný zdrojový text je přeložen také takto: {text}",
+  "This translation is also used for a different source text: {text}": "Tento překlad je použit i pro jiný zdrojový text: {text}",
+  "Take back": "Vzít zpět",
+  "Accept this problem": "Přijmout tento problém",
+  "Reason": "Důvod",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Důvod patří k tomuto textu. Když se text změní, problém se ohlásí znovu.",
+  "There are no earlier versions of this translation.": "Tento překlad nemá žádné dřívější verze.",
+  "Use this text": "Použít tento text",
+  "Source": "Zdroj",
+  "Problem": "Problém",
+  "Accepted by": "Přijal(a)"
+}

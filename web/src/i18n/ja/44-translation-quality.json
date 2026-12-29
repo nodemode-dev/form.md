@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "以前の版",
+  "Approve only without open problems": "未解決の問題がないときだけ承認",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "承認できません。{count} 件の分節に未解決の問題があります。直すか、理由を付けて許容してください。|承認できません。{count} 件の分節に未解決の問題があります。直すか、それぞれ理由を付けて許容してください。",
+  "Export the list of problems": "問題の一覧を書き出す",
+  "The same source text is also translated as: {text}": "同じ原文が次のようにも訳されています: {text}",
+  "This translation is also used for a different source text: {text}": "この訳は別の原文にも使われています: {text}",
+  "Take back": "取り消す",
+  "Accept this problem": "この問題を許容する",
+  "Reason": "理由",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "理由はこの文に付きます。文が変わると、問題が再び表示されます。",
+  "There are no earlier versions of this translation.": "この訳に以前の版はありません。",
+  "Use this text": "この文を使う",
+  "Source": "原文",
+  "Problem": "問題",
+  "Accepted by": "許容した人"
+}

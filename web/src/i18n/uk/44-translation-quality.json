@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Попередні версії",
+  "Approve only without open problems": "Затверджувати лише без відкритих проблем",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Не затверджено: у {count} сегменті є відкрита проблема. Виправте її або прийміть із зазначенням причини.|Не затверджено. Сегменти з відкритими проблемами: {count}. Виправте їх або прийміть кожну із зазначенням причини.",
+  "Export the list of problems": "Експортувати список проблем",
+  "The same source text is also translated as: {text}": "Цей самий вихідний текст перекладено також так: {text}",
+  "This translation is also used for a different source text: {text}": "Цей переклад використано й для іншого вихідного тексту: {text}",
+  "Take back": "Скасувати",
+  "Accept this problem": "Прийняти цю проблему",
+  "Reason": "Причина",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Причина стосується цього тексту. Якщо текст зміниться, про проблему буде повідомлено знову.",
+  "There are no earlier versions of this translation.": "Цей переклад не має попередніх версій.",
+  "Use this text": "Використати цей текст",
+  "Source": "Джерело",
+  "Problem": "Проблема",
+  "Accepted by": "Хто прийняв"
+}

@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "이전 버전",
+  "Approve only without open problems": "열린 문제가 없을 때만 승인",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "승인되지 않음: 세그먼트 {count}개에 열린 문제가 있습니다. 고치거나 이유를 적고 수락하세요.|승인되지 않음: 세그먼트 {count}개에 열린 문제가 있습니다. 고치거나 각각 이유를 적고 수락하세요.",
+  "Export the list of problems": "문제 목록 내보내기",
+  "The same source text is also translated as: {text}": "같은 원문이 다음과 같이도 번역되어 있습니다: {text}",
+  "This translation is also used for a different source text: {text}": "이 번역은 다른 원문에도 쓰였습니다: {text}",
+  "Take back": "되돌리기",
+  "Accept this problem": "이 문제 수락",
+  "Reason": "이유",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "이유는 이 텍스트에 남습니다. 텍스트가 바뀌면 문제가 다시 보고됩니다.",
+  "There are no earlier versions of this translation.": "이 번역의 이전 버전이 없습니다.",
+  "Use this text": "이 텍스트 사용",
+  "Source": "원문",
+  "Problem": "문제",
+  "Accepted by": "수락한 사람"
+}

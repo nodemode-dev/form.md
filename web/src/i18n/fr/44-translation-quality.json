@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Versions précédentes",
+  "Approve only without open problems": "Approuver seulement sans problème en suspens",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Non approuvé : {count} segment a un problème en suspens. Corrigez-le ou acceptez-le avec un motif.|Non approuvé : {count} segments ont des problèmes en suspens. Corrigez-les ou acceptez chacun avec un motif.",
+  "Export the list of problems": "Exporter la liste des problèmes",
+  "The same source text is also translated as: {text}": "Le même texte source est aussi traduit par : {text}",
+  "This translation is also used for a different source text: {text}": "Cette traduction sert aussi pour un autre texte source : {text}",
+  "Take back": "Annuler l’acceptation",
+  "Accept this problem": "Accepter ce problème",
+  "Reason": "Motif",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Le motif reste lié à ce texte. Si le texte change, le problème est signalé de nouveau.",
+  "There are no earlier versions of this translation.": "Cette traduction n’a pas de version précédente.",
+  "Use this text": "Utiliser ce texte",
+  "Source": "Source",
+  "Problem": "Problème",
+  "Accepted by": "Accepté par"
+}

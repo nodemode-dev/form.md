@@ -13,9 +13,10 @@ import { toast } from "../../ui/toast";
 import { openAnalysis } from "./analysis";
 import { apiOf, type Finding, gone, type Job, placeTerms, type Repeats, SEG_STATES, type Segment, type SegmentChange, type SegState, type Suggestion, type Target, type TermHit, type WorkerStatus } from "./api";
 import { diffNodes } from "./diff";
-import { direction, findingText, langName, meter, originLabel, paintMeter, percent, segLabel, share, targetLabel } from "./labels";
+import { direction, langName, meter, originLabel, paintMeter, percent, segLabel, share, targetLabel } from "./labels";
 import { mountLookup } from "./lookup";
 import { createRow, markMissing, missingTags, paintRow, type RowEl } from "./row";
+import { needsProblemsFixed, openAccept, openHistory, openOnly, problemRow, saveProblems } from "./quality";
 import { importedMessage, saveFile, stateEntries, targetEntries } from "./shared";
 import { openTermDialog } from "./terms";
 import { VList } from "./vlist";
@@ -173,7 +174,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
           el.dir = direction(code);
         }
       }
-      paintRow(row, { segment: s, number: i + 1, place: list.position(i), size: list.items().length, active: i === active, problems: findings.get(s.id)?.length ?? 0, failed: failed.has(s.id), terms: hints.get(s.id)?.terms ?? [] });
+      paintRow(row, { segment: s, number: i + 1, place: list.position(i), size: list.items().length, active: i === active, problems: openOnly(findings.get(s.id) ?? []).length, failed: failed.has(s.id), terms: hints.get(s.id)?.terms ?? [] });
     },
   });
   scroller.append(list.el, empty);
@@ -220,7 +221,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
       const p = loading && target ? { ...target.progress, repeated: 0 } : progress();
       paintMeter(bar, p);
       setText(done, `${share(p)}%`);
-      const n: Record<Filter, number> = { all: p.total, open: p.new + p.draft, changed: p.changed, repeated: p.repeated, problems: findings.size, new: p.new, draft: p.draft, translated: p.translated, reviewed: p.reviewed, approved: p.approved };
+      const n: Record<Filter, number> = { all: p.total, open: p.new + p.draft, changed: p.changed, repeated: p.repeated, problems: troubled(), new: p.new, draft: p.draft, translated: p.translated, reviewed: p.reviewed, approved: p.approved };
       for (const [id, x] of filterBtns) {
         setText(x.count, String(n[id]));
         x.el.hidden = id !== filter && ((id === "changed" && !p.changed) || (id === "repeated" && !p.repeated) || (id === "problems" && !findings.size && !checked));
@@ -303,6 +304,12 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     if (s && row) markMissing(row.parts.source, s.source, area.value, !!area.value && editable(s));
   };
 
+  const problemRows = new WeakMap<Element, (f: Finding, ok: boolean) => void>();
+  const settleProblem = async (f: Finding, reason: string): Promise<void> => {
+    await api.accept(jobId, lang, f.id, f.rule, reason);
+    await recheck();
+  };
+
   const paintSide = () => {
     const s = at();
     const help = s ? hints.get(s.id) : undefined;
@@ -322,7 +329,11 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     }
     const mine = s ? (findings.get(s.id) ?? []) : [];
     problemSec.hidden = mine.length === 0;
-    reconcile(problemList, mine, (f) => `${f.rule}:${JSON.stringify(f.args ?? f.message)}`, () => h("li"), (el, f) => setText(el, findingText(f)));
+    reconcile(problemList, mine, (f) => `${f.rule}:${JSON.stringify(f.values ?? f.message)}`, () => {
+      const row = problemRow((f) => openAccept(f, (reason) => settleProblem(f, reason)), (f) => void settleProblem(f, "").catch(engine.reportError));
+      problemRows.set(row.el, row.paint);
+      return row.el;
+    }, (el, f) => problemRows.get(el)?.(f, canEdit() && s?.target === area.value));
 
     const all = hintsOf(s).map((m, i) => ({ ...m, n: i + 1 }));
     reconcile(
@@ -472,6 +483,13 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
         if (conflict) forced.add(id);
         flush(id);
       };
+      if (needsProblemsFixed(e)) {
+        waiting.delete(id);
+        failed.delete(id);
+        refused(e);
+        void refresh();
+        return;
+      }
       toast({
         id: "tr-save",
         tone: "danger",
@@ -810,28 +828,43 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     scroller.scrollTop = 0;
   };
 
+  const troubled = () => [...findings.values()].filter((l) => openOnly(l).length > 0).length;
+  const recheck = async (): Promise<boolean> => {
+    const mine = run.signal;
+    const found = await api.check(jobId, lang);
+    if (mine.aborted) return false;
+    checked = true;
+    findings = new Map();
+    for (const f of found) {
+      const l = findings.get(f.id);
+      if (l) l.push(f);
+      else findings.set(f.id, [f]);
+    }
+    list.patchAll();
+    paintMissing();
+    paintSide();
+    paintCounts();
+    return true;
+  };
+  const refused = (e: unknown) => {
+    const left = needsProblemsFixed(e);
+    if (!left) {
+      engine.reportError(e);
+      return;
+    }
+    void recheck().then((ok) => ok && setFilter("problems"), () => undefined);
+    toast({ id: "tr-state", tone: "warning", message: plural(left, "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.", "Not approved: {count} segments have open problems. Fix them, or accept each with a reason.") });
+  };
   const check = async () => {
     if (!jobId) return;
     keepDraft();
-    const mine = run.signal;
     checkBtn.disabled = true;
     try {
-      const found = await api.check(jobId, lang);
-      if (mine.aborted) return;
-      checked = true;
-      findings = new Map();
-      for (const f of found) {
-        const l = findings.get(f.id);
-        if (l) l.push(f);
-        else findings.set(f.id, [f]);
-      }
-      if (findings.size) setFilter("problems");
+      if (!(await recheck())) return;
+      const n = troubled();
+      if (n) setFilter("problems");
       else if (filter === "problems") setFilter("all");
-      list.patchAll();
-      paintMissing();
-      paintSide();
-      paintCounts();
-      toast({ id: "tr-check", tone: findings.size ? "warning" : "success", message: findings.size ? plural(findings.size, "{count} segment has a problem", "{count} segments have a problem") : t("No problems found") });
+      toast({ id: "tr-check", tone: n ? "warning" : "success", message: n ? plural(n, "{count} segment has a problem", "{count} segments have a problem") : t("No problems found") });
     } catch (e) {
       engine.reportError(e);
     } finally {
@@ -861,6 +894,8 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
   menuButton(
     filesBtn,
     () => [
+      { label: t("Export the list of problems"), icon: "table", run: () => void recheck().then((ok) => ok && job && saveProblems(job, lang, segs, findings), engine.reportError) },
+      { kind: "separator" },
       { label: t("Export XLIFF"), icon: "download", run: () => void saveFile(api.xliffUrl(jobId, lang), `${job?.title || "translation"}.${lang}.xlf`).catch(engine.reportError) },
       ...(canEdit()
         ? [
@@ -893,7 +928,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
       if (e instanceof ApiError && e.code === "not_ready") {
         toast({ id: "tr-state", tone: "warning", message: plural(Number(e.data.left ?? 0), "{count} segment is not translated yet", "{count} segments are not translated yet") });
         setFilter("open");
-      } else engine.reportError(e);
+      } else refused(e);
     });
   };
   menuButton(stateBtn, () => (target ? stateEntries(target, moveTo) : []), { align: "end", label: t("State") });
@@ -905,11 +940,14 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
         { label: t("Open the source page"), icon: "page", run: () => openPage(at(), "source_page") },
         { label: t("Open the translated page"), icon: "page", run: () => openPage(at(), "target_page") },
         { label: t("Word count"), icon: "hash", run: count },
+        ...(at() ? [{ label: t("Earlier versions"), icon: "restore" as const, run: earlier }] : []),
       ];
       if (job.can_manage) {
         const now = job.repeats;
         const names: [Repeats, string][] = [["forward", t("Fill in the ones that follow")], ["all", t("Fill in all of them")], ["off", t("Do not fill in")]];
         entries.push({ kind: "heading", label: t("Repeated segments") }, ...names.map(([repeats, label]) => ({ label, checked: now === repeats, run: () => void api.update(jobId, { repeats }).then(take, engine.reportError) })), { kind: "separator" });
+        const strict = !!job.strict;
+        entries.push({ label: t("Approve only without open problems"), checked: strict, run: () => void api.update(jobId, { strict: !strict }).then(take, engine.reportError) }, { kind: "separator" });
       }
       if (target.can_approve && canEdit()) {
         entries.push({
@@ -917,7 +955,7 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
           icon: "check",
           run: () =>
             void confirmDialog({ title: t("Approve everything translated?"), body: t("Every segment that is translated or reviewed becomes approved and goes into the memory."), confirm: t("Approve") }).then((ok) => {
-              if (ok) api.approve(jobId, lang).then(() => refresh(), engine.reportError);
+              if (ok) api.approve(jobId, lang).then(() => refresh(), refused);
             }),
         });
       }
@@ -945,6 +983,14 @@ export function mountEditor(engine: Engine, host: HTMLElement): EditorHandle {
     if (!s || !canSolo()) return;
     keepDraft();
     change(active, { solo: !s.solo });
+  };
+  const earlier = () => {
+    const s = at();
+    if (!s || !job) return;
+    keepDraft();
+    openHistory(engine, job, lang, s, editable(s) ? (text) => {
+      if (at()?.id === s.id) change(active, { target: text, state: "draft" });
+    } : null);
   };
   const count = () => {
     if (!job) return;
