@@ -2,6 +2,119 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.77.0
+
+A file goes in, and comes back translated with its layout, FormTxt documents first of all.
+
+### New
+
+- A translation can start from a FormTxt document, and from Word files and templates, OpenDocument, RTF, HTML, EPUB and text files.
+- Save the translated file, in Files, gives the same file back with only the words changed: styles, pictures, tables, headers, notes, charts, tracked changes and page setup stay.
+- Before you save, it says how many segments still have the source text and whether something could not be placed exactly.
+- Any translated page can be saved as a new FormTxt, Word, Word template, OpenDocument, RTF, HTML, Markdown, EPUB or text file, and one page as PDF.
+
+### Changed
+
+- A Word file now becomes a page of its paragraphs, with placeholders such as {1} for pictures and notes, so that the file can be given back as it was.
+
+### Not there yet
+
+- Save a PDF or an old .doc file as .ftxt in FormTxt first.
+- A new file has a plain layout. For a FormTxt document's layout in another format, export the translated .ftxt from FormTxt.
+- Headers and footers of RTF files are not translated, and a file translated into a right-to-left language keeps its left-to-right paragraphs.
+
+Not tried for this version: Windows, macOS, Android and the packaged apps, and files opened in Microsoft Word itself.
+
+## 0.76.0
+
+Your own agents can follow a meeting you open to them, and a translation can be held to its checks.
+
+### New
+
+- Agents have `meeting_list` and `meeting_transcript`. With The transcript, while people speak, an agent can follow a running meeting and write notes in the page. Each read is in Who saw this.
+- Check also reports the same source translated in different ways, and one translation used for different sources.
+- A problem can be accepted with a reason, and taken back. When the text changes, the problem is reported again. Only people can accept one.
+- Approve only without open problems, in a job's menu, stops approval while a segment has an open problem, for people and agents.
+- Earlier versions lists what a segment's translation was before, with who wrote it and when, and puts one back.
+- Export the list of problems, in Files, saves them as CSV with their reasons.
+
+### Fixed
+
+- A problem names the number, placeholder or term it is about. Before, the message was always the general one.
+
+## 0.75.0
+
+Zoom, Google Meet and Teams tell form.md who spoke.
+
+### New
+
+- Connect Zoom, Google Meet or Microsoft Teams to fetch the transcript of a finished meeting. It becomes a meeting of its own, or its names go on the lines you recorded, and your words and corrections stay.
+- An admin sets each service up once with an app of their own; the dialog says how and shows the address to register. Every person then connects their own account and can disconnect it. Access is read only.
+- Zoom's paid Developer Pack is not needed. An ordinary Zoom plan with cloud recording is enough.
+- Open a recording. Choose one file for everybody, or several with one person in each, as Zoom saves them, and every line has the right name.
+- Open a transcript file: VTT, SRT, Zoom's saved captions, and the Word and text files of Teams and Google Meet.
+
+### Not there yet
+
+- The three connections were checked against stand-ins, not yet with a real Zoom, Google or Microsoft account.
+- Teams needs a work or school account whose admin allows transcripts for apps.
+
+## 0.74.0
+
+Meetings are written down as they happen, with who said what, on your own computer.
+
+### New
+
+- A meeting block follows a meeting live: the words, the time and who is speaking, from the microphone, or from the microphone and the sound of a call in Zoom, Google Meet, Teams or anything else.
+- The words and the speakers are worked out on the computer form.md runs on. The first time, it downloads the programs and a model and checks them. No sound is sent to a service.
+- After Stop, the whole recording is gone through once more for exact speakers. Names you gave and lines you corrected stay.
+- Name a speaker, give a line to someone else, join two speakers, correct a line, listen again with the number of people, and save the transcript as VTT.
+- Write a summary asks your AI provider with instructions you can read and change. Each decision and task names the line it comes from; form.md checks that and marks the ones that name none.
+- Who saw this lists every agent and provider that got something from the meeting. Agents may read nothing of it until you allow it, after the meeting or while people speak.
+
+### Changed
+
+- Once speech is set up on the computer, a recording is no longer sent to an AI provider to be written down.
+
+### Not there yet
+
+- The macOS and Linux desktop apps cannot capture the sound of a call. Use form.md in Chrome or Edge there.
+- Short interjections can be given to the wrong person.
+
+Not tried for this version: Windows, macOS, Android and the packaged apps.
+
+## 0.73.0
+
+A repeated sentence is translated once, earlier translations can be searched by any words in them, and FormCite's PDFs are at hand while you translate.
+
+### New
+
+- Confirming a segment fills in the same text further down, in every page of the job, and one Undo takes that back. The job's menu chooses the ones that follow, all of them, or none. A segment can be set to be translated separately. Reviewed, approved and locked segments, and text a person wrote, are never replaced.
+- Word count, in the job's menu, says how many segments, words and characters repeat, are in the memory, are similar or are new, for the whole job or only what is left, and saves as CSV with a count for each page.
+- Look up, in the translation editor (Alt+K for the selected words), finds words inside earlier translations, not only whole sentences that are alike.
+- Look up also finds the words in the PDFs of your FormCite library and shows the passage around them. FormCite can be connected from there.
+- Agents have two more translation tools, `translation_analyse` and `translation_concordance`, and `form-md cli translate` has `analyse` and `phrase`.
+
+### Changed
+
+- Jobs started from this version on fill in repeated segments that follow. Jobs you already have stay as they are until you turn it on in their menu.
+- After Confirm, the editor goes past the segments it is about to fill in.
+
+### Fixed
+
+- Citations on a translated page offer the page's own language when you edit them or use Update citations. Before, they kept the language of the source page.
+- The citation language now starts at the usual country of a language, for example German for Germany and French for France, and traditional Chinese no longer starts as simplified.
+- A double click on a citation opens one dialog, not two.
+- `FORMCITE_DATA_DIR` may start with `~`, as it may in FormCite.
+
+### Not there yet
+
+- When only FormCite is told to keep its data in another folder, form.md cannot find it. Set `FORMCITE_DATA_DIR` for form.md too.
+- On Android, form.md and FormCite cannot reach each other.
+- Machine translation still needs the separate formtranslate program, which is not published yet.
+
+Not tried for this version: Windows, macOS, Android and the packaged apps.
+
 ## 0.72.0
 
 Pages can be translated in the workspace, with a memory, terms and review, and cite sources from your FormCite library.

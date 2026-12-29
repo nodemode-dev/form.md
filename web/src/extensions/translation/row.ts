@@ -7,7 +7,7 @@ import { direction, originLabel, segLabel } from "./labels";
 const TAG = /\{\d{1,6}\}/g;
 
 export interface RowEl extends HTMLElement {
-  parts: { num: HTMLElement; source: HTMLElement; target: HTMLElement; state: HTMLElement; stateText: HTMLElement; origin: HTMLElement; marks: Record<"changed" | "note" | "lock" | "alert" | "failed", HTMLElement>; shown: string };
+  parts: { num: HTMLElement; source: HTMLElement; target: HTMLElement; state: HTMLElement; stateText: HTMLElement; origin: HTMLElement; marks: Record<"changed" | "repeat" | "note" | "lock" | "alert" | "failed", HTMLElement>; shown: string };
 }
 
 export interface RowView {
@@ -76,14 +76,14 @@ export function markMissing(source: HTMLElement, text: string, target: string, o
 
 export function createRow(src: string, tgt: string): RowEl {
   const mark = (icon: Parameters<typeof iconNode>[0], name: string) => h("span", { class: "tr-mark", attrs: { "data-mark": name } }, iconNode(icon));
-  const marks = { changed: mark("refresh", "changed"), note: mark("comment", "note"), lock: mark("lock", "lock"), alert: mark("alert", "alert"), failed: mark("offline", "failed") };
+  const marks = { changed: mark("refresh", "changed"), repeat: mark("copy", "repeat"), note: mark("comment", "note"), lock: mark("lock", "lock"), alert: mark("alert", "alert"), failed: mark("offline", "failed") };
   const num = h("span", { class: "tr-row__num" });
   const source = h("div", { class: "tr-text tr-row__source", attrs: { lang: src, dir: direction(src) } });
   const target = h("div", { class: "tr-text tr-row__target", attrs: { lang: tgt, dir: direction(tgt) } });
   const stateText = h("span");
   const state = h("span", { class: "tr-state" }, h("i"), stateText);
   const origin = h("span", { class: "tr-origin" });
-  const row = h("div", { class: "tr-row", attrs: { role: "listitem" } }, num, source, h("div", { class: "tr-row__cell" }, target), h("div", { class: "tr-row__side" }, state, origin, h("span", { class: "tr-marks" }, marks.failed, marks.alert, marks.changed, marks.note, marks.lock))) as unknown as RowEl;
+  const row = h("div", { class: "tr-row", attrs: { role: "listitem" } }, num, source, h("div", { class: "tr-row__cell" }, target), h("div", { class: "tr-row__side" }, state, origin, h("span", { class: "tr-marks" }, marks.failed, marks.alert, marks.changed, marks.repeat, marks.note, marks.lock))) as unknown as RowEl;
   row.parts = { num, source, target, state, stateText, origin, marks, shown: "" };
   return row;
 }
@@ -115,7 +115,8 @@ export function paintRow(row: RowEl, v: RowView): void {
   if (parts.target.textContent !== s.target) parts.target.textContent = s.target;
   setAttr(parts.state, "data-seg", s.state);
   setText(parts.stateText, segLabel(s.state));
-  setText(parts.origin, originLabel(s.origin, s.score));
+  setText(parts.origin, s.origin === "repeat" ? "" : originLabel(s.origin, s.score));
+  flag(parts.marks.repeat, s.origin === "repeat", t("Repeated"));
   flag(parts.marks.changed, !!s.before, t("Source changed"));
   flag(parts.marks.note, !!s.note, t("Has a note"));
   flag(parts.marks.lock, s.locked, t("Locked"));

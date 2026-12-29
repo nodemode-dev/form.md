@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Сохранить переведённый файл",
+  "{file}, same layout": "{file}, тот же макет",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Меняются только слова. Стили, картинки, таблицы и параметры страницы остаются как в вашем файле.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Будет создан новый файл с простым макетом. Чтобы сохранить макет в другом формате, сохраните {format} и откройте его в FormTxt или Word.",
+  "This makes a new file from the translated page.": "Будет создан новый файл из переведённой страницы.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Картинки, сноски, базы данных и другие элементы, которые не являются текстом, перенести не удалось.",
+  "Save as": "Сохранить как",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} сегмент ещё не переведён и сохраняет исходный текст.|Ещё не переведённые сегменты с исходным текстом: {count}.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "В {count} абзаце не удалось точно разместить форматирование или метку. Проверьте его перед отправкой файла.|Абзацы, где не удалось точно разместить форматирование или метку: {count}. Проверьте их перед отправкой файла.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} абзац добавлен на исходную страницу позже. Его нет в вашем файле, поэтому он пропущен.|Абзацы, добавленные на исходную страницу позже: {count}. Их нет в вашем файле, поэтому они пропущены."
+}

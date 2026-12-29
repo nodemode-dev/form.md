@@ -53,6 +53,7 @@ type Status struct {
 	Scope     string `json:"scope,omitempty"`
 	Library   string `json:"library,omitempty"`
 	Formats   bool   `json:"formats"`
+	Files     bool   `json:"files"`
 }
 
 func (s *Service) link(ctx context.Context, user string) (token, scope string, err error) {
@@ -98,10 +99,12 @@ func (s *Service) Status(ctx context.Context, user string) (*Status, error) {
 		Style struct {
 			Available bool `json:"available"`
 		} `json:"style_engine"`
+		Features []string `json:"features"`
 	}
 	switch {
 	case a.status == http.StatusOK && json.Unmarshal(a.body, &v) == nil && v.App == "FormCite":
 		out.Running, out.Library, out.Formats = true, v.Library.Name, v.Style.Available
+		out.Files = slices.Contains(v.Features, "file-search") && slices.Contains(v.Features, "file-text")
 	case a.status == http.StatusForbidden:
 		out.Running = true
 		out.Refused = token != ""

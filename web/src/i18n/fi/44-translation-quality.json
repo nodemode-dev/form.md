@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Aiemmat versiot",
+  "Approve only without open problems": "Hyväksy vain ilman avoimia ongelmia",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Ei hyväksytty: {count} segmentissä on avoin ongelma. Korjaa se tai salli se perustellusti.|Ei hyväksytty: {count} segmentissä on avoimia ongelmia. Korjaa ne tai salli kukin perustellusti.",
+  "Export the list of problems": "Vie ongelmaluettelo",
+  "The same source text is also translated as: {text}": "Sama lähdeteksti on käännetty myös näin: {text}",
+  "This translation is also used for a different source text: {text}": "Tätä käännöstä käytetään myös toiselle lähdetekstille: {text}",
+  "Take back": "Peru",
+  "Accept this problem": "Salli tämä ongelma",
+  "Reason": "Perustelu",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Perustelu kuuluu tähän tekstiin. Jos teksti muuttuu, ongelma ilmoitetaan uudelleen.",
+  "There are no earlier versions of this translation.": "Tästä käännöksestä ei ole aiempia versioita.",
+  "Use this text": "Käytä tätä tekstiä",
+  "Source": "Lähde",
+  "Problem": "Ongelma",
+  "Accepted by": "Sallinut"
+}

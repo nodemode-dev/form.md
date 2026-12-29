@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Lưu tệp đã dịch",
+  "{file}, same layout": "{file}, giữ nguyên bố cục",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Chỉ có chữ thay đổi. Kiểu, hình ảnh, bảng và thiết lập trang giữ nguyên như trong tệp của bạn.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Thao tác này tạo tệp mới với bố cục đơn giản. Để giữ bố cục ở định dạng khác, hãy lưu {format} rồi mở trong FormTxt hoặc Word.",
+  "This makes a new file from the translated page.": "Thao tác này tạo tệp mới từ trang đã dịch.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Không thể mang theo hình ảnh, chú thích, cơ sở dữ liệu hoặc mục khác không phải văn bản.",
+  "Save as": "Lưu dưới dạng",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} phân đoạn chưa được dịch và giữ văn bản nguồn.|{count} phân đoạn chưa được dịch và giữ văn bản nguồn.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "Ở {count} đoạn văn, một định dạng hoặc dấu không đặt được chính xác. Hãy xem lại trước khi gửi tệp.|Ở {count} đoạn văn, một định dạng hoặc dấu không đặt được chính xác. Hãy xem lại trước khi gửi tệp.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} đoạn văn được thêm vào trang nguồn sau này. Đoạn đó không có trong tệp nên bị bỏ qua.|{count} đoạn văn được thêm vào trang nguồn sau này. Các đoạn đó không có trong tệp nên bị bỏ qua."
+}

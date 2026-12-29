@@ -10,6 +10,7 @@ import { holdPageWhile } from "../../ui/reload-guard";
 import { toast } from "../../ui/toast";
 import type { EditorCtx } from "./context";
 import { markdownReady, parseMarkdownSlice } from "./markdown";
+import type { Panel } from "./meeting-panel";
 import { registerNodeView } from "./nodeviews";
 
 const SEGMENT_MS = 10 * 60 * 1000;
@@ -111,7 +112,9 @@ interface Job {
 
 const jobs = new Map<string, Job>();
 
-export const recordingUnsaved = (): boolean => [...jobs.values()].some((job) => job.recorder !== null || job.busy || job.blobs.length > 0);
+let local: typeof import("./meeting-panel") | null = null;
+
+export const recordingUnsaved = (): boolean => !!local?.recording() || [...jobs.values()].some((job) => job.recorder !== null || job.busy || job.blobs.length > 0);
 
 holdPageWhile(recordingUnsaved);
 
@@ -146,6 +149,8 @@ class MeetingView implements NodeView {
   private level: HTMLElement;
   private frame = 0;
   private tick = 0;
+  private panel: Panel | null = null;
+  private gone = false;
 
   constructor(
     private node: PMNode,
@@ -164,6 +169,27 @@ class MeetingView implements NodeView {
       if (b) this.act(b.dataset.do ?? "", b);
     });
     this.sync();
+    void import("./meeting-panel").then((m) => {
+      local = m;
+      if (this.gone) return;
+      this.panel = m.mountPanel({
+        engine: ctx.engine,
+        dom: this.dom,
+        block: () => this.id(),
+        page: () => ctx.pageId(),
+        workspace: () => ctx.workspaceId(),
+        writable: () => ctx.writable(),
+        notes: () => this.notes(),
+        insert: (text) => this.place(text, ""),
+        set: (attrs) => this.set(attrs),
+        changed: () => this.sync(),
+      });
+    }, () => undefined);
+  }
+
+  private notes(): string {
+    const pos = this.getPos();
+    return pos === undefined ? "" : this.ctx.markdownBetween(pos + 1, pos + this.node.nodeSize - 1);
   }
 
   private id(): string {
@@ -182,13 +208,14 @@ class MeetingView implements NodeView {
     const job = this.job();
     const rec = job?.recorder;
     if (rec) setText(this.meta, `${t("Recording")} ${clock(Date.now() - rec.started)}`);
-    else setText(this.meta, meetingMeta(String(a.state ?? ""), Number(a.started) || 0, Number(a.duration) || 0));
-    const want = rec ? "recording" : job?.busy ? "busy" : String(a.state ?? "") === "" && !Number(a.started) ? "idle" : ["recording", "transcribing", "summarizing"].includes(String(a.state)) ? "stale" : a.state === "failed" ? (job?.blobs.length ? "retry" : "stale") : "done";
+    else setText(this.meta, this.panel?.meta() || meetingMeta(String(a.state ?? ""), Number(a.started) || 0, Number(a.duration) || 0));
+    const want = this.panel?.on() ? "panel" : rec ? "recording" : job?.busy ? "busy" : String(a.state ?? "") === "" && !Number(a.started) ? "idle" : ["recording", "transcribing", "summarizing"].includes(String(a.state)) ? "stale" : a.state === "failed" ? (job?.blobs.length ? "retry" : "stale") : "done";
     if (this.controls.dataset.mode !== want) {
       this.controls.dataset.mode = want;
       this.controls.replaceChildren();
       const btn = (label: string, what: string, primary = false) => h("button", { class: primary ? "meeting__go meeting__go--primary" : "meeting__go", attrs: { type: "button", "data-do": what }, text: label });
-      if (want === "idle") this.controls.append(btn(t("Start"), "start", true));
+      if (want === "panel" && this.panel) this.controls.append(this.panel.controls);
+      else if (want === "idle") this.controls.append(btn(t("Start"), "start", true));
       else if (want === "recording") this.controls.append(this.level, btn(t("Stop"), "stop", true));
       else if (want === "retry") this.controls.append(btn(t("Retry"), "retry", true), btn(t("Reset"), "reset"));
       else if (want === "stale") this.controls.append(btn(t("Reset"), "reset"));
@@ -224,7 +251,8 @@ class MeetingView implements NodeView {
         { label: t("Microphone"), icon: "audio", run: () => void this.start(false) },
         { label: t("Microphone and tab or system audio"), icon: "monitor", run: () => void this.start(true) },
       ];
-      openMenu(anchor, entries, { side: "bottom", align: "end", label: t("Record from") });
+      if (this.panel) this.panel.menu(anchor, entries);
+      else openMenu(anchor, entries, { side: "bottom", align: "end", label: t("Record from") });
     } else if (what === "stop") void this.finish();
     else if (what === "retry") void this.process();
     else if (what === "reset") {
@@ -288,8 +316,7 @@ class MeetingView implements NodeView {
       const transcript = parts.join("\n\n").trim();
       if (!transcript) throw new Error(t("Nothing was heard in the recording."));
       this.set({ state: "summarizing" });
-      const pos = this.getPos();
-      const notes = pos === undefined ? "" : this.ctx.markdownBetween(pos + 1, pos + this.node.nodeSize - 1);
+      const notes = this.notes();
       let summary = "";
       await this.ctx.engine.api.ai.complete({ action: "meeting", page_id: this.ctx.pageId(), workspace_id: this.ctx.workspaceId(), selection: transcript, before: notes }, (chunk) => {
         summary += chunk;
@@ -318,7 +345,7 @@ class MeetingView implements NodeView {
     else if (summary) for (const line of summary.split(/\n{2,}/)) nodes.push(schema.nodes.paragraph!.create({ id: newBlockId() }, line.trim() ? schema.text(line.trim()) : null));
     const lines = transcript.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 4000);
     const paras = lines.map((l) => schema.nodes.paragraph!.create({ id: newBlockId() }, schema.text(l)));
-    nodes.push(schema.nodes.toggle!.create({ id: newBlockId() }, [schema.nodes.toggle_title!.create(null, schema.text(t("Transcript"))), ...paras]));
+    if (paras.length) nodes.push(schema.nodes.toggle!.create({ id: newBlockId() }, [schema.nodes.toggle_title!.create(null, schema.text(t("Transcript"))), ...paras]));
     const tr = state.tr;
     const only = node.childCount === 1 && node.firstChild?.type.name === "paragraph" && node.firstChild.content.size === 0;
     if (only) tr.replaceWith(pos + 1, end, Fragment.fromArray(nodes));
@@ -334,7 +361,7 @@ class MeetingView implements NodeView {
   }
 
   stopEvent(e: Event): boolean {
-    return !!(e.target as Element | null)?.closest?.(".meeting__head");
+    return !!(e.target as Element | null)?.closest?.(".meeting__head, .meeting__panel");
   }
 
   ignoreMutation(m: ViewMutationRecord): boolean {
@@ -343,6 +370,8 @@ class MeetingView implements NodeView {
   }
 
   destroy(): void {
+    this.gone = true;
+    this.panel?.destroy();
     clearInterval(this.tick);
     cancelAnimationFrame(this.frame);
   }

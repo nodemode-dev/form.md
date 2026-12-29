@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Simpan berkas terjemahan",
+  "{file}, same layout": "{file}, tata letak sama",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Hanya kata-katanya yang berubah. Gaya, gambar, tabel, dan pengaturan halaman tetap seperti di berkas Anda.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Ini membuat berkas baru dengan tata letak sederhana. Untuk mempertahankan tata letak dalam format lain, simpan {format} lalu buka di FormTxt atau Word.",
+  "This makes a new file from the translated page.": "Ini membuat berkas baru dari halaman terjemahan.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Gambar, catatan, basis data, atau hal lain yang bukan teks tidak dapat dibawa.",
+  "Save as": "Simpan sebagai",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} segmen belum diterjemahkan dan tetap memakai teks sumber.|{count} segmen belum diterjemahkan dan tetap memakai teks sumber.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "Di {count} paragraf, sebagian format atau tanda tidak dapat ditempatkan dengan tepat. Periksa sebelum mengirim berkas.|Di {count} paragraf, sebagian format atau tanda tidak dapat ditempatkan dengan tepat. Periksa sebelum mengirim berkas.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} paragraf ditambahkan ke halaman sumber kemudian. Paragraf itu tidak ada di berkas Anda, jadi dilewati.|{count} paragraf ditambahkan ke halaman sumber kemudian. Paragraf itu tidak ada di berkas Anda, jadi dilewati."
+}

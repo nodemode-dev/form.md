@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "先前的版本",
+  "Approve only without open problems": "僅在沒有未解決問題時核准",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "未核准：{count} 個句段有未解決的問題。請修正，或說明理由後接受。|未核准：{count} 個句段有未解決的問題。請修正，或逐一說明理由後接受。",
+  "Export the list of problems": "匯出問題清單",
+  "The same source text is also translated as: {text}": "相同的原文還譯作：{text}",
+  "This translation is also used for a different source text: {text}": "此譯文也用於另一段原文：{text}",
+  "Take back": "撤回",
+  "Accept this problem": "接受此問題",
+  "Reason": "理由",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "理由只適用於這段文字。文字改變後會再次回報該問題。",
+  "There are no earlier versions of this translation.": "此譯文沒有先前的版本。",
+  "Use this text": "使用此文字",
+  "Source": "原文",
+  "Problem": "問題",
+  "Accepted by": "接受者"
+}

@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "เวอร์ชันก่อนหน้า",
+  "Approve only without open problems": "อนุมัติเฉพาะเมื่อไม่มีปัญหาค้างอยู่",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "ยังไม่อนุมัติ: {count} ส่วนมีปัญหาค้างอยู่ แก้ไขหรือยอมรับพร้อมเหตุผล|ยังไม่อนุมัติ: {count} ส่วนมีปัญหาค้างอยู่ แก้ไขหรือยอมรับแต่ละรายการพร้อมเหตุผล",
+  "Export the list of problems": "ส่งออกรายการปัญหา",
+  "The same source text is also translated as: {text}": "ข้อความต้นฉบับเดียวกันแปลไว้เป็น: {text} ด้วย",
+  "This translation is also used for a different source text: {text}": "คำแปลนี้ใช้กับข้อความต้นฉบับอื่นด้วย: {text}",
+  "Take back": "ถอนคืน",
+  "Accept this problem": "ยอมรับปัญหานี้",
+  "Reason": "เหตุผล",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "เหตุผลอยู่กับข้อความนี้ เมื่อข้อความเปลี่ยน จะรายงานปัญหาอีกครั้ง",
+  "There are no earlier versions of this translation.": "คำแปลนี้ไม่มีเวอร์ชันก่อนหน้า",
+  "Use this text": "ใช้ข้อความนี้",
+  "Source": "ต้นฉบับ",
+  "Problem": "ปัญหา",
+  "Accepted by": "ยอมรับโดย"
+}

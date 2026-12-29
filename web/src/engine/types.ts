@@ -1142,7 +1142,7 @@ export type LiveEvent =
   | { type: "user"; seq: number; what: string }
   | { type: "export"; seq: number; missing: number }
   | { type: "comments"; seq: number; workspace_id: string; page_id: string }
-  | { type: "translation"; seq: number; workspace_id: string; page_id: string }
+  | { type: "translation" | "meeting"; seq: number; workspace_id: string; page_id: string }
   | { type: "command.run"; seq: number; call_id: string; id: string; params: Record<string, unknown>; workspaces?: string[] }
   | { type: "collection"; seq: number; workspace_id: string; collection_id: string; what: "rows" | "schema" | "views"; ids?: string[]; epoch: number };
 

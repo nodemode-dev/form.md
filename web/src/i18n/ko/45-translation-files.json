@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "번역된 파일 저장",
+  "{file}, same layout": "{file}, 같은 레이아웃",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "단어만 바뀝니다. 스타일, 그림, 표, 페이지 설정은 파일 그대로 유지됩니다.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "단순한 레이아웃의 새 파일을 만듭니다. 다른 형식에서 레이아웃을 유지하려면 {format}으로 저장한 뒤 FormTxt나 Word에서 여세요.",
+  "This makes a new file from the translated page.": "번역된 페이지로 새 파일을 만듭니다.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "그림, 주석, 데이터베이스 등 텍스트가 아닌 항목은 옮길 수 없었습니다.",
+  "Save as": "저장 형식",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "세그먼트 {count}개가 아직 번역되지 않아 원문이 그대로 남습니다.|세그먼트 {count}개가 아직 번역되지 않아 원문이 그대로 남습니다.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "{count}개 단락에서 서식이나 표시를 정확히 배치하지 못했습니다. 파일을 보내기 전에 확인하세요.|{count}개 단락에서 서식이나 표시를 정확히 배치하지 못했습니다. 파일을 보내기 전에 확인하세요.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count}개 단락이 나중에 원문 페이지에 추가되었습니다. 파일에 없으므로 제외됩니다.|{count}개 단락이 나중에 원문 페이지에 추가되었습니다. 파일에 없으므로 제외됩니다."
+}

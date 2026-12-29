@@ -30,6 +30,15 @@ function download(at: string, name: string): void {
   setTimeout(() => URL.revokeObjectURL(at), 60000);
 }
 
+export function saveCSV(rows: (string | number)[][], name: string): void {
+  const cell = (v: string | number) => {
+    const s = String(v);
+    const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  download(URL.createObjectURL(new Blob([`\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}\r\n`], { type: "text/csv" })), name);
+}
+
 const CSV_COLUMNS = ["source", "target", "status", "note", "definition", "subject", "src", "tgt"] as const;
 
 export async function saveTermsCSV(engine: Engine, ws: string, q: { src: string; tgt: string }): Promise<void> {

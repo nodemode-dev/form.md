@@ -23,6 +23,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/contextpack"
 	"github.com/nodemode-ai/form.md/internal/doc"
 	"github.com/nodemode-ai/form.md/internal/httpx"
+	"github.com/nodemode-ai/form.md/internal/meeting"
 	"github.com/nodemode-ai/form.md/internal/page"
 	"github.com/nodemode-ai/form.md/internal/policy"
 	"github.com/nodemode-ai/form.md/internal/search"
@@ -59,6 +60,7 @@ type Deps struct {
 	Family Family
 
 	Translation *translation.Service
+	Meetings    *meeting.Service
 }
 
 type Server struct {

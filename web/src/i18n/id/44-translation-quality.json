@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Versi sebelumnya",
+  "Approve only without open problems": "Setujui hanya tanpa masalah terbuka",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Tidak disetujui: {count} segmen memiliki masalah terbuka. Perbaiki, atau terima dengan alasan.|Tidak disetujui: {count} segmen memiliki masalah terbuka. Perbaiki, atau terima masing-masing dengan alasan.",
+  "Export the list of problems": "Ekspor daftar masalah",
+  "The same source text is also translated as: {text}": "Teks sumber yang sama juga diterjemahkan sebagai: {text}",
+  "This translation is also used for a different source text: {text}": "Terjemahan ini juga dipakai untuk teks sumber lain: {text}",
+  "Take back": "Tarik kembali",
+  "Accept this problem": "Terima masalah ini",
+  "Reason": "Alasan",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Alasan melekat pada teks ini. Jika teks berubah, masalah dilaporkan lagi.",
+  "There are no earlier versions of this translation.": "Tidak ada versi sebelumnya dari terjemahan ini.",
+  "Use this text": "Gunakan teks ini",
+  "Source": "Sumber",
+  "Problem": "Masalah",
+  "Accepted by": "Diterima oleh"
+}

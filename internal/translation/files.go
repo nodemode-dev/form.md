@@ -17,6 +17,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/page"
 	"github.com/nodemode-ai/form.md/internal/policy"
 	"github.com/nodemode-ai/form.md/internal/store"
+	"github.com/nodemode-ai/form.md/internal/translation/carrier"
 	"github.com/nodemode-ai/form.md/internal/translation/tm"
 )
 
@@ -64,15 +65,13 @@ func (s *Service) Import(ctx context.Context, p *policy.Principal, in ImportInpu
 	job := in.Job
 	job.kind = KindImport
 	var made, warnings []string
+	var keep func(jobID string) error
 	switch ext := strings.ToLower(path.Ext(in.Name)); ext {
-	case ".docx", ".md", ".markdown":
+	case ".md", ".markdown":
 		if _, _, err := languages(job.Src, job.Targets); err != nil {
 			return nil, nil, err
 		}
-		job.format = "docx"
-		if ext != ".docx" {
-			job.format = "markdown"
-		}
+		job.format = "markdown"
 		var err error
 		if made, warnings, err = s.Deps.Import(ctx, p, in.WorkspaceID, in.ParentID, in.Name, in.Data); err != nil {
 			s.discard(context.WithoutCancel(ctx), p, made)
@@ -105,8 +104,32 @@ func (s *Service) Import(ctx context.Context, p *policy.Principal, in ImportInpu
 			return nil, nil, err
 		}
 		job.seeds, job.seedLang = map[string]map[string]seed{id: seeds}, x.Tgt
+	case ".doc", ".dot", ".pdf":
+		return nil, nil, bad("convert_first", "open this file in FormTxt or Word, save it as .ftxt or .docx, and start the translation from that copy")
 	default:
-		return nil, nil, bad("bad_format", "a translation starts from a Word, Markdown or XLIFF file")
+		if !carrier.Reads(in.Name) {
+			return nil, nil, bad("bad_format", "a translation starts from a FormTxt, Word, OpenDocument, RTF, HTML, EPUB, Markdown, text or XLIFF file")
+		}
+		if _, _, err := languages(job.Src, job.Targets); err != nil {
+			return nil, nil, err
+		}
+		f, err := carrier.Open(in.Name, in.Data)
+		if err != nil {
+			return nil, nil, carrierErr(err)
+		}
+		if len(f.Units) == 0 {
+			return nil, nil, bad("bad_file", "the file has no text to translate")
+		}
+		job.format = f.Format
+		id, blocks, err := s.pageOfFile(ctx, p, in, f)
+		if id != "" {
+			made = []string{id}
+		}
+		if err != nil {
+			s.discard(context.WithoutCancel(ctx), p, made)
+			return nil, nil, err
+		}
+		keep = func(jobID string) error { return s.keepFile(ctx, jobID, in.Name, f.Format, blocks, in.Data) }
 	}
 	job.Pages = made
 	if job.Title == "" {
@@ -116,6 +139,12 @@ func (s *Service) Import(ctx context.Context, p *policy.Principal, in ImportInpu
 	if err != nil {
 		s.discard(context.WithoutCancel(ctx), p, made)
 		return nil, warnings, err
+	}
+	if keep != nil {
+		if err := keep(j.ID); err != nil {
+			return nil, warnings, err
+		}
+		j.File = in.Name
 	}
 	return j, warnings, nil
 }

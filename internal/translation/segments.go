@@ -40,6 +40,7 @@ type Segment struct {
 	Changed   bool   `json:"changed"`
 	Before    string `json:"before,omitempty"`
 	Tags      []Tag  `json:"tags"`
+	Solo      bool   `json:"solo,omitempty"`
 	UpdatedAt int64  `json:"updated_at"`
 	UpdatedBy string `json:"updated_by"`
 
@@ -52,16 +53,16 @@ type Segment struct {
 
 func (g *Segment) key() string { return g.Block + "|" + g.Part }
 
-const segmentColumns = "s.id, s.doc_id, s.pos, s.block, s.part, s.source, s.after, s.tags, s.target, s.state, s.origin, s.score, s.note, s.locked, s.fixed, s.before, s.ref, s.updated_at, s.updated_by"
+const segmentColumns = "s.id, s.doc_id, s.pos, s.block, s.part, s.source, s.after, s.tags, s.target, s.state, s.origin, s.score, s.note, s.locked, s.fixed, s.before, s.ref, s.solo, s.updated_at, s.updated_by"
 
 func scanSegment(rows *sql.Rows) (*Segment, error) {
 	var g Segment
 	var tags string
-	var locked, fixed int
-	if err := rows.Scan(&g.ID, &g.doc, &g.pos, &g.Block, &g.Part, &g.Source, &g.after, &tags, &g.Target, &g.State, &g.Origin, &g.Score, &g.Note, &locked, &fixed, &g.Before, &g.ref, &g.UpdatedAt, &g.UpdatedBy); err != nil {
+	var locked, fixed, solo int
+	if err := rows.Scan(&g.ID, &g.doc, &g.pos, &g.Block, &g.Part, &g.Source, &g.after, &tags, &g.Target, &g.State, &g.Origin, &g.Score, &g.Note, &locked, &fixed, &g.Before, &g.ref, &solo, &g.UpdatedAt, &g.UpdatedBy); err != nil {
 		return nil, err
 	}
-	g.Locked, g.fixed, g.Changed = locked == 1, fixed == 1, g.Before != ""
+	g.Locked, g.fixed, g.Solo, g.Changed = locked == 1, fixed == 1, solo == 1, g.Before != ""
 	_ = json.Unmarshal([]byte(tags), &g.Tags)
 	if g.Tags == nil {
 		g.Tags = []Tag{}
@@ -83,11 +84,11 @@ func insertSegment(ctx context.Context, tx *sql.Tx, g *Segment) error {
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO translation_segments (id, doc_id, pos, block, part, source, after, tags, target, state, origin, score, note, locked, fixed, before, ref, updated_at, updated_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	_, err = tx.ExecContext(ctx, `INSERT INTO translation_segments (id, doc_id, pos, block, part, source, after, tags, target, state, origin, score, note, locked, fixed, before, ref, solo, updated_at, updated_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET pos = excluded.pos, block = excluded.block, part = excluded.part, source = excluded.source, after = excluded.after, tags = excluded.tags, target = excluded.target,
-			state = excluded.state, origin = excluded.origin, score = excluded.score, note = excluded.note, locked = excluded.locked, fixed = excluded.fixed, before = excluded.before, ref = excluded.ref, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
-		g.ID, g.doc, g.pos, g.Block, g.Part, g.Source, g.after, string(tags), g.Target, g.State, g.Origin, g.Score, g.Note, store.Bool(g.Locked), store.Bool(g.fixed), g.Before, g.ref, g.UpdatedAt, g.UpdatedBy)
+			state = excluded.state, origin = excluded.origin, score = excluded.score, note = excluded.note, locked = excluded.locked, fixed = excluded.fixed, before = excluded.before, ref = excluded.ref, solo = excluded.solo, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+		g.ID, g.doc, g.pos, g.Block, g.Part, g.Source, g.after, string(tags), g.Target, g.State, g.Origin, g.Score, g.Note, store.Bool(g.Locked), store.Bool(g.fixed), g.Before, g.ref, store.Bool(g.Solo), g.UpdatedAt, g.UpdatedBy)
 	return err
 }
 
@@ -728,6 +729,7 @@ type SegmentEdit struct {
 	State     *string `json:"state"`
 	Note      *string `json:"note"`
 	Locked    *bool   `json:"locked"`
+	Solo      *bool   `json:"solo"`
 	UpdatedAt int64   `json:"updated_at"`
 	Replace   bool    `json:"replace"`
 
@@ -739,6 +741,9 @@ type EditResult struct {
 	Segments []*Segment `json:"segments"`
 	Page     string     `json:"page"`
 	Prior    []*Segment `json:"-"`
+
+	Filled      []*Segment `json:"filled"`
+	FilledPrior []*Segment `json:"-"`
 }
 
 var states = map[string]bool{tm.StateNew: true, tm.StateDraft: true, tm.StateTranslated: true, tm.StateReviewed: true, tm.StateApproved: true}
@@ -756,6 +761,9 @@ func changeSegment(g *Segment, ed SegmentEdit, approver bool, p *policy.Principa
 	}
 	if ed.Locked != nil {
 		g.Locked = *ed.Locked
+	}
+	if ed.Solo != nil {
+		g.Solo = *ed.Solo
 	}
 	if ed.Note != nil {
 		n, err := cleanNote(*ed.Note)
@@ -1036,6 +1044,9 @@ func (s *Service) Approve(ctx context.Context, p *policy.Principal, jobID, lang 
 			return n, httpx.Fail(http.StatusForbidden, "not_reviewer", "only the reviewer or a person who can edit the page can review and approve")
 		}
 	}
+	if err := s.gate(ctx, p, j, t, want, nil); err != nil {
+		return 0, err
+	}
 	for _, d := range t.docs {
 		k, err := s.approve(ctx, p, j, d, want)
 		if err != nil {
@@ -1184,34 +1195,6 @@ func (s *Service) Matches(ctx context.Context, p *policy.Principal, jobID, lang,
 		}
 	}
 	return nil, policy.ErrHidden
-}
-
-func (s *Service) Check(ctx context.Context, p *policy.Principal, jobID, lang string) ([]tm.Finding, error) {
-	j, t, err := s.target(ctx, p, jobID, lang)
-	if err != nil {
-		return nil, err
-	}
-	var segs []tm.Segment
-	for _, d := range t.docs {
-		list, err := s.rows(ctx, d)
-		if err != nil {
-			return nil, err
-		}
-		for _, g := range list {
-			if !g.fixed {
-				segs = append(segs, g.Segment)
-			}
-		}
-	}
-	terms, err := s.terms(ctx, p, j, t.Lang)
-	if err != nil {
-		return nil, err
-	}
-	out := tm.Check(segs, terms, j.Src, t.Lang)
-	if out == nil {
-		out = []tm.Finding{}
-	}
-	return out, nil
 }
 
 func (s *Service) terms(ctx context.Context, p *policy.Principal, j *Job, lang string) ([]tm.Term, error) {

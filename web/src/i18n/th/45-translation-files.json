@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "บันทึกไฟล์ที่แปลแล้ว",
+  "{file}, same layout": "{file}, เลย์เอาต์เดิม",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "เปลี่ยนเฉพาะคำ สไตล์ รูปภาพ ตาราง และการตั้งค่าหน้ายังคงเหมือนในไฟล์ของคุณ",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "สร้างไฟล์ใหม่ที่มีเลย์เอาต์เรียบง่าย หากต้องการคงเลย์เอาต์ในรูปแบบอื่น ให้บันทึกเป็น {format} แล้วเปิดใน FormTxt หรือ Word",
+  "This makes a new file from the translated page.": "สร้างไฟล์ใหม่จากหน้าที่แปลแล้ว",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "ไม่สามารถนำรูปภาพ เชิงอรรถ ฐานข้อมูล หรือรายการอื่นที่ไม่ใช่ข้อความไปด้วยได้",
+  "Save as": "บันทึกเป็น",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} ส่วนยังไม่ได้แปลและคงข้อความต้นฉบับไว้|{count} ส่วนยังไม่ได้แปลและคงข้อความต้นฉบับไว้",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "ใน {count} ย่อหน้า วางรูปแบบหรือเครื่องหมายบางอย่างให้ตรงที่ไม่ได้ ตรวจดูก่อนส่งไฟล์|ใน {count} ย่อหน้า วางรูปแบบหรือเครื่องหมายบางอย่างให้ตรงที่ไม่ได้ ตรวจดูก่อนส่งไฟล์",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "มี {count} ย่อหน้าที่เพิ่มในหน้าต้นฉบับภายหลัง ไม่ได้อยู่ในไฟล์ของคุณจึงไม่รวมไว้|มี {count} ย่อหน้าที่เพิ่มในหน้าต้นฉบับภายหลัง ไม่ได้อยู่ในไฟล์ของคุณจึงไม่รวมไว้"
+}

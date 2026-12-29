@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Übersetzte Datei speichern",
+  "{file}, same layout": "{file}, gleiches Layout",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Nur die Wörter ändern sich. Formate, Bilder, Tabellen und Seiteneinrichtung bleiben wie in Ihrer Datei.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Das ergibt eine neue Datei mit schlichtem Layout. Um das Layout in einem anderen Format zu behalten, speichern Sie {format} und öffnen Sie die Datei in FormTxt oder Word.",
+  "This makes a new file from the translated page.": "Das ergibt eine neue Datei aus der übersetzten Seite.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Bilder, Fußnoten, Datenbanken oder anderes, das kein Text ist, konnte nicht übernommen werden.",
+  "Save as": "Speichern als",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} Segment ist noch nicht übersetzt und behält den Ausgangstext.|{count} Segmente sind noch nicht übersetzt und behalten den Ausgangstext.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "In {count} Absatz ließ sich eine Formatierung oder Markierung nicht genau setzen. Sehen Sie ihn an, bevor Sie die Datei senden.|In {count} Absätzen ließ sich eine Formatierung oder Markierung nicht genau setzen. Sehen Sie sie an, bevor Sie die Datei senden.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} Absatz kam später auf der Ausgangsseite dazu. Er steht nicht in Ihrer Datei und fehlt deshalb.|{count} Absätze kamen später auf der Ausgangsseite dazu. Sie stehen nicht in Ihrer Datei und fehlen deshalb."
+}

@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Enregistrer le fichier traduit",
+  "{file}, same layout": "{file}, même mise en page",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Seuls les mots changent. Styles, images, tableaux et mise en page restent comme dans votre fichier.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Ceci crée un nouveau fichier à la mise en page simple. Pour garder la mise en page dans un autre format, enregistrez en {format} et ouvrez-le dans FormTxt ou Word.",
+  "This makes a new file from the translated page.": "Ceci crée un nouveau fichier à partir de la page traduite.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Les images, notes, bases de données ou autres éléments qui ne sont pas du texte n’ont pas pu être repris.",
+  "Save as": "Enregistrer sous",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} segment n’est pas encore traduit et garde le texte source.|{count} segments ne sont pas encore traduits et gardent le texte source.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "Dans {count} paragraphe, une mise en forme ou un repère n’a pas pu être placé exactement. Regardez-le avant d’envoyer le fichier.|Dans {count} paragraphes, une mise en forme ou un repère n’a pas pu être placé exactement. Regardez-les avant d’envoyer le fichier.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} paragraphe a été ajouté plus tard à la page source. Il n’est pas dans votre fichier et n’est donc pas repris.|{count} paragraphes ont été ajoutés plus tard à la page source. Ils ne sont pas dans votre fichier et ne sont donc pas repris."
+}

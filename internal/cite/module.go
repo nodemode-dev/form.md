@@ -4,6 +4,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/nodemode-ai/form.md/internal/app"
@@ -88,6 +89,24 @@ func (m module) Mount(r *httpx.Router, _ *app.Deps) error {
 			return err
 		}
 		httpx.JSON(w, http.StatusOK, map[string]any{"items": list, "total": total})
+		return nil
+	})
+	route("GET /api/cite/passages", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+		out, err := s.Passages(r.Context(), p.UserID, r.URL.Query().Get("q"))
+		if err != nil {
+			return err
+		}
+		httpx.JSON(w, http.StatusOK, out)
+		return nil
+	})
+	route("GET /api/cite/items/{id}/text", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {
+		q := r.URL.Query()
+		from, _ := strconv.Atoi(q.Get("from"))
+		out, err := s.Text(r.Context(), p.UserID, r.PathValue("id"), q.Get("attachment"), from)
+		if err != nil {
+			return err
+		}
+		httpx.JSONZ(w, r, http.StatusOK, out)
 		return nil
 	})
 	route("GET /api/cite/styles", func(w http.ResponseWriter, r *http.Request, p *policy.Principal) error {

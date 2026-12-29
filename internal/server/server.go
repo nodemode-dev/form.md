@@ -43,6 +43,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/inbox"
 	"github.com/nodemode-ai/form.md/internal/mail"
 	"github.com/nodemode-ai/form.md/internal/mcp"
+	"github.com/nodemode-ai/form.md/internal/meeting"
 	"github.com/nodemode-ai/form.md/internal/netguard"
 	"github.com/nodemode-ai/form.md/internal/oauth"
 	"github.com/nodemode-ai/form.md/internal/ops"
@@ -53,6 +54,7 @@ import (
 	"github.com/nodemode-ai/form.md/internal/secrets"
 	"github.com/nodemode-ai/form.md/internal/settings"
 	"github.com/nodemode-ai/form.md/internal/site"
+	"github.com/nodemode-ai/form.md/internal/speech"
 	"github.com/nodemode-ai/form.md/internal/static"
 	"github.com/nodemode-ai/form.md/internal/store"
 	"github.com/nodemode-ai/form.md/internal/templates"
@@ -91,6 +93,7 @@ type Server struct {
 	Tunnel   *tunnel.Service
 	Harness  *claudecode.Service
 	Tongues  *translation.Service
+	Meetings *meeting.Service
 }
 
 func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.Store, dist, skill fs.FS, notices, instanceID string) (*Server, error) {
@@ -191,11 +194,14 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	packer := contextpack.New(contextpack.Deps{Store: st, Gate: gate, Pages: pages, Docs: docs, Search: finder, Policy: packPolicy, Log: log, Family: fam})
 	runs.Handle(contextpack.UndoKind, packer.Undo)
 	moves := transfer.New(st, authSvc, gate, pages, docs, cols, fsvc, sites, hub, log, cfg.DataDir)
-	tongues := translation.New(translation.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Audit: al, Hub: hub, Notes: notes, Import: moves.ImportFile, Worker: translation.NewWorker(cfg.TranslateWorker, cfg.DataDir, log), Log: log})
+	tongues := translation.New(translation.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Audit: al, Hub: hub, Notes: notes, Import: moves.ImportFile, Open: fsvc.Open, Worker: translation.NewWorker(cfg.TranslateWorker, cfg.DataDir, log), Log: log})
 	runs.Handle(translation.UndoKind, tongues.Undo)
+	listener := speech.New(cfg.DataDir, &http.Client{}, log)
+	listener.Chosen = func() string { return set.Get("speech.model") }
+	meetings := meeting.New(meeting.Deps{Store: st, Auth: authSvc, Pages: pages, Hub: hub, Settings: set, Speech: listener, Ask: brain.Ask, Box: box, Client: fetcher, Desktop: cfg.DesktopKey != "", DataDir: cfg.DataDir, Log: log})
 	harness := claudecode.New(authSvc, hub, cfg.Addr, cfg.DataDir)
 	harness.SetReach(ws.Reachable)
-	agents := mcp.New(mcp.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Cols: cols, Search: finder, Comments: comments, Workspace: ws, Runs: runs, Context: packer, Skill: skill, Window: harness, Version: app.Version, Log: log, Family: fam, Translation: tongues})
+	agents := mcp.New(mcp.Deps{Store: st, Auth: authSvc, Gate: gate, Pages: pages, Docs: docs, Cols: cols, Search: finder, Comments: comments, Workspace: ws, Runs: runs, Context: packer, Skill: skill, Window: harness, Version: app.Version, Log: log, Family: fam, Translation: tongues, Meetings: meetings})
 	crew := agent.New(agent.Deps{Store: st, Auth: authSvc, Gate: gate, AI: brain, Tools: agents, Docs: docs, Cols: cols, Runs: runs, Context: packer, Log: log})
 	hooks.UsePages(pages)
 	hooks.OnEvent(crew.OnEvent)
@@ -258,6 +264,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 	s.Tunnel = tunnel.New(set, log, cfg.DataDir)
 	s.Harness = harness
 	s.Tongues = tongues
+	s.Meetings = meetings
 	s.Deps = &app.Deps{
 		Config: cfg, Store: st, Log: log, Dist: dist, Notices: notices, InstanceID: instanceID,
 		Middleware: []httpx.Middleware{s.Tunnel.Middleware, sites.Host, prov.Middleware, authSvc.Middleware, collection.WeekStart},
@@ -297,6 +304,7 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger, st *store.S
 		templates.New(st, authSvc, gate, pages, docs, cols).Module(),
 		moves.Module(),
 		tongues.Module(),
+		meetings.Module(),
 		apidoc.New(authSvc.BaseURL).Module(),
 		graph.New(st, authSvc, pages).Module(),
 		cite.New(st, authSvc, box).Module(),
@@ -319,6 +327,7 @@ func (s *Server) Run(ctx context.Context) error {
 	go s.Flows.Loop(ctx)
 	go s.Tunnel.Autostart(ctx)
 	go s.Tongues.Run(ctx)
+	go s.Meetings.Run(ctx)
 	return app.Run(ctx, s.Deps, s.Modules)
 }
 

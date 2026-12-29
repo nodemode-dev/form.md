@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Salva il file tradotto",
+  "{file}, same layout": "{file}, stessa impaginazione",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Cambiano solo le parole. Stili, immagini, tabelle e impostazioni di pagina restano come nel tuo file.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Crea un nuovo file con un’impaginazione semplice. Per conservare l’impaginazione in un altro formato, salva {format} e aprilo in FormTxt o Word.",
+  "This makes a new file from the translated page.": "Crea un nuovo file dalla pagina tradotta.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Immagini, note, database o altri elementi che non sono testo non sono stati inclusi.",
+  "Save as": "Salva come",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} segmento non è ancora tradotto e conserva il testo di origine.|{count} segmenti non sono ancora tradotti e conservano il testo di origine.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "In {count} paragrafo non è stato possibile collocare con precisione una formattazione o un segno. Controllalo prima di inviare il file.|In {count} paragrafi non è stato possibile collocare con precisione una formattazione o un segno. Controllali prima di inviare il file.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} paragrafo è stato aggiunto più tardi alla pagina di origine. Non è nel tuo file, quindi è escluso.|{count} paragrafi sono stati aggiunti più tardi alla pagina di origine. Non sono nel tuo file, quindi sono esclusi."
+}

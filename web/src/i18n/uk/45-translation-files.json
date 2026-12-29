@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Зберегти перекладений файл",
+  "{file}, same layout": "{file}, той самий макет",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Змінюються лише слова. Стилі, зображення, таблиці та параметри сторінки залишаються як у вашому файлі.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Буде створено новий файл із простим макетом. Щоб зберегти макет в іншому форматі, збережіть {format} і відкрийте його у FormTxt або Word.",
+  "This makes a new file from the translated page.": "Буде створено новий файл із перекладеної сторінки.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Зображення, виноски, бази даних та інші елементи, що не є текстом, перенести не вдалося.",
+  "Save as": "Зберегти як",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} сегмент ще не перекладено, він зберігає вихідний текст.|Ще не перекладені сегменти з вихідним текстом: {count}.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "У {count} абзаці не вдалося точно розмістити форматування або позначку. Перегляньте його перед надсиланням файлу.|Абзаци, де не вдалося точно розмістити форматування або позначку: {count}. Перегляньте їх перед надсиланням файлу.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} абзац додано на вихідну сторінку пізніше. Його немає у вашому файлі, тож його пропущено.|Абзаци, додані на вихідну сторінку пізніше: {count}. Їх немає у вашому файлі, тож їх пропущено."
+}

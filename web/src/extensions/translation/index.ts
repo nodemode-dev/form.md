@@ -75,7 +75,10 @@ function register(engine: Engine, editor: EditorHandle): void {
   add("translate.lock", () => t("Lock or unlock"), "In the translation editor, locks or unlocks the current segment.", () => editor.lock(), () => editor.can("lock"), true, ["alt+l"]);
   add("translate.note", () => t("Write a note for this segment"), "In the translation editor, moves the caret to the note of the current segment.", () => editor.note(), () => editor.can("lock"), false, ["alt+o"]);
   add("translate.addTerm", () => t("Add a term"), "In the translation editor, opens the dialog for a new term, filled with the selected words.", () => editor.term(), () => editor.can("lock"), true, ["alt+t"]);
-  add("translate.find", () => t("Find in segments"), "In the translation editor, moves the caret to the search field.", () => editor.find(), inEditor, false, ["mod+f"]);
+  add("translate.lookup", () => t("Look up"), "In the translation editor, looks the selected words up in earlier translations and in the PDFs of the connected FormCite library. Does not change any data.", () => editor.lookup(), inEditor, false, ["alt+k"]);
+  add("translate.solo", () => t("Translate this one separately"), "In the translation editor, stops or allows filling the current segment from another segment with the same text.", () => editor.solo(), () => editor.can("solo"), true, ["alt+r"]);
+  add("translate.count", () => t("Word count"), "In the translation editor, shows how many words repeat, are in the memory or are new. Does not change any data.", () => editor.count(), inEditor, false);
+  add("translate.find",() => t("Find in segments"), "In the translation editor, moves the caret to the search field.", () => editor.find(), inEditor, false, ["mod+f"]);
   add("translate.check", () => t("Check the translation"), "In the translation editor, checks every segment for missing placeholders, numbers, terms and punctuation, and lists the problems.", () => editor.check(), inEditor, false, ["alt+c"]);
   for (let n = 1; n <= 9; n++) {
     const id = `translate.insert${n}`;

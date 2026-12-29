@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Tidligere versjoner",
+  "Approve only without open problems": "Godkjenn bare uten åpne problemer",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Ikke godkjent: {count} segment har et åpent problem. Rett det, eller godta det med en grunn.|Ikke godkjent: {count} segmenter har åpne problemer. Rett dem, eller godta hvert med en grunn.",
+  "Export the list of problems": "Eksporter listen over problemer",
+  "The same source text is also translated as: {text}": "Den samme kildeteksten er også oversatt som: {text}",
+  "This translation is also used for a different source text: {text}": "Denne oversettelsen brukes også for en annen kildetekst: {text}",
+  "Take back": "Ta tilbake",
+  "Accept this problem": "Godta dette problemet",
+  "Reason": "Grunn",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Grunnen følger denne teksten. Hvis teksten endres, meldes problemet igjen.",
+  "There are no earlier versions of this translation.": "Det finnes ingen tidligere versjoner av denne oversettelsen.",
+  "Use this text": "Bruk denne teksten",
+  "Source": "Kilde",
+  "Problem": "Problem",
+  "Accepted by": "Godtatt av"
+}

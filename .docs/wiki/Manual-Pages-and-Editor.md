@@ -23,14 +23,32 @@ Every block has a handle on its left: drag it to move the block, click it for op
 - **Images:** **Annotate** draws marks on a picture; marks can be picked, moved, recoloured and deleted.
 - **Buttons:** **New button** or **Template button** inserts content or runs an action when pressed.
 
+## Meetings
+
+**Meeting notes** in the slash menu makes a block for your notes and the transcript of a meeting.
+
+- **Start:** choose **Microphone** for people in the room, or **Microphone and the sound of a call** and share the tab or window of the call with its sound. The first time, **Set up speech recognition on this computer** downloads what is needed. The words and who said them are worked out on the computer form.md runs on.
+- **While it runs:** write your notes in the block; the transcript grows below them. Speakers become exact after **Stop**.
+- **Speakers and words:** click a name to name the person, give a line to someone else or join two speakers. Click a line to correct it.
+- **A finished meeting:** **From Zoom, Google Meet or Teams** brings in a meeting's own transcript, and **A recording or a transcript file** opens a file. Choose several recordings at once when each holds one person. In **Meeting options**, **Names from the call** puts the call's names on lines you recorded.
+- **Write a summary:** asks your AI provider, and names the time of the line each decision and task comes from. Points without one are marked. Click a time to go to the line.
+- **Meeting options:** **Who saw this** lists every agent and provider that got something from the meeting. **Agents may read** is on **Nothing** until you change it. **Listen again**, **Save the transcript**, **Keep the sound afterwards** and **Delete the transcript** are here too.
+
+See [[Meetings]] for what is stored and which programs are used.
+
+## Translating a file
+
+**Translations**, **New translation**, **Use a file** takes a FormTxt, Word, OpenDocument, RTF, HTML, EPUB, Markdown, text or XLIFF file. When the work is done, **Files**, **Save the translated file** gives the same file back in the new language with its layout, or a new file in another format. Save a PDF or an old `.doc` as `.ftxt` in FormTxt first. See [[Translation]].
+
 ## Citations and bibliographies
 
 Cite sources from your own FormCite library. FormCite answers only on the computer it runs on, so this works in the form.md app, or in a browser on the same computer as the form.md server.
 
 - **Insert:** **Citation** in the slash menu, or **Insert citation** in **Find a command**. The first time, press **Connect** and approve form.md in FormCite, under its connections. Search your library, choose one or more sources, add a page, chapter or other locator, and choose the **Citation style** and **Citation language**. The page has one style: inserting a citation formats the others again, so numbers stay in order.
 - **Bibliography:** **Bibliography** in the slash menu lists every source the page cites.
-- **Update citations:** in **Find a command**, or a click on the bibliography, formats the whole page again in the style and language you choose, with the details your library has now.
+- **Update citations:** in **Find a command**, or a click on the bibliography, formats the whole page again in the style and language you choose, with the details your library has now. On a translated page it starts at that page's language.
 - **Change one:** click a citation, or select it and press Enter.
+- **Your PDFs while translating:** **Look up** in the translation editor finds words in the PDFs of your FormCite library and shows the passage around them.
 
 The page keeps what each citation needs, so everyone who opens it sees the citations and the bibliography, and they are in the published page and in every export as plain formatted text. Abstracts, notes and keywords from your library are not copied to the page. Without FormCite, for example on a server that runs elsewhere, the dialog says why sources cannot be added; you can still change a locator, remove a source or write the citation's text by hand, and the next update formats it.
 

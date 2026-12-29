@@ -37,7 +37,7 @@ class CiteView implements NodeView {
     this.dom = this.draw();
     const edit = (e: Event) => {
       e.preventDefault();
-      if (!view.editable || !ctx.writable()) return;
+      if (!view.editable || !ctx.writable() || (e as MouseEvent).detail > 1) return;
       if (this.node.isInline) openCitation(ctx, view, getPos());
       else openBibliography(ctx, view, false);
     };

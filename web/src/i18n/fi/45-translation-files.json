@@ -1,0 +1,12 @@
+{
+  "Save the translated file": "Tallenna käännetty tiedosto",
+  "{file}, same layout": "{file}, sama asettelu",
+  "Only the words change. Styles, pictures, tables and page setup stay as they are in your file.": "Vain sanat muuttuvat. Tyylit, kuvat, taulukot ja sivun asetukset pysyvät kuten tiedostossasi.",
+  "This makes a new file with a plain layout. To keep the layout in another format, save {format} and open it in FormTxt or Word.": "Tämä luo uuden tiedoston, jossa on yksinkertainen asettelu. Jos haluat säilyttää asettelun toisessa muodossa, tallenna {format} ja avaa se FormTxtissä tai Wordissa.",
+  "This makes a new file from the translated page.": "Tämä luo uuden tiedoston käännetystä sivusta.",
+  "Pictures, notes, databases or other items that are not text could not be carried over.": "Kuvia, alaviitteitä, tietokantoja tai muita kuin tekstiosia ei voitu ottaa mukaan.",
+  "Save as": "Tallenna muodossa",
+  "{count} segment is not translated yet and keeps the source text.|{count} segments are not translated yet and keep the source text.": "{count} segmenttiä ei ole vielä käännetty, ja siinä säilyy lähdeteksti.|{count} segmenttiä ei ole vielä käännetty, ja niissä säilyy lähdeteksti.",
+  "In {count} paragraph some formatting or a marked item could not be placed exactly. Look at it before you send the file.|In {count} paragraphs some formatting or a marked item could not be placed exactly. Look at them before you send the file.": "{count} kappaleessa muotoilua tai merkkiä ei voitu sijoittaa tarkasti. Katso se ennen tiedoston lähettämistä.|{count} kappaleessa muotoilua tai merkkiä ei voitu sijoittaa tarkasti. Katso ne ennen tiedoston lähettämistä.",
+  "{count} paragraph was added to the source page later. It is not in your file, so it is left out.|{count} paragraphs were added to the source page later. They are not in your file, so they are left out.": "{count} kappale lisättiin lähdesivulle myöhemmin. Se ei ole tiedostossasi, joten se jätetään pois.|{count} kappaletta lisättiin lähdesivulle myöhemmin. Ne eivät ole tiedostossasi, joten ne jätetään pois."
+}

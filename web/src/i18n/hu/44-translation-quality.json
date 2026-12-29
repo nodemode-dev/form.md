@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Korábbi változatok",
+  "Approve only without open problems": "Jóváhagyás csak nyitott probléma nélkül",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Nincs jóváhagyva: {count} szegmensben nyitott probléma van. Javítsa ki, vagy fogadja el indoklással.|Nincs jóváhagyva: {count} szegmensben nyitott probléma van. Javítsa ki őket, vagy fogadja el mindegyiket indoklással.",
+  "Export the list of problems": "Problémalista exportálása",
+  "The same source text is also translated as: {text}": "Ugyanez a forrásszöveg így is le van fordítva: {text}",
+  "This translation is also used for a different source text: {text}": "Ez a fordítás más forrásszöveghez is tartozik: {text}",
+  "Take back": "Visszavonás",
+  "Accept this problem": "Probléma elfogadása",
+  "Reason": "Indoklás",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Az indoklás ehhez a szöveghez tartozik. Ha a szöveg változik, a probléma újra megjelenik.",
+  "There are no earlier versions of this translation.": "Ennek a fordításnak nincsenek korábbi változatai.",
+  "Use this text": "Szöveg használata",
+  "Source": "Forrás",
+  "Problem": "Probléma",
+  "Accepted by": "Elfogadta"
+}

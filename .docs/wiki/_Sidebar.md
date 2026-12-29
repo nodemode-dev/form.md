@@ -40,6 +40,7 @@
 - [[Form-family]]
 - [[Context-and-knowledge]]
 - [[Translation]]
+- [[Meetings]]
 - [[Terminal-and-Claude-Code]]
 - [[Agents-and-MCP]]
 - [[Extensions]]

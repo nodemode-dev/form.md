@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/nodemode-ai/form.md/internal/httpx"
@@ -69,8 +70,12 @@ func address() string {
 		port = n
 	}
 	dir := os.Getenv("FORMCITE_DATA_DIR")
-	if dir == "" {
-		if home, err := os.UserHomeDir(); err == nil {
+	if home, err := os.UserHomeDir(); err == nil {
+		if rest, ok := strings.CutPrefix(filepath.ToSlash(dir), "~/"); ok {
+			dir = filepath.Join(home, rest)
+		} else if dir == "~" {
+			dir = home
+		} else if dir == "" {
 			dir = filepath.Join(home, "FormCite")
 		}
 	}

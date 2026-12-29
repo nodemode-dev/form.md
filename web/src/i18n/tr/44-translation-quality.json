@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Önceki sürümler",
+  "Approve only without open problems": "Yalnızca açık sorun yokken onayla",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Onaylanmadı: {count} parçada açık bir sorun var. Düzeltin veya gerekçeyle kabul edin.|Onaylanmadı: {count} parçada açık sorun var. Düzeltin veya her birini gerekçeyle kabul edin.",
+  "Export the list of problems": "Sorun listesini dışa aktar",
+  "The same source text is also translated as: {text}": "Aynı kaynak metin şöyle de çevrilmiş: {text}",
+  "This translation is also used for a different source text: {text}": "Bu çeviri başka bir kaynak metin için de kullanılmış: {text}",
+  "Take back": "Geri al",
+  "Accept this problem": "Bu sorunu kabul et",
+  "Reason": "Gerekçe",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Gerekçe bu metne bağlıdır. Metin değişirse sorun yeniden bildirilir.",
+  "There are no earlier versions of this translation.": "Bu çevirinin önceki sürümü yok.",
+  "Use this text": "Bu metni kullan",
+  "Source": "Kaynak",
+  "Problem": "Sorun",
+  "Accepted by": "Kabul eden"
+}

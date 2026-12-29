@@ -89,6 +89,13 @@ var Defs = []Def{
 	{Key: "ai.web.mode", Kind: Enum, Default: "off", Options: []string{"off", "searxng", "brave"}},
 	{Key: "ai.web.url", Kind: Text},
 	{Key: "ai.web.key", Kind: Secret},
+	{Key: "speech.model", Kind: Text},
+	{Key: "meeting.zoom.client_id", Kind: Text},
+	{Key: "meeting.zoom.client_secret", Kind: Secret},
+	{Key: "meeting.meet.client_id", Kind: Text},
+	{Key: "meeting.meet.client_secret", Kind: Secret},
+	{Key: "meeting.teams.client_id", Kind: Text},
+	{Key: "meeting.teams.client_secret", Kind: Secret},
 }
 
 var byKey = func() map[string]Def {

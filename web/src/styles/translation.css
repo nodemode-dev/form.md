@@ -694,6 +694,83 @@ button.tr-tag {
   color: var(--text-faint);
 }
 
+.tr-look > .input,
+.tr-look__pdfs,
+.tr-look__pdfs > .tr-hints {
+  inline-size: 100%;
+}
+
+.tr-look__pdfs {
+  display: grid;
+  justify-items: start;
+  row-gap: var(--space-2);
+}
+
+.tr-look__pdfs[hidden] {
+  display: none;
+}
+
+.tr-look__row {
+  cursor: default;
+}
+
+.tr-look__row:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.tr-look__hit {
+  color: var(--accent);
+  background: var(--accent-wash);
+  border-radius: 2px;
+}
+
+.tr-look__text {
+  display: grid;
+  row-gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.tr-look__text > p {
+  margin: 0;
+}
+
+.tr-look__text > [data-hit] {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--accent);
+}
+
+.tr-count {
+  inline-size: 100%;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+
+.tr-count th,
+.tr-count td {
+  block-size: var(--control);
+  padding-inline: var(--space-2);
+  font-weight: inherit;
+  text-align: end;
+  border-block-end: 1px solid var(--border);
+}
+
+.tr-count th:first-child {
+  padding-inline-start: 0;
+  text-align: start;
+}
+
+.tr-count thead th {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.tr-count tfoot :is(th, td) {
+  font-weight: var(--weight-semibold);
+  border-block-end: 0;
+}
+
 .tr-diff {
   font-size: var(--text-sm);
   color: var(--text-muted);
@@ -751,6 +828,58 @@ button.tr-tag {
 
 .tr-problems li::marker {
   color: var(--warning);
+}
+
+.tr-problems li[data-accepted]::marker {
+  color: var(--text-faint);
+}
+
+.tr-problems li[data-accepted] > span:first-child {
+  color: var(--text-muted);
+}
+
+.tr-problems__why {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.tr-problems__why[hidden] {
+  display: none;
+}
+
+.tr-problems .btn {
+  display: flex;
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+}
+
+.tr-facts {
+  display: grid;
+  align-content: start;
+  row-gap: var(--space-1);
+  min-block-size: 6.5em;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  list-style: none;
+}
+
+.tr-past {
+  align-content: start;
+  min-block-size: 9em;
+  max-block-size: 50vh;
+  overflow: auto;
+}
+
+.tr-past:empty {
+  display: grid;
+}
+
+.tr-past__src {
+  margin: 0;
+  font-size: var(--text-sm);
 }
 
 .tr-chip {

@@ -2,6 +2,75 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.77.0 · files in and out of a translation (2026-12-29)
+
+| Part | Where |
+| --- | --- |
+| Reading, writing back, new files | `internal/translation/carrier/`; internal/HASHOUT_LOG.md #translation-files |
+| Delivery | `internal/translation/deliver.go`, `files.go` |
+| Window | `web/src/extensions/translation/deliver.ts`; web/HASHOUT_LOG.md #translation-files |
+
+- Migration: `0042_translation_files.sql` (`translation_files`, with the original file). Word jobs made before this version have no file and offer new files only.
+- FormTxt's three demo documents were translated end to end: its own reader and checker accept the results, and nothing but words and the language changed.
+- `.doc` and PDF are read by FormTxt, not here. Its engine gives documents only to its own window, so there is no live link between the two apps for this.
+- A FormTxt document with 4000 paragraphs (9204 segments) started in 1.5 s and was delivered in 0.2 s on the build computer.
+- Strings: `45-translation-files.json` in every language folder (10 keys).
+
+## v0.76.0 · agents in meetings, translation quality (2026-12-29)
+
+| Part | Where |
+| --- | --- |
+| Meeting tools | `internal/mcp/tools_meeting.go`, `internal/meeting/list.go`; internal/HASHOUT_LOG.md #quality |
+| Checks, acceptance, gate, history | `internal/translation/quality.go`, `internal/translation/tm/across.go` |
+| Window | `web/src/extensions/translation/quality.ts`, `editor.ts`; web/HASHOUT_LOG.md #quality |
+
+- Migration: `0041_translation_quality.sql` adds `translation_jobs.strict`, `translation_accepted`, `translation_history` and the trigger that fills it.
+- Agents: 51 tools, 25 of them read-only. Agents cannot accept a problem and cannot change what agents may read.
+- Strings: `44-translation-quality.json` in every language folder (15 keys).
+
+## v0.75.0 · names from the call (2026-12-29)
+
+| Part | Where |
+| --- | --- |
+| Zoom, Google Meet, Teams | `internal/meeting/connect.go`, `routes_services.go`; internal/HASHOUT_LOG.md #meeting-services |
+| Transcripts and names | `internal/meeting/official.go` |
+| Files and the dialog | `web/src/extensions/blocks/meeting-files.ts`; web/HASHOUT_LOG.md #meeting-services |
+
+- Migration: `0040_meeting_services.sql` (`meeting_links`). Settings: `meeting.zoom`, `meeting.meet` and `meeting.teams`, each with `client_id` and `client_secret`.
+- Zoom's paid Developer Pack is not needed: its live feed is not used.
+- Checked against stand-ins for the three services, not against the real ones: no app is registered with them yet.
+- The return address has the port of the server in it, so a desktop app that starts on another port needs the new address registered.
+- Strings: `43-meeting-services.json` in every language folder (22 keys).
+
+## v0.74.0 · meetings (2026-12-29)
+
+| Part | Where |
+| --- | --- |
+| Speech programs and models | `internal/speech/`; internal/HASHOUT_LOG.md #meetings |
+| Meetings, summary, who saw what | `internal/meeting/`, `internal/ai/ask.go` |
+| Recording and transcript | `web/src/extensions/blocks/meeting-*.ts`, `web/src/styles/meeting.css`; web/HASHOUT_LOG.md #meetings |
+
+- Migration: `0039_meetings.sql` (meetings, speakers, channels, lines, access). Sound is in `meetings/` in the data folder, programs and models in `speech/`; neither is in backups.
+- Models: Whisper base or small (MIT), Silero VAD (MIT), pyannote segmentation 3.0 (MIT), WeSpeaker voxceleb resnet34 (CC BY 4.0, credited on the wiki's Meetings page). Downloaded by the user, never part of the binary.
+- Strings: `42-meetings.json` in every language folder (59 keys).
+- Diarization on three public samples gave the right number of speakers (4, 2, 2). Short interjections can still land on the wrong person. There is no measured error rate against labelled meetings.
+- WebKit, in the macOS and Linux desktop windows, cannot capture the sound of a call.
+
+## v0.73.0 · repeated text, word counts, look-up (2026-12-28)
+
+| Part | Where |
+| --- | --- |
+| Repeated segments | `internal/translation/repeat.go`, `segments.go`, `jobs.go`; internal/HASHOUT_LOG.md #translation-reuse |
+| Word count and phrase search | `internal/translation/analysis.go`, `internal/translation/tm/phrase.go`, `web/src/extensions/translation/analysis.ts` |
+| Look up, and FormCite's PDFs | `internal/cite/files.go`, `web/src/extensions/translation/lookup.ts` |
+| Citation language | `web/src/extensions/blocks/cite-panel.ts`; web/HASHOUT_LOG.md #translation-reuse |
+
+- Migration: `0038_translation_reuse.sql` adds `translation_jobs.repeats` and `translation_segments.solo`. Jobs that exist stay on `off`.
+- Start bundle: 270.8 KB gzip of 272 KB with Go 1.26.9, the same as v0.72.0; the editor, the look-up and the word count load with the translations view.
+- Strings: `41-translation-reuse.json` in every language folder (26 keys).
+- Looking in PDFs needs a FormCite that lists `file-search` and `file-text` in `/status`; an older one is asked to be updated.
+- FormCite is found through `engine.json` in its data folder. A folder moved by a setting only FormCite sees, and Android, where each app's storage is private, need a change in both apps.
+
 ## v0.72.0 · translation and citations (2026-12-26)
 
 | Part | Where |

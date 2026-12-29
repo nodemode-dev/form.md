@@ -1,0 +1,17 @@
+{
+  "Earlier versions": "Các phiên bản trước",
+  "Approve only without open problems": "Chỉ duyệt khi không còn vấn đề",
+  "Not approved: {count} segment has an open problem. Fix it, or accept it with a reason.|Not approved: {count} segments have open problems. Fix them, or accept each with a reason.": "Chưa duyệt: {count} phân đoạn còn vấn đề. Hãy sửa hoặc chấp nhận kèm lý do.|Chưa duyệt: {count} phân đoạn còn vấn đề. Hãy sửa hoặc chấp nhận từng cái kèm lý do.",
+  "Export the list of problems": "Xuất danh sách vấn đề",
+  "The same source text is also translated as: {text}": "Cùng văn bản nguồn này còn được dịch là: {text}",
+  "This translation is also used for a different source text: {text}": "Bản dịch này cũng được dùng cho văn bản nguồn khác: {text}",
+  "Take back": "Rút lại",
+  "Accept this problem": "Chấp nhận vấn đề này",
+  "Reason": "Lý do",
+  "The reason stays with this text. When the text changes, the problem is reported again.": "Lý do đi kèm văn bản này. Khi văn bản thay đổi, vấn đề sẽ được báo lại.",
+  "There are no earlier versions of this translation.": "Bản dịch này không có phiên bản trước.",
+  "Use this text": "Dùng văn bản này",
+  "Source": "Nguồn",
+  "Problem": "Vấn đề",
+  "Accepted by": "Người chấp nhận"
+}

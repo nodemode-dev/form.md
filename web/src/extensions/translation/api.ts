@@ -3,7 +3,8 @@ import { ApiError, request, upload } from "../../engine/api";
 
 export type SegState = "new" | "draft" | "translated" | "reviewed" | "approved";
 export type TargetState = "new" | "translating" | "review" | "approved";
-export type Origin = "" | "machine" | "memory" | "person" | "import";
+export type Origin = "" | "machine" | "memory" | "person" | "import" | "repeat";
+export type Repeats = "off" | "forward" | "all";
 
 export const SEG_STATES: readonly SegState[] = ["new", "draft", "translated", "reviewed", "approved"];
 export const TARGET_STATES: readonly TargetState[] = ["new", "translating", "review", "approved"];
@@ -52,6 +53,9 @@ export interface Job {
   state: TargetState;
   note: string;
   share_memory: boolean;
+  repeats: Repeats;
+  strict: boolean;
+  file?: string;
   created_at: number;
   created_by: string;
   updated_at: number;
@@ -75,6 +79,7 @@ export interface Segment {
   score: number;
   note: string;
   locked: boolean;
+  solo?: boolean;
   before?: string;
   tags?: Tag[];
   updated_at: number;
@@ -86,6 +91,26 @@ export interface Suggestion {
   score: number;
   origin: "memory" | "machine";
   meta?: { who?: string; when?: string; document?: string };
+}
+
+export interface PhraseHit {
+  source: string;
+  target: string;
+  start: number;
+  end: number;
+  meta?: { who?: string; when?: string; document?: string };
+}
+
+export interface Amount {
+  segments: number;
+  words: number;
+  characters: number;
+}
+
+export interface Analysis {
+  bands: Record<string, Amount>;
+  total: Amount;
+  pages: { source_page: string; title: string; bands: Record<string, Amount>; total: Amount }[];
 }
 
 export interface Term {
@@ -109,7 +134,26 @@ export interface Finding {
   id: string;
   rule: string;
   message: string;
-  args?: unknown[];
+  values?: string[] | null;
+  accepted?: { reason: string; by: string; at: number };
+}
+
+export interface Earlier {
+  target: string;
+  state: SegState;
+  origin: Origin;
+  by: string;
+  at: number;
+}
+
+export interface Delivery {
+  name: string;
+  format: string;
+  original: boolean;
+  open: number;
+  changed: number;
+  extra: number;
+  left_out: string[];
 }
 
 export interface Model {
@@ -150,7 +194,7 @@ export interface NewJob {
 }
 
 export type TargetChange = Partial<Pick<Target, "assignee" | "reviewer" | "due_at" | "state">> & { note?: string };
-export type SegmentChange = Partial<Pick<Segment, "target" | "state" | "note" | "locked" | "updated_at" | "origin" | "score">> & { replace?: boolean };
+export type SegmentChange = Partial<Pick<Segment, "target" | "state" | "note" | "locked" | "solo" | "updated_at" | "origin" | "score">> & { replace?: boolean };
 
 const ROOT = "/api/translation";
 const enc = encodeURIComponent;
@@ -204,14 +248,17 @@ function translationApi(engine: Engine) {
     create: (body: NewJob) => request<{ job: Job }>(fetch, "POST", `${ROOT}/jobs`, body, 120000).then((r) => r.job),
     createFrom: (ws: string, file: File, body: Omit<NewJob, "pages">) =>
       send<{ job: Job; warnings?: string[] }>(`${ROOT}/jobs/import${query({ workspace_id: ws, title: body.title, src: body.src, targets: body.targets.join(","), assignee: body.assignee, reviewer: body.reviewer, due_at: body.due_at, note: body.note })}`, file),
-    update: (id: string, body: { title?: string; note?: string }) => patch<{ job: Job }>(`${ROOT}/jobs/${enc(id)}`, body).then((r) => r.job),
+    update: (id: string, body: { title?: string; note?: string; repeats?: Repeats; strict?: boolean }) => patch<{ job: Job }>(`${ROOT}/jobs/${enc(id)}`, body).then((r) => r.job),
     remove: (id: string) => del(`${ROOT}/jobs/${enc(id)}`),
     addTarget: (id: string, lang: string) => request<{ job: Job }>(fetch, "POST", `${ROOT}/jobs/${enc(id)}/targets`, { lang }, 120000).then((r) => r.job),
     updateTarget: (id: string, lang: string, body: TargetChange) => patch<{ job: Job }>(target(id, lang), body).then((r) => r.job),
     removeTarget: (id: string, lang: string) => del(target(id, lang)),
     segments: (id: string, lang: string, from: number, count: number, cancel?: AbortSignal) =>
       request<{ segments: Segment[]; total: number }>(fetch, "GET", `${target(id, lang)}/segments${query({ from: from || "0", count })}`, undefined, 60000, cancel),
-    saveSegment: (id: string, lang: string, sid: string, body: SegmentChange) => patch<{ segment: Segment; page: string }>(`${target(id, lang)}/segments/${enc(sid)}`, body),
+    saveSegment: (id: string, lang: string, sid: string, body: SegmentChange) => patch<{ segment: Segment; page: string; filled?: Segment[]; prior?: unknown[] }>(`${target(id, lang)}/segments/${enc(sid)}`, body),
+    restore: (id: string, lang: string, prior: unknown[], wrote: Record<string, number>) => post(`${target(id, lang)}/restore`, { prior, wrote }),
+    analysis: (id: string, lang: string, left: boolean) => request<{ analysis: Analysis }>(fetch, "GET", `${target(id, lang)}/analysis${query({ left: left ? "1" : "" })}`, undefined, 60000).then((r) => r.analysis),
+    phrase: (ws: string, text: string, src: string, tgt: string) => get<{ matches: PhraseHit[] | null }>(`${ROOT}/memory/phrase${query({ workspace_id: ws, text, src, tgt, limit: 10 })}`).then((r) => r.matches ?? []),
     saveLeaving: (id: string, lang: string, sid: string, body: SegmentChange) =>
       void fetch(`${target(id, lang)}/segments/${enc(sid)}`, { method: "PATCH", keepalive: true, credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) }).catch(() => undefined),
     suggest: (id: string, lang: string, sid: string, cancel?: AbortSignal) =>
@@ -222,6 +269,10 @@ function translationApi(engine: Engine) {
     approve: (id: string, lang: string) => request<{ approved: number }>(fetch, "POST", `${target(id, lang)}/approve`, {}, 60000),
     stop: (id: string, lang: string) => del(`${target(id, lang)}/pretranslate`),
     check: (id: string, lang: string) => request<{ findings: Finding[] }>(fetch, "POST", `${target(id, lang)}/check`, {}, 60000).then((r) => r.findings),
+    accept: (id: string, lang: string, sid: string, rule: string, reason: string) => post(`${target(id, lang)}/segments/${enc(sid)}/accept`, { rule, reason }),
+    history: (id: string, lang: string, sid: string) => get<{ history: Earlier[] }>(`${target(id, lang)}/segments/${enc(sid)}/history`).then((r) => r.history),
+    delivery: (id: string, lang: string, format: string) => request<{ delivery: Delivery }>(fetch, "GET", `${target(id, lang)}/file${query({ format, check: "1" })}`, undefined, 120000).then((r) => r.delivery),
+    deliveryUrl: (id: string, lang: string, format: string) => `${target(id, lang)}/file${query({ format })}`,
     xliffUrl: (id: string, lang: string) => `${target(id, lang)}/xliff`,
     xliffIn: (id: string, lang: string, file: File) => send<{ result: ImportResult }>(`${target(id, lang)}/xliff`, file).then((r) => r.result),
     memory: (ws: string) => get<{ count: number }>(`${ROOT}/memory${query({ workspace_id: ws })}`),
