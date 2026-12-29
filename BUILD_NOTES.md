@@ -2,6 +2,20 @@
 
 Build state and decisions that outlive one change. Rationale for code lives in the HASHOUT logs (`internal/`, `web/`, `src-tauri/`, `android/`).
 
+## v0.74.0 · meetings (2026-12-29)
+
+| Part | Where |
+| --- | --- |
+| Speech programs and models | `internal/speech/`; internal/HASHOUT_LOG.md #meetings |
+| Meetings, summary, who saw what | `internal/meeting/`, `internal/ai/ask.go` |
+| Recording and transcript | `web/src/extensions/blocks/meeting-*.ts`, `web/src/styles/meeting.css`; web/HASHOUT_LOG.md #meetings |
+
+- Migration: `0039_meetings.sql` (meetings, speakers, channels, lines, access). Sound is in `meetings/` in the data folder, programs and models in `speech/`; neither is in backups.
+- Models: Whisper base or small (MIT), Silero VAD (MIT), pyannote segmentation 3.0 (MIT), WeSpeaker voxceleb resnet34 (CC BY 4.0, credited on the wiki's Meetings page). Downloaded by the user, never part of the binary.
+- Strings: `42-meetings.json` in every language folder (59 keys).
+- Diarization on three public samples gave the right number of speakers (4, 2, 2). Short interjections can still land on the wrong person. There is no measured error rate against labelled meetings.
+- WebKit, in the macOS and Linux desktop windows, cannot capture the sound of a call.
+
 ## v0.73.0 · repeated text, word counts, look-up (2026-12-28)
 
 | Part | Where |

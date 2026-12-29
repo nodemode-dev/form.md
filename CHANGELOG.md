@@ -2,6 +2,30 @@
 
 form.md's releases from 0.68.0 on. Earlier releases are listed on the wiki's Releases page (`.docs/wiki/Releases.md`) and described in their release commits and the HASHOUT logs.
 
+## 0.74.0
+
+Meetings are written down as they happen, with who said what, on your own computer.
+
+### New
+
+- A meeting block follows a meeting live: the words, the time and who is speaking, from the microphone, or from the microphone and the sound of a call in Zoom, Google Meet, Teams or anything else.
+- The words and the speakers are worked out on the computer form.md runs on. The first time, it downloads the programs and a model and checks them. No sound is sent to a service.
+- After Stop, the whole recording is gone through once more for exact speakers. Names you gave and lines you corrected stay.
+- Name a speaker, give a line to someone else, join two speakers, correct a line, listen again with the number of people, and save the transcript as VTT.
+- Write a summary asks your AI provider with instructions you can read and change. Each decision and task names the line it comes from; form.md checks that and marks the ones that name none.
+- Who saw this lists every agent and provider that got something from the meeting. Agents may read nothing of it until you allow it, after the meeting or while people speak.
+
+### Changed
+
+- Once speech is set up on the computer, a recording is no longer sent to an AI provider to be written down.
+
+### Not there yet
+
+- The macOS and Linux desktop apps cannot capture the sound of a call. Use form.md in Chrome or Edge there.
+- Short interjections can be given to the wrong person.
+
+Not tried for this version: Windows, macOS, Android and the packaged apps.
+
 ## 0.73.0
 
 A repeated sentence is translated once, earlier translations can be searched by any words in them, and FormCite's PDFs are at hand while you translate.
