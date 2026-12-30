@@ -115,6 +115,21 @@ form.md loads Form extensions (Form Extension Contract, API 1): install them wit
 - **Tested:** Go tests beside the code they cover (`go test ./...`), plus a TypeScript check (`./form-md check`).
 - **Themes:** 26 dark and light profiles with accent, density, high contrast and interface size (50 to 200 %) in Preferences, including FORM-DARK, the default for new users, and AMOLED Black, true black on every surface for OLED screens.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formmd/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formmd/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formmd/score.svg" alt="Form.md's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How Form.md compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formmd](https://formai.tools/benchmarks/formmd/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
